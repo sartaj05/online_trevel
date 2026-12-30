@@ -538,6 +538,21 @@ def admin_contact():
     return render_template("admin_contact.html", messages=messages)
 
 
+@main.get("/admin/newsletter.csv")
+def admin_newsletter_csv():
+    _require_admin()
+    rows = get_db().execute(
+        "SELECT email, subscribed_at, active FROM newsletter_subscribers ORDER BY subscribed_at DESC"
+    ).fetchall()
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(("email", "subscribed_at", "active"))
+    writer.writerows((row["email"], row["subscribed_at"], row["active"]) for row in rows)
+    response = Response(output.getvalue(), mimetype="text/csv")
+    response.headers["Content-Disposition"] = "attachment; filename=roamly-newsletter.csv"
+    return response
+
+
 @main.post("/api/admin/bookings/<int:booking_id>/status")
 def update_booking_status(booking_id):
     _require_admin()

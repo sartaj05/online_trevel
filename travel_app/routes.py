@@ -532,6 +532,21 @@ def update_booking_status(booking_id):
     return jsonify({"id": booking_id, "status": status})
 
 
+@main.post("/api/admin/reviews/<int:review_id>/moderate")
+def moderate_review(review_id):
+    _require_admin()
+    payload = request.get_json(silent=True) or {}
+    if "approved" not in payload or not isinstance(payload["approved"], bool):
+        return jsonify({"error": "approved must be a boolean"}), 400
+    db = get_db()
+    review = db.execute("SELECT id FROM destination_reviews WHERE id = ?", (review_id,)).fetchone()
+    if review is None:
+        return jsonify({"error": "review not found"}), 404
+    db.execute("UPDATE destination_reviews SET approved = ? WHERE id = ?", (int(payload["approved"]), review_id))
+    db.commit()
+    return jsonify({"id": review_id, "approved": payload["approved"]})
+
+
 @main.get("/robots.txt")
 def robots():
     body = "User-agent: *\nAllow: /\nSitemap: {}\n".format(

@@ -4,7 +4,7 @@
 <section class="booking-layout content-wrap">
     <div class="booking-intro"><p class="eyebrow">Start a conversation</p><h1>Tell us where<br><em>you want to go.</em></h1><p>Share the basics and we will use them to shape a trip that feels like you. This is a booking request, not a payment step.</p><div class="booking-points"><p><span>01</span>Choose a place that calls to you.</p><p><span>02</span>Give us a few practical details.</p><p><span>03</span>We will be in touch to refine the route.</p></div></div>
     <form id="booking-form" class="booking-form" method="post" novalidate aria-describedby="booking-form-help">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><div class="booking-steps" aria-label="Trip request steps"><span class="is-active"><b>01</b>Choose a place</span><span><b>02</b>Share details</span><span><b>03</b>Shape the route</span></div>
         <div class="form-heading"><p class="eyebrow">Trip request</p><h2>Let’s make it real.</h2></div>
         <div class="form-grid">
             <label class="form-field full"><span>Destination</span><select id="booking-destination" name="destination_id" required><option value="">Choose a destination</option>{% for destination in destinations %}<option value="{{ destination['id'] }}" data-price="{{ destination['price'] }}" {% if request.args.get('destination')|int == destination['id'] or request.form.get('destination_id')|int == destination['id'] %}selected{% endif %}>{{ destination['name'] }} · {{ destination['state'] }}</option>{% endfor %}</select><small id="booking-estimate" class="booking-estimate" aria-live="polite">Select a destination to see an estimated starting total.</small></label>

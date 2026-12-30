@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Request too large — Roamly{% endblock %}
+{% block content %}
+<section class="not-found content-wrap"><p class="eyebrow">413</p><h1>That message<br><em>is too big.</em></h1><p>Please shorten the request and try again.</p><a class="button button-dark" href="{{ url_for('main.home') }}">Back to home <span>↗</span></a></section>
+{% endblock %}

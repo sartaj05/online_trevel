@@ -79,4 +79,8 @@ def create_app(test_config=None):
         app.logger.exception("unhandled server error")
         return render_template("500.html"), 500
 
+    @app.errorhandler(413)
+    def request_too_large(error):
+        return render_template("413.html"), 413
+
     return app

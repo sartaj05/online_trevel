@@ -439,13 +439,27 @@ def health():
 def admin_bookings():
     _require_admin()
     db = get_db()
+    search = request.args.get("q", "").strip()
+    status_filter = request.args.get("status", "").strip().lower()
+    conditions = []
+    parameters = []
+    if search:
+        conditions.append("(b.full_name LIKE ? OR b.email LIKE ? OR b.phone LIKE ? OR d.name LIKE ?)")
+        search_value = f"%{search}%"
+        parameters.extend([search_value] * 4)
+    if status_filter in {"pending", "confirmed", "cancelled", "completed"}:
+        conditions.append("b.status = ?")
+        parameters.append(status_filter)
+    where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
     bookings = db.execute(
-        """
+        f"""
         SELECT b.*, d.name AS destination_name
         FROM bookings b
         JOIN destinations d ON d.id = b.destination_id
+        {where_clause}
         ORDER BY b.created_at DESC, b.id DESC
-        """
+        """ ,
+        parameters,
     ).fetchall()
     metrics = db.execute(
         """
@@ -456,7 +470,7 @@ def admin_bookings():
         FROM bookings
         """
     ).fetchone()
-    return render_template("admin_bookings.html", bookings=bookings, metrics=metrics)
+    return render_template("admin_bookings.html", bookings=bookings, metrics=metrics, search=search, status_filter=status_filter)
 
 
 @main.get("/admin/bookings.csv")

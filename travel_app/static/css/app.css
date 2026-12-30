@@ -186,6 +186,8 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .lightbox-open { overflow: hidden; }
 .toast { position: fixed; right: 24px; bottom: 24px; z-index: 30; max-width: min(340px, calc(100% - 48px)); padding: 13px 16px; border-radius: var(--radius-sm); background: var(--ink); color: var(--paper); box-shadow: var(--shadow-soft); font-size: 13px; }
 .toast[hidden] { display: none; }
+.back-to-top { position: fixed; right: 24px; bottom: 76px; z-index: 12; width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 50%; background: var(--white); color: var(--green); cursor: pointer; opacity: 0; pointer-events: none; transform: translateY(10px); transition: opacity .2s ease, transform .2s ease; }
+.back-to-top.is-visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
 .article-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; padding-bottom: 110px; }
 .article-card { background: white; }
 .article-card > img { width: 100%; aspect-ratio: 1.2 / 1; object-fit: cover; }

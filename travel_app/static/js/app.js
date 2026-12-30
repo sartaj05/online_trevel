@@ -15,6 +15,10 @@ function showToast(message) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
 }
 
+const backToTop = document.querySelector('#back-to-top');
+window.addEventListener('scroll', () => { backToTop?.classList.toggle('is-visible', window.scrollY > 500); }, { passive: true });
+backToTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
 const themeToggle = document.querySelector('#theme-toggle');
 const savedTheme = localStorage.getItem('roamly-theme');
 if (savedTheme === 'dark') document.documentElement.dataset.theme = 'dark';

@@ -425,6 +425,8 @@ def booking_cancel_page(booking_id):
             return render_template("booking_cancel.html", booking=booking, token=token), 400
         if booking["status"] in {"cancelled", "completed"}:
             flash("This request can no longer be cancelled.", "error")
+        elif get_db().execute("SELECT 1 FROM booking_cancellations WHERE booking_id = ? AND status = 'requested'", (booking_id,)).fetchone():
+            flash("A cancellation request is already waiting for the team.", "success")
         else:
             get_db().execute("INSERT INTO booking_cancellations (booking_id, reason) VALUES (?, ?)", (booking_id, reason[:500]))
             get_db().commit()
@@ -623,6 +625,8 @@ def cancellation_request_api(booking_id):
         return jsonify({"error": "matching booking email and a reason are required"}), 400
     if booking["status"] in {"cancelled", "completed"}:
         return jsonify({"error": "booking cannot be cancelled in its current status"}), 409
+    if get_db().execute("SELECT 1 FROM booking_cancellations WHERE booking_id = ? AND status = 'requested'", (booking_id,)).fetchone():
+        return jsonify({"error": "a cancellation request is already open"}), 409
     cursor = get_db().execute(
         "INSERT INTO booking_cancellations (booking_id, reason) VALUES (?, ?)",
         (booking_id, reason[:500]),

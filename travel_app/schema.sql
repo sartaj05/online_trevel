@@ -102,3 +102,6 @@ CREATE INDEX IF NOT EXISTS idx_destinations_category
 
 CREATE INDEX IF NOT EXISTS idx_bookings_duplicate_lookup
     ON bookings(destination_id, email, departure_date, status);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_open_cancellation_per_booking
+    ON booking_cancellations(booking_id) WHERE status = 'requested';

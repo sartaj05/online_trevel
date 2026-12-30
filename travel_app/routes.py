@@ -598,6 +598,15 @@ def admin_newsletter_csv():
     return response
 
 
+@main.get("/admin/cancellations")
+def admin_cancellations():
+    _require_admin()
+    cancellations = get_db().execute(
+        "SELECT c.*, b.full_name, b.email FROM booking_cancellations c JOIN bookings b ON b.id = c.booking_id ORDER BY c.created_at DESC, c.id DESC"
+    ).fetchall()
+    return render_template("admin_cancellations.html", cancellations=cancellations)
+
+
 @main.post("/api/admin/bookings/<int:booking_id>/status")
 def update_booking_status(booking_id):
     _require_admin()

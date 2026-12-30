@@ -65,6 +65,11 @@ function filterDestinations() {
 
 searchInput?.addEventListener('input', filterDestinations);
 categorySelect?.addEventListener('change', filterDestinations);
+document.querySelector('#clear-filters')?.addEventListener('click', () => {
+  if (searchInput) searchInput.value = '';
+  if (categorySelect) categorySelect.value = 'all';
+  filterDestinations();
+});
 
 const bookingDestination = document.querySelector('#booking-destination');
 const bookingTravelers = document.querySelector('#booking-travelers');

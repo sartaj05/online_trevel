@@ -174,10 +174,9 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .about-feature-copy > p:last-child { max-width: 430px; color: #d5e2dc; font-size: 16px; }
 .principles-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 35px; border-top: 1px solid var(--line); padding-top: 28px; }
 .principles-grid h3 { margin-top: 42px; }
-.gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; padding-bottom: 110px; }
-.gallery-item { margin: 0; }
-.gallery-item:nth-child(3n + 2) { transform: translateY(45px); }
-.gallery-item img { width: 100%; aspect-ratio: .95 / 1; object-fit: cover; }
+.gallery-grid { columns: 3 260px; column-gap: 28px; padding-bottom: 110px; }
+.gallery-item { break-inside: avoid; margin: 0 0 28px; }
+.gallery-item img { width: 100%; aspect-ratio: auto; object-fit: cover; border-radius: var(--radius-md); }
 .gallery-item figcaption { margin-top: 10px; color: var(--muted); font-size: 12px; }
 .gallery-item { cursor: zoom-in; }
 .lightbox { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 40px; background: rgba(10, 22, 25, .92); }
@@ -280,9 +279,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   .about-feature-copy { padding: 65px 24px; }
   .principles-grid { grid-template-columns: 1fr; gap: 0; }
   .principles-grid article { padding: 25px 0; border-bottom: 1px solid var(--line); }
-  .gallery-grid { grid-template-columns: 1fr 1fr; }
-  .gallery-item:nth-child(3n + 2) { transform: none; }
-  .gallery-item:nth-child(even) { transform: translateY(35px); }
+  .gallery-grid { columns: 2 220px; }
   .booking-layout { padding-top: 65px; }
 }
 @media (max-width: 560px) {
@@ -292,8 +289,8 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   .hero-stats span { font-size: 9px; }
   .section, .quote-section { padding-block: 75px; }
   .inline-heading { align-items: start; flex-direction: column; }
-  .destination-grid, .destination-grid-large, .article-grid, .gallery-grid { grid-template-columns: 1fr; }
-  .gallery-item:nth-child(even) { transform: none; }
+  .destination-grid, .destination-grid-large, .article-grid { grid-template-columns: 1fr; }
+  .gallery-grid { columns: 1; }
   .filter-bar { align-items: stretch; flex-direction: column; }
   .select-field select { width: 100%; }
   .cta-card { padding: 45px 28px; }

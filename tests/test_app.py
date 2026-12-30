@@ -209,6 +209,34 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(analytics.status_code, 200)
         self.assertEqual(analytics.get_json()["approved_reviews"], 1)
 
+    def test_review_reactions_and_cancellation_api(self):
+        self.client.post(
+            "/destinations/kashmir/reviews",
+            data={"_csrf": self.csrf_token(), "full_name": "Aarav Sharma", "rating": "5", "comment": "A thoughtful and beautiful escape."},
+        )
+        with self.app.app_context():
+            review_id = get_db().execute("SELECT id FROM destination_reviews").fetchone()["id"]
+        helpful = self.client.post(f"/api/v1/reviews/{review_id}/helpful")
+        repeat_helpful = self.client.post(f"/api/v1/reviews/{review_id}/helpful")
+        report = self.client.post(f"/api/v1/reviews/{review_id}/report", json={"reason": "This needs a closer look."})
+        self.assertEqual(helpful.status_code, 200)
+        self.assertEqual(repeat_helpful.get_json()["helpful_count"], 1)
+        self.assertEqual(report.status_code, 201)
+
+        self.client.post("/book", data=self.booking_payload(email="cancel@example.com"))
+        with self.app.app_context():
+            booking_id = get_db().execute("SELECT id FROM bookings").fetchone()["id"]
+        cancellation = self.client.post(
+            f"/api/v1/bookings/{booking_id}/cancellation",
+            json={"email": "cancel@example.com", "reason": "Plans have changed."},
+        )
+        duplicate = self.client.post(
+            f"/api/v1/bookings/{booking_id}/cancellation",
+            json={"email": "cancel@example.com", "reason": "Plans have changed again."},
+        )
+        self.assertEqual(cancellation.status_code, 201)
+        self.assertEqual(duplicate.status_code, 409)
+
     def test_database_cli_commands(self):
         runner = self.app.test_cli_runner()
         seed_result = runner.invoke(args=["seed-db"])

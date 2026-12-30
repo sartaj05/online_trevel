@@ -188,13 +188,14 @@ def book():
                 errors.append("A similar pending request already exists for this destination and date.")
 
         if not errors:
+            quoted_amount = destination["price"] * travelers
             cursor = db.execute(
                 """
                 INSERT INTO bookings
-                    (destination_id, full_name, email, phone, travelers, departure_date, notes)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (destination_id, full_name, email, phone, travelers, departure_date, notes, quoted_amount)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (destination_id, full_name, email, phone, travelers, departure_date, notes),
+                (destination_id, full_name, email, phone, travelers, departure_date, notes, quoted_amount),
             )
             db.commit()
             return redirect(url_for("main.booking_success", booking_id=cursor.lastrowid))

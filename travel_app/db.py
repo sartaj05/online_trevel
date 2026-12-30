@@ -113,7 +113,21 @@ def init_db():
     with current_app.open_resource("schema.sql") as schema_file:
         db.executescript(schema_file.read().decode("utf-8"))
 
+    _ensure_schema_compatibility()
     seed_destinations()
+
+
+def _ensure_schema_compatibility():
+    """Apply additive changes to databases created by earlier app versions."""
+
+    columns = {
+        row["name"] for row in get_db().execute("PRAGMA table_info(bookings)").fetchall()
+    }
+    if "quoted_amount" not in columns:
+        get_db().execute(
+            "ALTER TABLE bookings ADD COLUMN quoted_amount INTEGER NOT NULL DEFAULT 0"
+        )
+        get_db().commit()
 
 
 def seed_destinations():

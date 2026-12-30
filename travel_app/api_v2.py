@@ -1,9 +1,11 @@
 """Native FastAPI v2 endpoints with typed OpenAPI contracts."""
 
+from datetime import date, timedelta
+
 from fastapi import APIRouter, Query, Request
 
 from .db import get_db
-from .schemas import DestinationDetailOut, DestinationOut, DestinationPage, ReviewSummary
+from .schemas import BookingRulesOut, DestinationDetailOut, DestinationOut, DestinationPage, ReviewSummary
 
 router = APIRouter(prefix="/api/v2", tags=["destinations"])
 
@@ -58,3 +60,12 @@ def get_destination_v2(slug: str):
     payload = dict(destination)
     payload["reviews"] = ReviewSummary(count=summary["count"], average=summary["average"])
     return DestinationDetailOut.model_validate(payload)
+
+
+@router.get("/booking-rules", response_model=BookingRulesOut, tags=["booking"], summary="Get booking constraints")
+def booking_rules_v2():
+    return BookingRulesOut(
+        min_departure=date.today().isoformat(),
+        max_departure=(date.today() + timedelta(days=365)).isoformat(),
+        max_travelers=20,
+    )

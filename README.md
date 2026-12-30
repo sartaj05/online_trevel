@@ -45,4 +45,6 @@ flask --app app run --debug
 
 Send that token as the `X-Admin-Token` header when calling `/admin/bookings` or the admin status API.
 
+Run the full local verification flow with `powershell -ExecutionPolicy Bypass -File scripts/verify.ps1`. Set `ROAMLY_APP_VERSION` to override the version reported by `/health`.
+
 The original files remain inside `travel project/` as a reference. The maintained application entry point is now `app.py`.

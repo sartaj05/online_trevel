@@ -601,8 +601,8 @@ def health():
     try:
         get_db().execute("SELECT 1").fetchone()
     except sqlite3.Error:
-        return jsonify({"status": "degraded", "service": "roamly", "database": "unavailable"}), 503
-    return jsonify({"status": "ok", "service": "roamly", "database": "ok"})
+        return jsonify({"status": "degraded", "service": "roamly", "version": current_app.config["APP_VERSION"], "database": "unavailable"}), 503
+    return jsonify({"status": "ok", "service": "roamly", "version": current_app.config["APP_VERSION"], "database": "ok"})
 
 
 @main.get("/api/v1/booking-rules")

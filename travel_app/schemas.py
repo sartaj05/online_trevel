@@ -77,6 +77,21 @@ class ContactOut(BaseModel):
     status: str
 
 
+class NewsletterActionIn(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value):
+        if "@" not in value or "." not in value.rsplit("@", 1)[-1]:
+            raise ValueError("enter a valid email address")
+        return value.strip().lower()
+
+
+class ActionOut(BaseModel):
+    status: str
+
+
 class BookingOut(BaseModel):
     id: int
     destination_id: int

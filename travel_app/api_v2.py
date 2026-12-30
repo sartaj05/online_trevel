@@ -7,7 +7,7 @@ import hmac
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from .db import get_db
-from .schemas import BookingOut, BookingRulesOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, ReviewOut, ReviewSummary
+from .schemas import ActionOut, BookingOut, BookingRulesOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, ReviewOut, ReviewSummary
 
 router = APIRouter(prefix="/api/v2", tags=["destinations"])
 
@@ -100,6 +100,13 @@ def create_contact_v2(payload: ContactIn):
     )
     db.commit()
     return ContactOut(id=cursor.lastrowid, status="received")
+
+
+@router.post("/newsletter/unsubscribe", response_model=ActionOut, tags=["newsletter"], summary="Unsubscribe from travel notes")
+def unsubscribe_newsletter_v2(payload: NewsletterActionIn):
+    cursor = get_db().execute("UPDATE newsletter_subscribers SET active = 0 WHERE email = ?", (payload.email,))
+    get_db().commit()
+    return ActionOut(status="unsubscribed" if cursor.rowcount else "not_found")
 
 
 @router.get(

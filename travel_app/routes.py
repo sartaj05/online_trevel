@@ -200,6 +200,12 @@ def destination_api():
         return jsonify({"error": "limit must be a number"}), 400
     if not 1 <= limit <= 50:
         return jsonify({"error": "limit must be between 1 and 50"}), 400
+    try:
+        page = int(request.args.get("page", "1"))
+    except ValueError:
+        return jsonify({"error": "page must be a number"}), 400
+    if page < 1:
+        return jsonify({"error": "page must be at least 1"}), 400
 
     conditions = []
     parameters = []
@@ -212,12 +218,17 @@ def destination_api():
         parameters.append(category)
 
     where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    total = get_db().execute(
+        f"SELECT COUNT(*) AS count FROM destinations {where_clause}", parameters
+    ).fetchone()["count"]
     rows = get_db().execute(
-        f"SELECT * FROM destinations {where_clause} ORDER BY id LIMIT ?",
-        (*parameters, limit),
+        f"SELECT * FROM destinations {where_clause} ORDER BY id LIMIT ? OFFSET ?",
+        (*parameters, limit, (page - 1) * limit),
     ).fetchall()
     response = jsonify([dict(row) for row in rows])
-    response.headers["X-Total-Count"] = str(len(rows))
+    response.headers["X-Total-Count"] = str(total)
+    response.headers["X-Page"] = str(page)
+    response.headers["X-Per-Page"] = str(limit)
     return response
 
 

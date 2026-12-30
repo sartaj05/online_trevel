@@ -679,8 +679,10 @@ def mark_contact_read(message_id):
 @main.get("/admin/newsletter.csv")
 def admin_newsletter_csv():
     _require_admin()
+    active_filter = request.args.get("active", "all").strip().lower()
+    where = "WHERE active = 1" if active_filter == "active" else "WHERE active = 0" if active_filter == "inactive" else ""
     rows = get_db().execute(
-        "SELECT email, subscribed_at, active FROM newsletter_subscribers ORDER BY subscribed_at DESC"
+        f"SELECT email, subscribed_at, active FROM newsletter_subscribers {where} ORDER BY subscribed_at DESC"
     ).fetchall()
     output = StringIO()
     writer = csv.writer(output)

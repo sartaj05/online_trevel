@@ -277,6 +277,8 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   .detail-image { max-height: 500px; }
   .about-feature { grid-template-columns: 1fr; }
   .about-feature-copy { padding: 65px 24px; }
+  .admin-metrics { grid-template-columns: repeat(2, 1fr); }
+  .admin-toolbar { flex-wrap: wrap; }
   .principles-grid { grid-template-columns: 1fr; gap: 0; }
   .principles-grid article { padding: 25px 0; border-bottom: 1px solid var(--line); }
   .gallery-grid { columns: 2 220px; }
@@ -299,6 +301,9 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   .form-grid { grid-template-columns: 1fr; }
   .form-field.full { grid-column: auto; }
   .booking-form { padding: 24px; }
+  .admin-metrics { grid-template-columns: 1fr; }
+  .admin-toolbar { align-items: stretch; flex-direction: column; }
+  .admin-toolbar input { width: 100%; }
   .booking-summary { align-items: stretch; flex-direction: column; }
   .booking-summary div { border-right: 0; border-bottom: 1px solid var(--line); }
 }

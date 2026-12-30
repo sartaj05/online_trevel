@@ -209,6 +209,18 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(analytics.status_code, 200)
         self.assertEqual(analytics.get_json()["approved_reviews"], 1)
 
+    def test_database_cli_commands(self):
+        runner = self.app.test_cli_runner()
+        seed_result = runner.invoke(args=["seed-db"])
+        self.assertEqual(seed_result.exit_code, 0)
+        output_fd, output_path = tempfile.mkstemp(suffix=".sqlite3")
+        os.close(output_fd)
+        os.unlink(output_path)
+        backup_result = runner.invoke(args=["backup-db", "--output", output_path])
+        self.assertEqual(backup_result.exit_code, 0)
+        self.assertTrue(os.path.exists(output_path))
+        os.unlink(output_path)
+
 
 if __name__ == "__main__":
     unittest.main()

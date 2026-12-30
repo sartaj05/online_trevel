@@ -75,8 +75,14 @@ def create_app(test_config=None):
         """Create a consistent SQLite backup."""
 
         source_path = app.config["DATABASE"]
-        with sqlite3.connect(source_path) as source, sqlite3.connect(output) as target:
+        source = sqlite3.connect(source_path)
+        target = sqlite3.connect(output)
+        try:
             source.backup(target)
+            target.commit()
+        finally:
+            source.close()
+            target.close()
         click.echo(f"Database backup written to {output}")
 
     from .routes import main

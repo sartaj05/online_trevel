@@ -108,6 +108,14 @@ function updateBookingNotesCount() {
 bookingNotes?.addEventListener('input', updateBookingNotesCount);
 updateBookingNotesCount();
 
+const contactMessage = document.querySelector('#contact-message');
+const contactMessageCount = document.querySelector('#contact-message-count');
+function updateContactMessageCount() {
+  if (contactMessage && contactMessageCount) contactMessageCount.textContent = `${contactMessage.value.length} / 2000`;
+}
+contactMessage?.addEventListener('input', updateContactMessageCount);
+updateContactMessageCount();
+
 const bookingForm = document.querySelector('#booking-form');
 bookingForm?.addEventListener('submit', (event) => {
   bookingForm.querySelectorAll('.client-form-error').forEach((error) => error.remove());

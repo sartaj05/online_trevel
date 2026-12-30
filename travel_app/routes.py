@@ -220,6 +220,18 @@ def subscribe():
     return redirect(request.referrer or url_for("main.home"))
 
 
+@main.post("/api/v1/newsletter/unsubscribe")
+def unsubscribe_newsletter():
+    payload = request.get_json(silent=True) or {}
+    email = str(payload.get("email", "")).strip().lower()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return jsonify({"error": "a valid email address is required"}), 400
+    db = get_db()
+    cursor = db.execute("UPDATE newsletter_subscribers SET active = 0 WHERE email = ?", (email,))
+    db.commit()
+    return jsonify({"status": "unsubscribed" if cursor.rowcount else "not_found"})
+
+
 @main.get("/gallery")
 def gallery():
     images = [

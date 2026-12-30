@@ -86,3 +86,50 @@ if (favoriteButtons.length) {
     });
   });
 }
+
+const adminTokenInput = document.querySelector('#admin-token');
+const adminFeedback = document.querySelector('#admin-feedback');
+const adminStatusButtons = [...document.querySelectorAll('.admin-status-save')];
+const downloadBookings = document.querySelector('#download-bookings');
+
+async function adminRequest(url, options = {}) {
+  return fetch(url, {
+    ...options,
+    headers: { ...(options.headers || {}), 'X-Admin-Token': adminTokenInput?.value || '' },
+  });
+}
+
+adminStatusButtons.forEach((button) => {
+  button.addEventListener('click', async () => {
+    const id = button.dataset.bookingId;
+    const select = document.querySelector(`.admin-status-select[data-booking-id="${id}"]`);
+    const response = await adminRequest(`/api/admin/bookings/${id}/status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: select.value }),
+    });
+    if (!response.ok) {
+      adminFeedback.textContent = 'Update failed. Check the admin token.';
+      return;
+    }
+    const data = await response.json();
+    const status = document.querySelector(`[data-status-for="${id}"]`);
+    status.textContent = data.status;
+    status.className = `status-pill status-${data.status}`;
+    adminFeedback.textContent = 'Booking status updated.';
+  });
+});
+
+downloadBookings?.addEventListener('click', async () => {
+  const response = await adminRequest('/admin/bookings.csv');
+  if (!response.ok) {
+    adminFeedback.textContent = 'Download failed. Check the admin token.';
+    return;
+  }
+  const blob = await response.blob();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'roamly-bookings.csv';
+  link.click();
+  URL.revokeObjectURL(link.href);
+});

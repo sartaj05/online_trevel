@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong — Roamly{% endblock %}
+{% block content %}
+<section class="not-found content-wrap">
+    <p class="eyebrow">500</p>
+    <h1>That route hit<br><em>rough weather.</em></h1>
+    <p>Something went wrong on our side. Please try again or return to the home page.</p>
+    <a class="button button-dark" href="{{ url_for('main.home') }}">Back to home <span>↗</span></a>
+</section>
+{% endblock %}

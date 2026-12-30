@@ -42,6 +42,8 @@ def create_app(test_config=None):
         response.headers["X-Request-ID"] = g.get("request_id", "unknown")
         if request.path.startswith("/api/"):
             response.headers["X-API-Version"] = "v1" if "/v1/" in request.path else "legacy"
+            if request.path.startswith("/api/v1/") and not request.path.startswith("/api/v1/admin") and request.method == "GET":
+                response.headers.setdefault("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
         if request.path.startswith("/static/"):
             response.headers.setdefault("Cache-Control", "public, max-age=86400")
         app.logger.info(

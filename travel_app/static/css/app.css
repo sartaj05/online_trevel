@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap');
 
 :root { --ink: #13232a; --muted: #66767a; --line: #dbe3e1; --paper: #f7f8f5; --white: #fff; --green: #315f55; --green-dark: #21463f; --accent: #e8a872; --max: 1160px; }
+[data-theme="dark"] { --ink: #eef5f1; --muted: #a9bbb5; --line: #304541; --paper: #0e1a1d; --white: #142528; --green: #6fae9c; --green-dark: #4c8978; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; color: var(--ink); background: var(--paper); font-family: 'DM Sans', Arial, sans-serif; line-height: 1.6; }
@@ -21,6 +22,7 @@ button, input, select, textarea { font: inherit; }
 .site-nav > a:hover, .site-nav > a.active { color: var(--green); }
 .site-nav .nav-cta { padding: 12px 17px; border-radius: 999px; background: var(--green); color: white; }
 .site-nav .nav-cta:hover, .site-nav .nav-cta.active { background: var(--green-dark); color: white; }
+.theme-toggle { border: 1px solid var(--line); border-radius: 50%; width: 34px; height: 34px; background: transparent; color: var(--ink); cursor: pointer; }
 .nav-toggle { display: none; border: 0; background: none; padding: 8px; cursor: pointer; }
 .nav-toggle span:not(.sr-only) { display: block; width: 24px; height: 2px; margin: 5px; background: var(--ink); }
 .hero { position: relative; min-height: min(690px, calc(100vh - 78px)); display: grid; align-items: center; overflow: hidden; color: white; }
@@ -60,6 +62,11 @@ h1 em, h2 em { color: var(--accent); font-weight: 500; }
 .value-card h3, .principles-grid h3 { margin: 42px 0 10px; font-size: 20px; }
 .value-card p, .principles-grid p { max-width: 280px; margin-bottom: 0; color: var(--muted); font-size: 14px; }
 .section-soft { background: #eef2ee; }
+[data-theme="dark"] .section-soft { background: #132528; }
+[data-theme="dark"] .site-header { background: #142528; }
+[data-theme="dark"] .site-nav { background: #142528; }
+[data-theme="dark"] .booking-form, [data-theme="dark"] .article-card, [data-theme="dark"] .review-card, [data-theme="dark"] .admin-table-scroll, [data-theme="dark"] .admin-metrics div { background: #142528; }
+[data-theme="dark"] .review-form { background: #132528; }
 .inline-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
 .inline-heading h2 { margin-bottom: 0; }
 .destination-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }

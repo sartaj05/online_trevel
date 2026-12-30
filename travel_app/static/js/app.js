@@ -1,6 +1,25 @@
 const navToggle = document.querySelector('.nav-toggle');
 const siteNav = document.querySelector('#site-nav');
 
+const themeToggle = document.querySelector('#theme-toggle');
+const savedTheme = localStorage.getItem('roamly-theme');
+if (savedTheme === 'dark') document.documentElement.dataset.theme = 'dark';
+if (themeToggle) {
+  const syncThemeButton = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    themeToggle.textContent = dark ? '☀' : '☾';
+    themeToggle.setAttribute('aria-pressed', String(dark));
+    themeToggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  };
+  syncThemeButton();
+  themeToggle.addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+    localStorage.setItem('roamly-theme', dark ? 'light' : 'dark');
+    syncThemeButton();
+  });
+}
+
 if (navToggle && siteNav) {
   navToggle.addEventListener('click', () => {
     const isOpen = navToggle.getAttribute('aria-expanded') === 'true';

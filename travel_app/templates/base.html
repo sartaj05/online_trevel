@@ -30,6 +30,7 @@
                 <a class="{% if request.endpoint == 'main.about' %}active{% endif %}" href="{{ url_for('main.about') }}">Our story</a>
                 <a class="{% if request.endpoint == 'main.gallery' %}active{% endif %}" href="{{ url_for('main.gallery') }}">Gallery</a>
                 <a class="{% if request.endpoint == 'main.blog' %}active{% endif %}" href="{{ url_for('main.blog') }}">Journal</a>
+                <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">☾</button>
                 <a class="nav-cta {% if request.endpoint == 'main.book' %}active{% endif %}" href="{{ url_for('main.book') }}">Plan a trip <span aria-hidden="true">↗</span></a>
             </nav>
         </div>

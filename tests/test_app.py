@@ -15,6 +15,7 @@ class TravelAppTestCase(unittest.TestCase):
                 "TESTING": True,
                 "DATABASE": self.db_path,
                 "SECRET_KEY": "test-secret",
+                "ADMIN_TOKEN": "admin-secret",
             }
         )
         self.client = self.app.test_client()
@@ -27,6 +28,22 @@ class TravelAppTestCase(unittest.TestCase):
         self.client.get("/book")
         with self.client.session_transaction() as session:
             return session["csrf_token"]
+
+    def booking_payload(self, email="aarav@example.com"):
+        with self.app.app_context():
+            destination_id = get_db().execute(
+                "SELECT id FROM destinations ORDER BY id LIMIT 1"
+            ).fetchone()["id"]
+        return {
+            "_csrf": self.csrf_token(),
+            "destination_id": destination_id,
+            "full_name": "Aarav Sharma",
+            "email": email,
+            "phone": "+91 98765 43210",
+            "travelers": "2",
+            "departure_date": (date.today() + timedelta(days=30)).isoformat(),
+            "notes": "A relaxed itinerary, please.",
+        }
 
     def test_home_page_and_destination_api(self):
         response = self.client.get("/")
@@ -45,23 +62,9 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertIn(b"Please enter your full name", response.data)
 
     def test_valid_booking_is_persisted(self):
-        with self.app.app_context():
-            destination_id = get_db().execute(
-                "SELECT id FROM destinations ORDER BY id LIMIT 1"
-            ).fetchone()["id"]
-
         response = self.client.post(
             "/book",
-            data={
-                "_csrf": self.csrf_token(),
-                "destination_id": destination_id,
-                "full_name": "Aarav Sharma",
-                "email": "aarav@example.com",
-                "phone": "+91 98765 43210",
-                "travelers": "2",
-                "departure_date": (date.today() + timedelta(days=30)).isoformat(),
-                "notes": "A relaxed itinerary, please.",
-            },
+            data=self.booking_payload(),
         )
         self.assertEqual(response.status_code, 302)
         self.assertIn("/booking/1/success", response.headers["Location"])
@@ -70,6 +73,40 @@ class TravelAppTestCase(unittest.TestCase):
             booking = get_db().execute("SELECT * FROM bookings").fetchone()
             self.assertEqual(booking["full_name"], "Aarav Sharma")
             self.assertEqual(booking["status"], "pending")
+
+    def test_api_filters_and_paginates(self):
+        response = self.client.get("/api/destinations?q=Kashmir&limit=1&page=1")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.get_json()), 1)
+        self.assertEqual(response.headers["X-Total-Count"], "1")
+        self.assertEqual(response.headers["X-Page"], "1")
+
+    def test_csrf_token_is_required(self):
+        response = self.client.post("/book", data={"email": "not-an-email"})
+        self.assertEqual(response.status_code, 400)
+
+    def test_duplicate_booking_is_rejected(self):
+        payload = self.booking_payload()
+        first = self.client.post("/book", data=payload)
+        second = self.client.post("/book", data=payload)
+        self.assertEqual(first.status_code, 302)
+        self.assertEqual(second.status_code, 409)
+        self.assertIn(b"similar pending request", second.data)
+
+    def test_health_and_security_headers(self):
+        response = self.client.get("/health")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["database"], "ok")
+        self.assertTrue(response.headers["X-Request-ID"])
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+
+    def test_admin_dashboard_requires_token(self):
+        denied = self.client.get("/admin/bookings")
+        allowed = self.client.get(
+            "/admin/bookings", headers={"X-Admin-Token": "admin-secret"}
+        )
+        self.assertEqual(denied.status_code, 401)
+        self.assertEqual(allowed.status_code, 200)
 
 
 if __name__ == "__main__":

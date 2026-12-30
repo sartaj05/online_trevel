@@ -227,6 +227,7 @@ def booking_success(booking_id):
 
 
 @main.get("/api/destinations")
+@main.get("/api/v1/destinations")
 def destination_api():
     search = request.args.get("q", "").strip()
     category = request.args.get("category", "").strip()

@@ -5,7 +5,7 @@ import re
 import sqlite3
 from datetime import date
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, session, url_for
 
 from .db import get_db
 
@@ -199,3 +199,34 @@ def destination_api():
 @main.get("/health")
 def health():
     return jsonify({"status": "ok", "service": "roamly"})
+
+
+@main.get("/robots.txt")
+def robots():
+    body = "User-agent: *\nAllow: /\nSitemap: {}\n".format(
+        url_for("main.sitemap", _external=True)
+    )
+    return Response(body, mimetype="text/plain")
+
+
+@main.get("/sitemap.xml")
+def sitemap():
+    urls = [
+        url_for("main.home", _external=True),
+        url_for("main.destinations", _external=True),
+        url_for("main.about", _external=True),
+        url_for("main.gallery", _external=True),
+        url_for("main.blog", _external=True),
+        url_for("main.book", _external=True),
+    ]
+    urls.extend(
+        url_for("main.destination_detail", slug=row["slug"], _external=True)
+        for row in get_db().execute("SELECT slug FROM destinations ORDER BY id")
+    )
+    xml_urls = "".join(f"<url><loc>{url}</loc></url>" for url in urls)
+    return Response(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f"{xml_urls}</urlset>",
+        mimetype="application/xml",
+    )

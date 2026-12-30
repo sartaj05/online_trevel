@@ -751,6 +751,7 @@ def update_booking_status(booking_id):
     if status not in transitions.get(booking["status"], set()):
         return jsonify({"error": f"cannot move booking from {booking['status']} to {status}"}), 409
     db.execute("UPDATE bookings SET status = ? WHERE id = ?", (status, booking_id))
+    _write_audit("booking.status_changed", "booking", booking_id, {"from": booking["status"], "to": status})
     db.commit()
     return jsonify({"id": booking_id, "status": status})
 

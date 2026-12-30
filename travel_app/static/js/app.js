@@ -1,6 +1,10 @@
 const navToggle = document.querySelector('.nav-toggle');
 const siteNav = document.querySelector('#site-nav');
 
+if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+  navigator.serviceWorker.register('/static/sw.js').catch(() => { /* Offline enhancement is optional. */ });
+}
+
 const toast = document.querySelector('#toast');
 let toastTimer;
 function showToast(message) {

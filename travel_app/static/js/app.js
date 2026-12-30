@@ -63,11 +63,22 @@ function filterDestinations() {
   if (emptyState) emptyState.hidden = visible !== 0;
 }
 
-searchInput?.addEventListener('input', filterDestinations);
-categorySelect?.addEventListener('change', filterDestinations);
+const destinationFiltersKey = 'roamly-destination-filters';
+function persistDestinationFilters() {
+  sessionStorage.setItem(destinationFiltersKey, JSON.stringify({ search: searchInput?.value || '', category: categorySelect?.value || 'all' }));
+}
+searchInput?.addEventListener('input', () => { persistDestinationFilters(); filterDestinations(); });
+categorySelect?.addEventListener('change', () => { persistDestinationFilters(); filterDestinations(); });
+try {
+  const savedFilters = JSON.parse(sessionStorage.getItem(destinationFiltersKey) || '{}');
+  if (searchInput && savedFilters.search) searchInput.value = savedFilters.search;
+  if (categorySelect && savedFilters.category) categorySelect.value = savedFilters.category;
+} catch { /* Ignore unavailable session storage. */ }
+filterDestinations();
 document.querySelector('#clear-filters')?.addEventListener('click', () => {
   if (searchInput) searchInput.value = '';
   if (categorySelect) categorySelect.value = 'all';
+  sessionStorage.removeItem(destinationFiltersKey);
   filterDestinations();
 });
 

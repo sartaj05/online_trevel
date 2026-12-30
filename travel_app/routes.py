@@ -1,6 +1,7 @@
 """Web routes for the public travel experience."""
 
 import csv
+import hashlib
 import re
 import sqlite3
 import hmac
@@ -35,6 +36,11 @@ def _get_destination(slug):
     if destination is None:
         abort(404)
     return destination
+
+
+def _booking_calendar_token(booking):
+    value = f"{booking['id']}:{booking['email']}".encode("utf-8")
+    return hmac.new(current_app.config["SECRET_KEY"].encode("utf-8"), value, hashlib.sha256).hexdigest()
 
 
 @main.get("/")
@@ -361,7 +367,22 @@ def booking_success(booking_id):
     ).fetchone()
     if booking is None:
         abort(404)
-    return render_template("booking_success.html", booking=booking)
+    return render_template("booking_success.html", booking=booking, calendar_token=_booking_calendar_token(booking))
+
+
+@main.get("/booking/<int:booking_id>/calendar.ics")
+def booking_calendar(booking_id):
+    booking = get_db().execute(
+        "SELECT b.*, d.name AS destination_name FROM bookings b JOIN destinations d ON d.id = b.destination_id WHERE b.id = ?",
+        (booking_id,),
+    ).fetchone()
+    token = request.args.get("token", "")
+    if booking is None or not hmac.compare_digest(token, _booking_calendar_token(booking) if booking else ""):
+        abort(404)
+    body = "BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nSUMMARY:Roamly trip request — {}\nDTSTART;VALUE=DATE:{}\nDESCRIPTION:Roamly booking reference TRV-{:05d}\nEND:VEVENT\nEND:VCALENDAR\n".format(booking["destination_name"], booking["departure_date"].replace("-", ""), booking["id"])
+    response = Response(body, mimetype="text/calendar")
+    response.headers["Content-Disposition"] = f"attachment; filename=roamly-trip-{booking_id}.ics"
+    return response
 
 
 @main.get("/api/destinations")

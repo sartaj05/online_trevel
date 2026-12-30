@@ -768,6 +768,23 @@ def admin_cancellations():
     return render_template("admin_cancellations.html", cancellations=cancellations)
 
 
+@main.post("/api/admin/cancellations/<int:cancellation_id>/status")
+def update_cancellation_status(cancellation_id):
+    _require_admin()
+    payload = request.get_json(silent=True) or {}
+    status = str(payload.get("status", "")).strip().lower()
+    if status not in {"requested", "approved", "rejected"}:
+        return jsonify({"error": "status must be requested, approved, or rejected"}), 400
+    db = get_db()
+    cancellation = db.execute("SELECT id, booking_id, status FROM booking_cancellations WHERE id = ?", (cancellation_id,)).fetchone()
+    if cancellation is None:
+        return jsonify({"error": "cancellation not found"}), 404
+    db.execute("UPDATE booking_cancellations SET status = ? WHERE id = ?", (status, cancellation_id))
+    _write_audit("cancellation.status_changed", "cancellation", cancellation_id, {"from": cancellation["status"], "to": status, "booking_id": cancellation["booking_id"]})
+    db.commit()
+    return jsonify({"id": cancellation_id, "status": status})
+
+
 @main.get("/admin/reviews")
 def admin_reviews():
     _require_admin()

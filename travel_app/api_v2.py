@@ -2,12 +2,20 @@
 
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Query, Request
+import hmac
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from .db import get_db
-from .schemas import BookingRulesOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, ReviewSummary
+from .schemas import BookingOut, BookingRulesOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, ReviewSummary
 
 router = APIRouter(prefix="/api/v2", tags=["destinations"])
+
+
+def require_admin_v2(request: Request, x_admin_token: str = Header(default="")):
+    configured = request.app.config.get("ADMIN_TOKEN")
+    if not configured or not x_admin_token or not hmac.compare_digest(x_admin_token, configured):
+        raise HTTPException(status_code=401, detail="Admin token is required")
 
 
 @router.get("/destinations", response_model=DestinationPage, summary="List destinations")
@@ -80,3 +88,17 @@ def create_contact_v2(payload: ContactIn):
     )
     db.commit()
     return ContactOut(id=cursor.lastrowid, status="received")
+
+
+@router.get(
+    "/admin/bookings/{booking_id}",
+    response_model=BookingOut,
+    tags=["admin"],
+    summary="Get a booking request",
+    dependencies=[Depends(require_admin_v2)],
+)
+def get_booking_v2(booking_id: int):
+    booking = get_db().execute("SELECT * FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    if booking is None:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    return BookingOut.model_validate(dict(booking))

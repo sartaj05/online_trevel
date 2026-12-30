@@ -736,6 +736,15 @@ def admin_audit():
     return render_template("admin_audit.html", logs=logs)
 
 
+@main.get("/admin/review-reports")
+def admin_review_reports():
+    _require_admin()
+    reports = get_db().execute(
+        "SELECT p.*, r.full_name, r.comment, d.name AS destination_name FROM review_reports p JOIN destination_reviews r ON r.id = p.review_id JOIN destinations d ON d.id = r.destination_id ORDER BY p.created_at DESC, p.id DESC"
+    ).fetchall()
+    return render_template("admin_review_reports.html", reports=reports)
+
+
 @main.post("/api/admin/bookings/<int:booking_id>/status")
 def update_booking_status(booking_id):
     _require_admin()

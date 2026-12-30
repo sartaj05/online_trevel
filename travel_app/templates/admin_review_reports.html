@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Review reports &mdash; Roamly{% endblock %}
+{% block content %}
+<section class="page-hero content-wrap page-hero-compact"><p class="eyebrow">Internal view</p><h1>Review<br><em>reports.</em></h1><p>Keep an eye on traveller feedback that needs a second look.</p></section>
+<section class="section content-wrap admin-table-wrap">{% if reports %}<div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Review</th><th>Destination</th><th>Report reason</th><th>Status</th><th>Received</th></tr></thead><tbody>{% for report in reports %}<tr><td><strong>{{ report['full_name'] }}</strong><small>{{ report['comment'] }}</small></td><td>{{ report['destination_name'] }}</td><td class="message-cell">{{ report['reason'] }}</td><td><span class="status-pill">{{ report['status'] }}</span></td><td>{{ report['created_at'] }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-state">No review reports yet.</p>{% endif %}</section>
+{% endblock %}

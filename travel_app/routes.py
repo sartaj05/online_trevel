@@ -471,6 +471,18 @@ def health():
     return jsonify({"status": "ok", "service": "roamly", "database": "ok"})
 
 
+@main.get("/api/v1/booking-rules")
+def booking_rules_api():
+    from datetime import timedelta
+
+    return jsonify({
+        "min_departure": date.today().isoformat(),
+        "max_departure": (date.today() + timedelta(days=365)).isoformat(),
+        "max_travelers": 20,
+        "currency": "INR",
+    })
+
+
 @main.get("/admin/bookings")
 def admin_bookings():
     _require_admin()

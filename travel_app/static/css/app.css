@@ -256,6 +256,10 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .admin-toolbar input { display: block; width: 230px; margin-top: 7px; padding: 10px; border: 1px solid var(--line); outline: 0; }
 .admin-toolbar .button { border: 0; cursor: pointer; }
 .admin-toolbar [role="status"] { color: var(--green); font-size: 12px; }
+.analytics-panel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+.analytics-panel div { padding: 14px; border: 1px solid var(--line); background: var(--paper); }
+.analytics-panel span { display: block; color: var(--muted); font-size: 10px; text-transform: uppercase; }
+.analytics-panel strong { display: block; margin-top: 5px; font-size: 17px; }
 .admin-status-select { padding: 7px; border: 1px solid var(--line); background: white; color: var(--ink); }
 .admin-status-save { margin-left: 5px; padding: 7px 9px; border: 0; background: var(--green); color: white; cursor: pointer; font-size: 11px; }
 .admin-pagination { display: flex; justify-content: center; gap: 20px; margin-top: 22px; color: var(--muted); font-size: 13px; }
@@ -286,6 +290,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   .about-feature { grid-template-columns: 1fr; }
   .about-feature-copy { padding: 65px 24px; }
   .admin-metrics { grid-template-columns: repeat(2, 1fr); }
+  .analytics-panel { grid-template-columns: repeat(2, 1fr); }
   .admin-toolbar { flex-wrap: wrap; }
   .admin-search { flex-wrap: wrap; }
   .principles-grid { grid-template-columns: 1fr; gap: 0; }
@@ -312,6 +317,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   .form-field.full { grid-column: auto; }
   .booking-form { padding: 24px; }
   .admin-metrics { grid-template-columns: 1fr; }
+  .analytics-panel { grid-template-columns: 1fr; }
   .admin-toolbar { align-items: stretch; flex-direction: column; }
   .admin-toolbar input { width: 100%; }
   .admin-search { align-items: stretch; flex-direction: column; }

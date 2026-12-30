@@ -236,6 +236,8 @@ const adminTokenInput = document.querySelector('#admin-token');
 const adminFeedback = document.querySelector('#admin-feedback');
 const adminStatusButtons = [...document.querySelectorAll('.admin-status-save')];
 const downloadBookings = document.querySelector('#download-bookings');
+const loadAnalytics = document.querySelector('#load-analytics');
+const analyticsPanel = document.querySelector('#analytics-panel');
 
 async function adminRequest(url, options = {}) {
   return fetch(url, {
@@ -278,6 +280,14 @@ downloadBookings?.addEventListener('click', async () => {
   link.download = 'roamly-bookings.csv';
   link.click();
   URL.revokeObjectURL(link.href);
+});
+
+loadAnalytics?.addEventListener('click', async () => {
+  const response = await adminRequest('/api/admin/analytics');
+  if (!response.ok) { adminFeedback.textContent = 'Analytics unavailable. Check the admin token.'; return; }
+  const data = await response.json();
+  analyticsPanel.hidden = false;
+  analyticsPanel.innerHTML = `<div><span>Messages</span><strong>${data.contact_messages}</strong></div><div><span>Subscribers</span><strong>${data.newsletter_subscribers}</strong></div><div><span>Reviews</span><strong>${data.approved_reviews}</strong></div><div><span>Top destination</span><strong>${data.top_destinations[0]?.name || '—'}</strong></div>`;
 });
 
 const lightbox = document.querySelector('#lightbox');

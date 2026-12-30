@@ -15,6 +15,13 @@ function showToast(message) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
 }
 
+document.querySelectorAll('img').forEach((image) => {
+  image.addEventListener('error', () => {
+    image.classList.add('image-fallback');
+    image.alt = `${image.alt || 'Travel'} image unavailable`;
+  }, { once: true });
+});
+
 const backToTop = document.querySelector('#back-to-top');
 window.addEventListener('scroll', () => { backToTop?.classList.toggle('is-visible', window.scrollY > 500); }, { passive: true });
 backToTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));

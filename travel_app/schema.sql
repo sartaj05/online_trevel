@@ -25,6 +25,16 @@ CREATE TABLE IF NOT EXISTS bookings (
     FOREIGN KEY (destination_id) REFERENCES destinations(id)
 );
 
+CREATE TABLE IF NOT EXISTS contact_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    message TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'new',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE INDEX IF NOT EXISTS idx_destinations_category
     ON destinations(category);
 

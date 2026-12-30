@@ -75,6 +75,36 @@ def about():
     return render_template("about.html")
 
 
+@main.route("/contact", methods=("GET", "POST"))
+def contact():
+    if request.method == "POST":
+        if not hmac.compare_digest(request.form.get("_csrf", ""), session.get("csrf_token", "")):
+            abort(400)
+        full_name = request.form.get("full_name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        subject = request.form.get("subject", "General enquiry").strip() or "General enquiry"
+        message = request.form.get("message", "").strip()
+        errors = []
+        if len(full_name) < 2:
+            errors.append("Please enter your name.")
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            errors.append("Please enter a valid email address.")
+        if not 20 <= len(message) <= 2000:
+            errors.append("Message must be between 20 and 2,000 characters.")
+        if errors:
+            for error in errors:
+                flash(error, "error")
+            return render_template("contact.html"), 400
+        get_db().execute(
+            "INSERT INTO contact_messages (full_name, email, subject, message) VALUES (?, ?, ?, ?)",
+            (full_name, email, subject[:120], message),
+        )
+        get_db().commit()
+        flash("Thanks — your message has been received.", "success")
+        return redirect(url_for("main.contact"))
+    return render_template("contact.html")
+
+
 @main.get("/gallery")
 def gallery():
     images = [

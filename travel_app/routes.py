@@ -524,9 +524,17 @@ def update_booking_status(booking_id):
         return jsonify({"error": "status must be pending, confirmed, cancelled, or completed"}), 400
 
     db = get_db()
-    booking = db.execute("SELECT id FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    booking = db.execute("SELECT id, status FROM bookings WHERE id = ?", (booking_id,)).fetchone()
     if booking is None:
         return jsonify({"error": "booking not found"}), 404
+    transitions = {
+        "pending": {"pending", "confirmed", "cancelled"},
+        "confirmed": {"confirmed", "completed", "cancelled"},
+        "cancelled": {"cancelled"},
+        "completed": {"completed"},
+    }
+    if status not in transitions.get(booking["status"], set()):
+        return jsonify({"error": f"cannot move booking from {booking['status']} to {status}"}), 409
     db.execute("UPDATE bookings SET status = ? WHERE id = ?", (status, booking_id))
     db.commit()
     return jsonify({"id": booking_id, "status": status})

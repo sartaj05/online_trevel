@@ -5,7 +5,7 @@ import re
 import sqlite3
 import hmac
 from io import StringIO
-from datetime import date
+from datetime import date, timedelta
 
 from flask import Blueprint, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 
@@ -344,6 +344,7 @@ def book():
         "book.html",
         destinations=destinations,
         min_date=date.today().isoformat(),
+        max_date=(date.today() + timedelta(days=365)).isoformat(),
     ), status_code
 
 

@@ -174,6 +174,19 @@ contactMessage?.addEventListener('input', updateContactMessageCount);
 updateContactMessageCount();
 
 const bookingForm = document.querySelector('#booking-form');
+const bookingDraftKey = 'roamly-booking-draft';
+if (bookingForm) {
+  try {
+    const draft = JSON.parse(localStorage.getItem(bookingDraftKey) || '{}');
+    Object.entries(draft).forEach(([name, value]) => { if (bookingForm.elements[name] && !bookingForm.elements[name].value) bookingForm.elements[name].value = value; });
+  } catch { /* Ignore malformed draft data. */ }
+  bookingForm.addEventListener('input', () => {
+    const draft = {};
+    ['destination_id', 'full_name', 'email', 'phone', 'travelers', 'departure_date', 'notes'].forEach((name) => { if (bookingForm.elements[name]) draft[name] = bookingForm.elements[name].value; });
+    localStorage.setItem(bookingDraftKey, JSON.stringify(draft));
+  });
+  bookingForm.addEventListener('submit', (event) => { if (!event.defaultPrevented) localStorage.removeItem(bookingDraftKey); });
+}
 bookingForm?.addEventListener('submit', (event) => {
   bookingForm.querySelectorAll('.client-form-error').forEach((error) => error.remove());
   bookingForm.querySelectorAll('[aria-invalid="true"]').forEach((field) => field.removeAttribute('aria-invalid'));

@@ -114,6 +114,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .detail-image { aspect-ratio: 1 / 1.08; overflow: hidden; }
 .detail-image img { width: 100%; height: 100%; object-fit: cover; }
 .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; }
+.related-section { padding-top: 80px; }
 .details-grid h2 { margin: 0; }
 .detail-facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #cbd8d2; border-bottom: 1px solid #cbd8d2; }
 .detail-facts div { padding: 20px 15px 20px 0; border-right: 1px solid #cbd8d2; }

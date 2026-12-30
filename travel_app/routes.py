@@ -53,7 +53,19 @@ def destinations():
 @main.get("/destinations/<slug>")
 def destination_detail(slug):
     destination = _get_destination(slug)
-    return render_template("destination_detail.html", destination=destination)
+    related_destinations = get_db().execute(
+        """
+        SELECT * FROM destinations
+        WHERE category = ? AND slug != ?
+        ORDER BY id LIMIT 3
+        """,
+        (destination["category"], destination["slug"]),
+    ).fetchall()
+    return render_template(
+        "destination_detail.html",
+        destination=destination,
+        related_destinations=related_destinations,
+    )
 
 
 @main.get("/about")

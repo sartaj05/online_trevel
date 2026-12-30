@@ -221,6 +221,14 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .booking-layout { display: grid; grid-template-columns: .85fr 1.15fr; gap: 95px; padding-block: 90px 120px; }
 .contact-layout { display: grid; grid-template-columns: .75fr 1.25fr; gap: 95px; padding-block: 45px 120px; }
 .contact-copy { max-width: 350px; margin-bottom: 25px; color: var(--muted); }
+.faq-list { max-width: 820px; padding-top: 20px; padding-bottom: 120px; }
+.faq-item { border-top: 1px solid var(--line); }
+.faq-item:last-child { border-bottom: 1px solid var(--line); }
+.faq-item summary { display: flex; justify-content: space-between; gap: 20px; padding: 24px 0; cursor: pointer; font-family: 'Playfair Display', Georgia, serif; font-size: 27px; list-style: none; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary span { color: var(--accent); font-family: 'DM Sans', Arial, sans-serif; }
+.faq-item[open] summary span { transform: rotate(45deg); }
+.faq-item p { max-width: 620px; padding: 0 0 24px; color: var(--muted); }
 .booking-intro h1 { font-size: clamp(52px, 6vw, 78px); }
 .booking-intro > p:not(.eyebrow) { max-width: 410px; color: var(--muted); font-size: 16px; }
 .booking-points { margin-top: 52px; border-top: 1px solid var(--line); }

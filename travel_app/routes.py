@@ -140,6 +140,17 @@ def about():
     return render_template("about.html")
 
 
+@main.get("/faq")
+def faq():
+    questions = [
+        ("Is this a payment page?", "No. The trip planner saves a request so the route can be refined before any payment conversation."),
+        ("Can I change my dates?", "Yes. Send a contact message with your reference and preferred dates, and the team can update the request."),
+        ("How are starting prices calculated?", "They are destination-level starting estimates multiplied by the number of travellers. The final plan can change with the route and dates."),
+        ("Where are saved trips stored?", "Saved trips are stored in this browser using local storage. They are not tied to an account."),
+    ]
+    return render_template("faq.html", questions=questions)
+
+
 @main.route("/contact", methods=("GET", "POST"))
 def contact():
     if request.method == "POST":

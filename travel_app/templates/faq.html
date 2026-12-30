@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}FAQ — Roamly{% endblock %}
+{% block content %}<section class="page-hero page-hero-compact content-wrap"><p class="eyebrow">Good to know</p><h1>Questions before<br><em>you go?</em></h1><p>A few clear answers to help you take the next step with confidence.</p></section><section class="section content-wrap faq-list">{% for question, answer in questions %}<details class="faq-item"><summary>{{ question }}<span>+</span></summary><p>{{ answer }}</p></details>{% endfor %}</section>{% endblock %}

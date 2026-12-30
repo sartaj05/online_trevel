@@ -19,6 +19,17 @@ from .config import CONFIGS
 from .db import close_db, init_app as init_db_app
 
 
+def _error_code(status_code):
+    return {
+        400: "bad_request",
+        401: "unauthorized",
+        403: "forbidden",
+        404: "not_found",
+        409: "conflict",
+        429: "rate_limited",
+    }.get(status_code, "request_error")
+
+
 def _config_values(config_name):
     config_class = CONFIGS.get(config_name, CONFIGS["development"])
     return {key: getattr(config_class, key) for key in dir(config_class) if key.isupper()}
@@ -102,7 +113,7 @@ def create_app(test_config=None):
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_exception(request: Request, exc: StarletteHTTPException):
         if request.url.path.startswith("/api/"):
-            return JSONResponse({"error": {"code": "not_found" if exc.status_code == 404 else "bad_request", "message": str(exc.detail)}, "request_id": getattr(request.state, "request_id", "unknown")}, status_code=exc.status_code)
+            return JSONResponse({"error": {"code": _error_code(exc.status_code), "message": str(exc.detail)}, "request_id": getattr(request.state, "request_id", "unknown")}, status_code=exc.status_code)
         tokens = set_context(app, CompatRequest(request, b""))
         try:
             response = render_template("404.html")
@@ -113,7 +124,13 @@ def create_app(test_config=None):
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(request: Request, exc: RequestValidationError):
-        return JSONResponse({"error": {"code": "bad_request", "message": "Invalid request"}, "request_id": getattr(request.state, "request_id", "unknown")}, status_code=400)
+        return JSONResponse(
+            {
+                "error": {"code": "validation_error", "message": "Request validation failed", "fields": exc.errors()},
+                "request_id": getattr(request.state, "request_id", "unknown"),
+            },
+            status_code=422,
+        )
 
     @app.exception_handler(Exception)
     async def handle_unexpected_error(request: Request, exc: Exception):

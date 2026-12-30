@@ -1,10 +1,55 @@
+import asyncio
 import os
+import re
 import tempfile
 import unittest
 from datetime import date, timedelta
 
+import httpx
+
 from travel_app import create_app
 from travel_app.db import get_db
+
+
+class ResponseAdapter:
+    def __init__(self, response):
+        self._response = response
+
+    def __getattr__(self, name):
+        return getattr(self._response, name)
+
+    @property
+    def data(self):
+        return self._response.content
+
+    def get_json(self):
+        return self._response.json()
+
+
+class SyncASGIClient:
+    def __init__(self, app):
+        self.app = app
+        self.cookies = httpx.Cookies()
+
+    def request(self, method, url, **kwargs):
+        async def send_request():
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=self.app),
+                base_url="http://testserver",
+                cookies=self.cookies,
+                follow_redirects=False,
+            ) as client:
+                response = await client.request(method, url, **kwargs)
+                self.cookies.update(client.cookies)
+                return response
+
+        return ResponseAdapter(asyncio.run(send_request()))
+
+    def get(self, url, **kwargs):
+        return self.request("GET", url, **kwargs)
+
+    def post(self, url, **kwargs):
+        return self.request("POST", url, **kwargs)
 
 
 class TravelAppTestCase(unittest.TestCase):
@@ -18,16 +63,15 @@ class TravelAppTestCase(unittest.TestCase):
                 "ADMIN_TOKEN": "admin-secret",
             }
         )
-        self.client = self.app.test_client()
+        self.client = SyncASGIClient(self.app)
 
     def tearDown(self):
         os.close(self.db_fd)
         os.unlink(self.db_path)
 
     def csrf_token(self):
-        self.client.get("/book")
-        with self.client.session_transaction() as session:
-            return session["csrf_token"]
+        response = self.client.get("/book")
+        return re.search(r'name="_csrf" value="([^"]+)"', response.text).group(1)
 
     def booking_payload(self, email="aarav@example.com"):
         with self.app.app_context():
@@ -79,12 +123,17 @@ class TravelAppTestCase(unittest.TestCase):
         versioned = self.client.get("/api/v1/destinations")
         detail = self.client.get("/api/v1/destinations/kashmir")
         openapi = self.client.get("/api/openapi.json")
+        native_openapi = self.client.get("/openapi.json")
+        docs = self.client.get("/docs")
         self.assertEqual(versioned.status_code, 200)
         self.assertEqual(len(versioned.get_json()), 8)
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.get_json()["slug"], "kashmir")
         self.assertEqual(openapi.status_code, 200)
         self.assertEqual(openapi.get_json()["openapi"], "3.0.3")
+        self.assertEqual(native_openapi.status_code, 200)
+        self.assertIn("/api/v1/destinations/{slug}", native_openapi.get_json()["paths"])
+        self.assertEqual(docs.status_code, 200)
 
     def test_contact_newsletter_and_review_workflows(self):
         token = self.csrf_token()
@@ -255,17 +304,10 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(cancellation.status_code, 201)
         self.assertEqual(duplicate.status_code, 409)
 
-    def test_database_cli_commands(self):
-        runner = self.app.test_cli_runner()
-        seed_result = runner.invoke(args=["seed-db"])
-        self.assertEqual(seed_result.exit_code, 0)
-        output_fd, output_path = tempfile.mkstemp(suffix=".sqlite3")
-        os.close(output_fd)
-        os.unlink(output_path)
-        backup_result = runner.invoke(args=["backup-db", "--output", output_path])
-        self.assertEqual(backup_result.exit_code, 0)
-        self.assertTrue(os.path.exists(output_path))
-        os.unlink(output_path)
+    def test_database_initialization(self):
+        with self.app.app_context():
+            count = get_db().execute("SELECT COUNT(*) AS count FROM destinations").fetchone()["count"]
+        self.assertEqual(count, 8)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,112 @@
+"""FastAPI application factory for Roamly."""
+
+from contextlib import contextmanager
+import logging
+import os
+import secrets
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.sessions import SessionMiddleware
+from starlette.responses import JSONResponse
+
+from .compat import CompatRequest, build_template_environment, render_template, reset_context, set_context
+from .config import CONFIGS
+from .db import close_db, init_app as init_db_app
+
+
+def _config_values(config_name):
+    config_class = CONFIGS.get(config_name, CONFIGS["development"])
+    return {key: getattr(config_class, key) for key in dir(config_class) if key.isupper()}
+
+
+def create_app(test_config=None):
+    """Create and configure the FastAPI application."""
+
+    app = FastAPI(title="Roamly API", version="3.0.0", docs_url="/docs", redoc_url="/redoc")
+    app.config = _config_values(os.environ.get("ROAMLY_ENV", "development").lower())
+    app.config["DATABASE"] = os.path.join(app.instance_path, "travel.sqlite3") if hasattr(app, "instance_path") else os.path.join("instance", "travel.sqlite3")
+    if test_config:
+        app.config.update(test_config)
+
+    os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
+    app.state.templates = build_template_environment(os.path.join(os.path.dirname(__file__), "templates"))
+    init_db_app(app)
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=app.config["SECRET_KEY"],
+        same_site="lax",
+        https_only=app.config.get("SESSION_COOKIE_SECURE", False),
+    )
+
+    @app.middleware("http")
+    async def add_request_context(request: Request, call_next):
+        request.state.request_id = secrets.token_hex(8)
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers["X-Request-ID"] = request.state.request_id
+        if request.url.path.startswith("/api/"):
+            response.headers["X-API-Version"] = "v1" if "/v1/" in request.url.path else "legacy"
+            if request.url.path.startswith("/api/v1/") and not request.url.path.startswith("/api/v1/admin") and request.method == "GET":
+                response.headers.setdefault("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+        if request.url.path.startswith("/static/"):
+            response.headers.setdefault("Cache-Control", "public, max-age=86400")
+        logging.getLogger("roamly").info(
+            "request_id=%s method=%s path=%s status=%s",
+            request.state.request_id,
+            request.method,
+            request.url.path,
+            response.status_code,
+        )
+        return response
+
+    @app.exception_handler(StarletteHTTPException)
+    async def handle_http_exception(request: Request, exc: StarletteHTTPException):
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"error": {"code": "not_found" if exc.status_code == 404 else "bad_request", "message": str(exc.detail)}, "request_id": getattr(request.state, "request_id", "unknown")}, status_code=exc.status_code)
+        tokens = set_context(app, CompatRequest(request, b""))
+        try:
+            response = render_template("404.html")
+            response.status_code = exc.status_code
+            return response
+        finally:
+            reset_context(tokens)
+
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(request: Request, exc: RequestValidationError):
+        return JSONResponse({"error": {"code": "bad_request", "message": "Invalid request"}, "request_id": getattr(request.state, "request_id", "unknown")}, status_code=400)
+
+    @app.exception_handler(Exception)
+    async def handle_unexpected_error(request: Request, exc: Exception):
+        logging.getLogger("roamly").exception("Unhandled request error", exc_info=exc)
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"error": {"code": "internal_error", "message": "Unexpected server error"}, "request_id": getattr(request.state, "request_id", "unknown")}, status_code=500)
+        tokens = set_context(app, CompatRequest(request, b""))
+        try:
+            return render_template("500.html")
+        finally:
+            reset_context(tokens)
+
+    static_dir = os.path.join(os.path.dirname(__file__), "static")
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
+    from .routes import main
+
+    main.register(app)
+
+    @contextmanager
+    def app_context():
+        tokens = set_context(app, None)
+        try:
+            yield app
+        finally:
+            close_db()
+            reset_context(tokens)
+
+    app.app_context = app_context
+    return app

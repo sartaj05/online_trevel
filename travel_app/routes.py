@@ -10,11 +10,10 @@ import hmac
 from io import StringIO
 from datetime import date, timedelta
 
-from flask import Blueprint, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
-
+from .compat import FastAPIRouter, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from .db import get_db
 
-main = Blueprint("main", __name__)
+main = FastAPIRouter()
 
 
 def _require_admin():

@@ -1,10 +1,12 @@
 """SQLite helpers and initial destination data."""
 
+from contextvars import ContextVar
+from pathlib import Path
 import sqlite3
 
-from flask import current_app, g
-
 CURRENT_SCHEMA_VERSION = 2
+_db_context = ContextVar("roamly_db", default=None)
+_database_path_context = ContextVar("roamly_database_path", default=None)
 
 
 DESTINATIONS = [
@@ -94,27 +96,35 @@ DESTINATIONS = [
 def get_db():
     """Return the request-scoped SQLite connection."""
 
-    if "db" not in g:
-        g.db = sqlite3.connect(current_app.config["DATABASE"])
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
-    return g.db
+    db = _db_context.get()
+    if db is None:
+        database_path = _database_path_context.get()
+        if not database_path:
+            raise RuntimeError("Database path is not configured for this request")
+        db = sqlite3.connect(database_path)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys = ON")
+        _db_context.set(db)
+    return db
 
 
 def close_db(error=None):
     """Close the request-scoped connection."""
 
-    db = g.pop("db", None)
+    db = _db_context.get()
     if db is not None:
         db.close()
+        _db_context.set(None)
 
 
-def init_db():
+def init_db(database_path=None):
     """Create tables and seed destinations on first run."""
 
+    if database_path:
+        _database_path_context.set(database_path)
     db = get_db()
-    with current_app.open_resource("schema.sql") as schema_file:
-        db.executescript(schema_file.read().decode("utf-8"))
+    schema_path = Path(__file__).with_name("schema.sql")
+    db.executescript(schema_path.read_text(encoding="utf-8"))
 
     _ensure_schema_compatibility()
     _record_schema_version()
@@ -165,8 +175,9 @@ def seed_destinations():
 
 
 def init_app(app):
-    """Register database lifecycle hooks with the Flask app."""
+    """Configure the database and initialize it for the FastAPI app."""
 
-    app.teardown_appcontext(close_db)
-    with app.app_context():
-        init_db()
+    database_path = app.config["DATABASE"]
+    _database_path_context.set(database_path)
+    init_db(database_path)
+    close_db()

@@ -1,10 +1,10 @@
 # Roamly — travel booking project
 
-Roamly is a modern Flask + SQLite refresh of the original static travel website. It keeps the original travel imagery but adds a maintainable application structure, responsive UI, data-driven destination pages and a working booking-request flow.
+Roamly is a modern FastAPI + SQLite refresh of the original static travel website. It keeps the original travel imagery but adds a maintainable application structure, responsive UI, data-driven destination pages and a working booking-request flow.
 
 ## What changed
 
-- Flask application factory with a clean `travel_app` package.
+- FastAPI application factory with automatic OpenAPI documentation.
 - SQLite schema with seeded destinations and persisted booking requests.
 - Shared Jinja layout for navigation, footer, flash messages and accessibility helpers.
 - Responsive destinations catalogue with client-side search and category filtering.
@@ -20,11 +20,10 @@ PowerShell:
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-$env:FLASK_APP = "app.py"
-flask run --debug
+uvicorn app:app --reload --port 8000
 ```
 
-Open `http://127.0.0.1:5000/` in a browser.
+Open `http://127.0.0.1:8000/` in a browser. Interactive API docs are available at `/docs`.
 
 ## Run tests
 
@@ -40,7 +39,7 @@ To enable the protected booking dashboard locally:
 
 ```powershell
 $env:ROAMLY_ADMIN_TOKEN = "replace-with-a-local-token"
-flask --app app run --debug
+uvicorn app:app --reload --port 8000
 ```
 
 Send that token as the `X-Admin-Token` header when calling `/admin/bookings` or the admin status API.

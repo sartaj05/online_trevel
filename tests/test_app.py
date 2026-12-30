@@ -158,6 +158,8 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(invalid_contact.status_code, 422)
         self.assertEqual(contact.status_code, 201)
         self.assertEqual(denied_admin.status_code, 401)
+        self.assertTrue(float(metadata.headers["X-Process-Time-Ms"]) >= 0)
+        self.assertEqual(metadata.headers["X-RateLimit-Limit"], "120")
 
     def test_contact_newsletter_and_review_workflows(self):
         token = self.csrf_token()

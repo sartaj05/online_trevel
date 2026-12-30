@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Booking dashboard — Roamly{% endblock %}
+{% block content %}
+<section class="page-hero content-wrap page-hero-compact">
+    <p class="eyebrow">Internal view</p>
+    <h1>Booking<br><em>requests.</em></h1>
+    <p>A read-only operational view for the Roamly demo team.</p>
+</section>
+<section class="section content-wrap admin-table-wrap">
+    {% if bookings %}
+    <div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Reference</th><th>Traveller</th><th>Destination</th><th>Departure</th><th>Group</th><th>Status</th></tr></thead><tbody>{% for booking in bookings %}<tr><td>TRV-{{ '%05d'|format(booking['id']) }}</td><td><strong>{{ booking['full_name'] }}</strong><small>{{ booking['email'] }}</small></td><td>{{ booking['destination_name'] }}</td><td>{{ booking['departure_date'] }}</td><td>{{ booking['travelers'] }}</td><td><span class="status-pill status-{{ booking['status'] }}">{{ booking['status'] }}</span></td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="empty-state">No booking requests yet.</p>{% endif %}
+</section>
+{% endblock %}

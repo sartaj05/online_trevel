@@ -5,11 +5,20 @@ import re
 import sqlite3
 from datetime import date
 
-from flask import Blueprint, Response, abort, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import Blueprint, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 
 from .db import get_db
 
 main = Blueprint("main", __name__)
+
+
+def _require_admin():
+    configured_token = current_app.config.get("ADMIN_TOKEN")
+    if not configured_token:
+        abort(503, description="Admin access is not configured.")
+    supplied_token = request.headers.get("X-Admin-Token", "")
+    if not supplied_token or not hmac.compare_digest(supplied_token, configured_token):
+        abort(401)
 
 
 @main.app_context_processor
@@ -250,6 +259,20 @@ def destination_api():
 @main.get("/health")
 def health():
     return jsonify({"status": "ok", "service": "roamly"})
+
+
+@main.get("/admin/bookings")
+def admin_bookings():
+    _require_admin()
+    bookings = get_db().execute(
+        """
+        SELECT b.*, d.name AS destination_name
+        FROM bookings b
+        JOIN destinations d ON d.id = b.destination_id
+        ORDER BY b.created_at DESC, b.id DESC
+        """
+    ).fetchall()
+    return render_template("admin_bookings.html", bookings=bookings)
 
 
 @main.get("/robots.txt")

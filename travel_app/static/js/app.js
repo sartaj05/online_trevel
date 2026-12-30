@@ -428,7 +428,10 @@ loadAnalytics?.addEventListener('click', async () => {
   if (!response.ok) { adminFeedback.textContent = 'Analytics unavailable. Check the admin token.'; return; }
   const data = await response.json();
   analyticsPanel.hidden = false;
-  analyticsPanel.innerHTML = `<div><span>Messages</span><strong>${data.contact_messages}</strong></div><div><span>Subscribers</span><strong>${data.newsletter_subscribers}</strong></div><div><span>Reviews</span><strong>${data.approved_reviews}</strong></div><div><span>Top destination</span><strong>${data.top_destinations[0]?.name || '—'}</strong></div>`;
+  const statuses = Object.entries(data.bookings_by_status || {});
+  const maxStatus = Math.max(1, ...statuses.map(([, count]) => count));
+  const bars = statuses.map(([status, count]) => `<div class="analytics-bar"><span>${status}</span><i style="--bar-size:${Math.round((count / maxStatus) * 100)}%"></i><strong>${count}</strong></div>`).join('');
+  analyticsPanel.innerHTML = `<div><span>Messages</span><strong>${data.contact_messages}</strong></div><div><span>Subscribers</span><strong>${data.newsletter_subscribers}</strong></div><div><span>Reviews</span><strong>${data.approved_reviews}</strong></div><div><span>Top destination</span><strong>${data.top_destinations[0]?.name || '—'}</strong></div><div class="analytics-status-chart"><span>Booking pipeline</span>${bars || '<small>No bookings yet</small>'}</div>`;
 });
 
 const lightbox = document.querySelector('#lightbox');

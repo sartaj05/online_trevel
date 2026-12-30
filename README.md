@@ -34,4 +34,15 @@ python -m unittest discover -s tests -v
 
 The SQLite database is created automatically in `instance/travel.sqlite3` on first start. Set a production `SECRET_KEY` environment variable before deploying.
 
+For the application structure, environment variables, API routes and admin configuration, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+To enable the protected booking dashboard locally:
+
+```powershell
+$env:ROAMLY_ADMIN_TOKEN = "replace-with-a-local-token"
+flask --app app run --debug
+```
+
+Send that token as the `X-Admin-Token` header when calling `/admin/bookings` or the admin status API.
+
 The original files remain inside `travel project/` as a reference. The maintained application entry point is now `app.py`.

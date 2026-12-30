@@ -119,6 +119,13 @@ compareToggles.forEach((toggle) => toggle.addEventListener('change', () => {
   document.querySelector('#compare-count')?.replaceChildren(document.createTextNode(selected.length));
   document.querySelector('#compare-bar')?.classList.toggle('is-visible', selected.length > 0);
 }));
+const comparePanel = document.querySelector('#compare-panel');
+document.querySelector('#open-compare')?.addEventListener('click', () => {
+  const selected = compareToggles.filter((item) => item.checked);
+  document.querySelector('#compare-content').innerHTML = selected.map((item) => `<article class="compare-item"><p class="eyebrow">${item.dataset.compareState}</p><h3>${item.dataset.compareName}</h3><strong>₹${Number(item.dataset.comparePrice).toLocaleString('en-IN')}</strong><span>${item.dataset.compareDuration}</span><a href="/destinations/${item.dataset.compareId}">View details →</a></article>`).join('');
+  comparePanel.hidden = false;
+});
+document.querySelector('#close-compare')?.addEventListener('click', () => { comparePanel.hidden = true; });
 
 const bookingDestination = document.querySelector('#booking-destination');
 const bookingTravelers = document.querySelector('#booking-travelers');

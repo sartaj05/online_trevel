@@ -52,6 +52,11 @@ def destinations():
     return render_template("destinations.html", destinations=items, categories=categories)
 
 
+@main.get("/saved")
+def saved_trips():
+    return render_template("saved.html")
+
+
 @main.get("/destinations/<slug>")
 def destination_detail(slug):
     destination = _get_destination(slug)

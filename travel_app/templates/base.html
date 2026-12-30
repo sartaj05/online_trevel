@@ -26,6 +26,7 @@
             <nav id="site-nav" class="site-nav" aria-label="Primary navigation">
                 <a class="{% if request.endpoint == 'main.home' %}active{% endif %}" href="{{ url_for('main.home') }}">Home</a>
                 <a class="{% if request.endpoint in ['main.destinations', 'main.destination_detail'] %}active{% endif %}" href="{{ url_for('main.destinations') }}">Destinations</a>
+                <a class="{% if request.endpoint == 'main.saved_trips' %}active{% endif %}" href="{{ url_for('main.saved_trips') }}">Saved trips</a>
                 <a class="{% if request.endpoint == 'main.about' %}active{% endif %}" href="{{ url_for('main.about') }}">Our story</a>
                 <a class="{% if request.endpoint == 'main.gallery' %}active{% endif %}" href="{{ url_for('main.gallery') }}">Gallery</a>
                 <a class="{% if request.endpoint == 'main.blog' %}active{% endif %}" href="{{ url_for('main.blog') }}">Journal</a>

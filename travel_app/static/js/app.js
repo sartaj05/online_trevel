@@ -87,6 +87,30 @@ if (favoriteButtons.length) {
   });
 }
 
+const savedGrid = document.querySelector('#saved-grid');
+
+if (savedGrid) {
+  const savedEmpty = document.querySelector('#saved-empty');
+  const savedIds = readFavorites();
+  fetch('/api/v1/destinations?limit=50')
+    .then((response) => response.json())
+    .then((destinations) => {
+      const saved = destinations.filter((destination) => savedIds.includes(destination.slug));
+      if (!saved.length) {
+        savedEmpty.textContent = 'No saved trips yet. Open a destination and choose “Save trip”.';
+        return;
+      }
+      savedEmpty.remove();
+      savedGrid.innerHTML = saved.map((destination) => `
+        <a class="destination-card" href="/destinations/${destination.slug}">
+          <div class="card-image-wrap"><img src="/static/images/${encodeURIComponent(destination.image)}" alt="${destination.name}" loading="lazy"><span class="card-category">${destination.category}</span></div>
+          <div class="card-body"><div><h3>${destination.name}</h3><p>${destination.state} · ${destination.duration}</p></div><span class="card-arrow">↗</span></div>
+          <p class="card-description">${destination.description}</p>
+        </a>`).join('');
+    })
+    .catch(() => { savedEmpty.textContent = 'Saved trips are temporarily unavailable.'; });
+}
+
 const adminTokenInput = document.querySelector('#admin-token');
 const adminFeedback = document.querySelector('#admin-feedback');
 const adminStatusButtons = [...document.querySelectorAll('.admin-status-save')];

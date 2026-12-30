@@ -3,6 +3,7 @@
 import os
 import secrets
 import logging
+import sqlite3
 
 import click
 from flask import Flask, g, render_template, request, session
@@ -65,6 +66,16 @@ def create_app(test_config=None):
 
         seed_destinations()
         click.echo("Destination seed data is ready.")
+
+    @app.cli.command("backup-db")
+    @click.option("--output", type=click.Path(dir_okay=False), required=True, help="Destination SQLite file.")
+    def backup_db_command(output):
+        """Create a consistent SQLite backup."""
+
+        source_path = app.config["DATABASE"]
+        with sqlite3.connect(source_path) as source, sqlite3.connect(output) as target:
+            source.backup(target)
+        click.echo(f"Database backup written to {output}")
 
     from .routes import main
 

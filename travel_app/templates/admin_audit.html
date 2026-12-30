@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Audit log &mdash; Roamly{% endblock %}
+{% block content %}
+<section class="page-hero content-wrap page-hero-compact"><p class="eyebrow">Internal view</p><h1>Audit<br><em>log.</em></h1><p>The latest operational changes made in the admin workspace.</p></section>
+<section class="section content-wrap admin-table-wrap">{% if logs %}<div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Time</th><th>Action</th><th>Entity</th><th>ID</th><th>Details</th></tr></thead><tbody>{% for log in logs %}<tr><td>{{ log['created_at'] }}</td><td><strong>{{ log['action'] }}</strong></td><td>{{ log['entity_type'] }}</td><td>{{ log['entity_id'] or '—' }}</td><td class="message-cell">{{ log['details'] }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-state">No audit events yet.</p>{% endif %}</section>
+{% endblock %}

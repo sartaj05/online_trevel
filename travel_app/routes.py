@@ -729,6 +729,13 @@ def admin_reviews():
     return render_template("admin_reviews.html", reviews=reviews)
 
 
+@main.get("/admin/audit")
+def admin_audit():
+    _require_admin()
+    logs = get_db().execute("SELECT * FROM audit_logs ORDER BY created_at DESC, id DESC LIMIT 100").fetchall()
+    return render_template("admin_audit.html", logs=logs)
+
+
 @main.post("/api/admin/bookings/<int:booking_id>/status")
 def update_booking_status(booking_id):
     _require_admin()

@@ -157,6 +157,17 @@ bookingDestination?.addEventListener('change', updateBookingEstimate);
 bookingTravelers?.addEventListener('input', updateBookingEstimate);
 updateBookingEstimate();
 
+if (bookingDestination) {
+  fetch('/api/v1/booking-rules')
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error('rules unavailable')))
+    .then((rules) => {
+      const departure = document.querySelector('#booking-form')?.elements?.departure_date;
+      if (departure) { departure.min = rules.min_departure; departure.max = rules.max_departure; }
+      if (bookingTravelers && rules.max_travelers) bookingTravelers.max = rules.max_travelers;
+    })
+    .catch(() => { /* Server-rendered limits remain the fallback. */ });
+}
+
 const bookingNotes = document.querySelector('#booking-notes');
 const bookingNotesCount = document.querySelector('#booking-notes-count');
 function updateBookingNotesCount() {

@@ -77,3 +77,10 @@ class BookingOut(BaseModel):
     departure_date: str
     quoted_amount: int
     status: str
+
+
+class HealthOut(BaseModel):
+    status: str
+    service: str = "roamly"
+    version: str
+    database: str | None = None

@@ -100,9 +100,11 @@ def create_app(test_config=None):
 
     from .routes import main
     from .api_v2 import router as api_v2_router
+    from .health import router as health_router
 
     main.register(app)
     app.include_router(api_v2_router)
+    app.include_router(health_router)
 
     @contextmanager
     def app_context():

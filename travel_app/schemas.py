@@ -92,6 +92,21 @@ class ActionOut(BaseModel):
     status: str
 
 
+class CancellationIn(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    reason: str = Field(min_length=5, max_length=500)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value):
+        return value.strip().lower()
+
+
+class CancellationOut(BaseModel):
+    id: int
+    status: str
+
+
 class BookingOut(BaseModel):
     id: int
     destination_id: int

@@ -7,7 +7,7 @@ import hmac
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from .db import get_db
-from .schemas import ActionOut, BookingOut, BookingRulesOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, ReviewOut, ReviewSummary
+from .schemas import ActionOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, ReviewOut, ReviewSummary
 
 router = APIRouter(prefix="/api/v2", tags=["destinations"])
 
@@ -107,6 +107,21 @@ def unsubscribe_newsletter_v2(payload: NewsletterActionIn):
     cursor = get_db().execute("UPDATE newsletter_subscribers SET active = 0 WHERE email = ?", (payload.email,))
     get_db().commit()
     return ActionOut(status="unsubscribed" if cursor.rowcount else "not_found")
+
+
+@router.post("/bookings/{booking_id}/cancellation", response_model=CancellationOut, status_code=201, tags=["booking"], summary="Request a booking cancellation")
+def request_cancellation_v2(booking_id: int, payload: CancellationIn):
+    db = get_db()
+    booking = db.execute("SELECT id, email, status FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    if booking is None:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    if payload.email != booking["email"] or booking["status"] in {"cancelled", "completed"}:
+        raise HTTPException(status_code=409, detail="Booking cannot be cancelled with the supplied details")
+    if db.execute("SELECT 1 FROM booking_cancellations WHERE booking_id = ? AND status = 'requested'", (booking_id,)).fetchone():
+        raise HTTPException(status_code=409, detail="A cancellation request is already open")
+    cursor = db.execute("INSERT INTO booking_cancellations (booking_id, reason) VALUES (?, ?)", (booking_id, payload.reason.strip()))
+    db.commit()
+    return CancellationOut(id=cursor.lastrowid, status="requested")
 
 
 @router.get(

@@ -275,6 +275,24 @@ def admin_bookings():
     return render_template("admin_bookings.html", bookings=bookings)
 
 
+@main.post("/api/admin/bookings/<int:booking_id>/status")
+def update_booking_status(booking_id):
+    _require_admin()
+    payload = request.get_json(silent=True) or {}
+    status = str(payload.get("status", "")).lower().strip()
+    allowed_statuses = {"pending", "confirmed", "cancelled", "completed"}
+    if status not in allowed_statuses:
+        return jsonify({"error": "status must be pending, confirmed, cancelled, or completed"}), 400
+
+    db = get_db()
+    booking = db.execute("SELECT id FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    if booking is None:
+        return jsonify({"error": "booking not found"}), 404
+    db.execute("UPDATE bookings SET status = ? WHERE id = ?", (status, booking_id))
+    db.commit()
+    return jsonify({"id": booking_id, "status": status})
+
+
 @main.get("/robots.txt")
 def robots():
     body = "User-agent: *\nAllow: /\nSitemap: {}\n".format(

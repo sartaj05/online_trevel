@@ -162,6 +162,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .form-note { margin: 18px 0 0; color: var(--muted); font-size: 11px; }
 .flash-wrap { padding-top: 18px; }
 .flash { margin: 0; padding: 12px 16px; border-left: 3px solid; background: white; font-size: 13px; }
+.flash:focus { outline: 2px solid var(--accent); outline-offset: 3px; }
 .flash-error { border-color: #bb594b; color: #8c3e32; }
 .success-section, .not-found { min-height: 620px; padding-block: 100px; text-align: center; }
 .success-icon { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 30px; border-radius: 50%; background: var(--green); color: white; font-size: 24px; }

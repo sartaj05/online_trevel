@@ -37,7 +37,7 @@
     <main id="main-content">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                <div class="flash-wrap content-wrap" role="alert">
+                <div class="flash-wrap content-wrap" role="alert" aria-live="assertive" tabindex="-1">
                     {% for category, message in messages %}
                         <p class="flash flash-{{ category }}">{{ message }}</p>
                     {% endfor %}

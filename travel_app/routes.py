@@ -653,6 +653,17 @@ def admin_contact():
     return render_template("admin_contact.html", messages=messages, status_filter=status_filter, counts={row['status']: row['count'] for row in counts})
 
 
+@main.post("/api/admin/contact/<int:message_id>/read")
+def mark_contact_read(message_id):
+    _require_admin()
+    db = get_db()
+    cursor = db.execute("UPDATE contact_messages SET status = 'read' WHERE id = ?", (message_id,))
+    db.commit()
+    if cursor.rowcount == 0:
+        return jsonify({"error": "message not found"}), 404
+    return jsonify({"id": message_id, "status": "read"})
+
+
 @main.get("/admin/newsletter.csv")
 def admin_newsletter_csv():
     _require_admin()

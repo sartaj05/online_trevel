@@ -401,6 +401,14 @@ document.querySelectorAll('.admin-review-moderate').forEach((button) => {
   });
 });
 
+document.querySelector('#mark-contact-read')?.addEventListener('click', async () => {
+  const id = document.querySelector('#contact-read-id')?.value;
+  const feedback = document.querySelector('#contact-feedback');
+  if (!id) { feedback.textContent = 'Enter a message ID first.'; return; }
+  const response = await adminRequest(`/api/admin/contact/${id}/read`, { method: 'POST' });
+  feedback.textContent = response.ok ? 'Message marked as read.' : 'Update failed. Check the admin token.';
+});
+
 downloadBookings?.addEventListener('click', async () => {
   const response = await adminRequest('/admin/bookings.csv');
   if (!response.ok) {

@@ -55,7 +55,8 @@ def destinations():
 @main.get("/destinations/<slug>")
 def destination_detail(slug):
     destination = _get_destination(slug)
-    related_destinations = get_db().execute(
+    db = get_db()
+    related_destinations = db.execute(
         """
         SELECT * FROM destinations
         WHERE category = ? AND slug != ?
@@ -63,11 +64,52 @@ def destination_detail(slug):
         """,
         (destination["category"], destination["slug"]),
     ).fetchall()
+    reviews = db.execute(
+        "SELECT * FROM destination_reviews WHERE destination_id = ? AND approved = 1 ORDER BY created_at DESC, id DESC",
+        (destination["id"],),
+    ).fetchall()
+    review_summary = db.execute(
+        "SELECT COUNT(*) AS count, COALESCE(ROUND(AVG(rating), 1), 0) AS average FROM destination_reviews WHERE destination_id = ? AND approved = 1",
+        (destination["id"],),
+    ).fetchone()
     return render_template(
         "destination_detail.html",
         destination=destination,
         related_destinations=related_destinations,
+        reviews=reviews,
+        review_summary=review_summary,
     )
+
+
+@main.post("/destinations/<slug>/reviews")
+def add_review(slug):
+    destination = _get_destination(slug)
+    if not hmac.compare_digest(request.form.get("_csrf", ""), session.get("csrf_token", "")):
+        abort(400)
+    full_name = request.form.get("full_name", "").strip()
+    comment = request.form.get("comment", "").strip()
+    try:
+        rating = int(request.form.get("rating", ""))
+    except ValueError:
+        rating = 0
+    errors = []
+    if len(full_name) < 2:
+        errors.append("Please enter your name.")
+    if not 1 <= rating <= 5:
+        errors.append("Please choose a rating from 1 to 5.")
+    if not 10 <= len(comment) <= 1000:
+        errors.append("Review must be between 10 and 1,000 characters.")
+    if errors:
+        for error in errors:
+            flash(error, "error")
+    else:
+        get_db().execute(
+            "INSERT INTO destination_reviews (destination_id, full_name, rating, comment) VALUES (?, ?, ?, ?)",
+            (destination["id"], full_name, rating, comment),
+        )
+        get_db().commit()
+        flash("Thanks for sharing your perspective.", "success")
+    return redirect(url_for("main.destination_detail", slug=slug))
 
 
 @main.get("/about")

@@ -68,6 +68,15 @@ CREATE TABLE IF NOT EXISTS booking_cancellations (
     FOREIGN KEY (booking_id) REFERENCES bookings(id)
 );
 
+CREATE TABLE IF NOT EXISTS review_votes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    review_id INTEGER NOT NULL,
+    voter_token TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(review_id, voter_token),
+    FOREIGN KEY (review_id) REFERENCES destination_reviews(id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_destinations_category
     ON destinations(category);
 

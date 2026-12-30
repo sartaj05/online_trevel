@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import re
+import secrets
 import sqlite3
 import hmac
 from io import StringIO
@@ -493,6 +494,18 @@ def destination_reviews_api(slug):
     response = jsonify([dict(row) for row in rows])
     response.headers["X-Total-Count"] = str(len(rows))
     return response
+
+
+@main.post("/api/v1/reviews/<int:review_id>/helpful")
+def helpful_review_vote(review_id):
+    review = get_db().execute("SELECT id FROM destination_reviews WHERE id = ? AND approved = 1", (review_id,)).fetchone()
+    if review is None:
+        return jsonify({"error": "review not found"}), 404
+    voter_token = session.setdefault("voter_token", secrets.token_urlsafe(24))
+    get_db().execute("INSERT OR IGNORE INTO review_votes (review_id, voter_token) VALUES (?, ?)", (review_id, voter_token))
+    get_db().commit()
+    count = get_db().execute("SELECT COUNT(*) AS count FROM review_votes WHERE review_id = ?", (review_id,)).fetchone()["count"]
+    return jsonify({"review_id": review_id, "helpful_count": count})
 
 
 @main.get("/health")

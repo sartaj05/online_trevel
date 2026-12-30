@@ -377,3 +377,12 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+@media print {
+  .site-header, .site-footer, .back-to-top, .button, .favorite-toggle, .share-destination, .admin-toolbar, .admin-search { display: none !important; }
+  body { background: white; color: black; }
+  .content-wrap { max-width: none; padding-inline: 0; }
+  .admin-table-scroll { overflow: visible; box-shadow: none; }
+  .admin-table { min-width: 0; font-size: 10pt; }
+  .admin-table th { background: #eee; color: #111; }
+}

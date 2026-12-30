@@ -1,6 +1,16 @@
 const navToggle = document.querySelector('.nav-toggle');
 const siteNav = document.querySelector('#site-nav');
 
+const toast = document.querySelector('#toast');
+let toastTimer;
+function showToast(message) {
+  if (!toast) return;
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+}
+
 const themeToggle = document.querySelector('#theme-toggle');
 const savedTheme = localStorage.getItem('roamly-theme');
 if (savedTheme === 'dark') document.documentElement.dataset.theme = 'dark';
@@ -187,6 +197,7 @@ if (favoriteButtons.length) {
         : [...favorites, id];
       localStorage.setItem(favoritesKey, JSON.stringify(favorites));
       favoriteButtons.forEach((item) => syncFavoriteButton(item, favorites));
+      showToast(favorites.includes(id) ? 'Trip saved for later.' : 'Trip removed from saved trips.');
     });
   });
 }
@@ -251,6 +262,7 @@ adminStatusButtons.forEach((button) => {
     status.textContent = data.status;
     status.className = `status-pill status-${data.status}`;
     adminFeedback.textContent = 'Booking status updated.';
+    showToast('Booking status updated.');
   });
 });
 

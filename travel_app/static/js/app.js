@@ -326,6 +326,11 @@ galleryItems.forEach((item) => {
 lightboxClose?.addEventListener('click', closeLightbox);
 lightbox?.addEventListener('click', (event) => { if (event.target === lightbox) closeLightbox(); });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeLightbox(); });
+document.addEventListener('keydown', (event) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  if (event.key === '/' && searchInput) { event.preventDefault(); searchInput.focus(); }
+  if (event.key === '?') showToast('Shortcut: press / to focus destination search.');
+});
 
 document.querySelector('#copy-reference')?.addEventListener('click', async (event) => {
   const reference = document.querySelector('#booking-reference')?.textContent;

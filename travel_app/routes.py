@@ -269,6 +269,35 @@ def destination_api():
     return response
 
 
+@main.get("/api/openapi.json")
+def openapi():
+    return jsonify(
+        {
+            "openapi": "3.0.3",
+            "info": {
+                "title": "Roamly API",
+                "version": "1.0.0",
+                "description": "Destination discovery and booking operations.",
+            },
+            "paths": {
+                "/api/v1/destinations": {
+                    "get": {
+                        "summary": "List destinations",
+                        "parameters": [
+                            {"name": "q", "in": "query", "schema": {"type": "string"}},
+                            {"name": "category", "in": "query", "schema": {"type": "string"}},
+                            {"name": "limit", "in": "query", "schema": {"type": "integer", "maximum": 50}},
+                            {"name": "page", "in": "query", "schema": {"type": "integer", "minimum": 1}},
+                        ],
+                        "responses": {"200": {"description": "Destination list"}},
+                    }
+                },
+                "/health": {"get": {"summary": "Application readiness", "responses": {"200": {"description": "Healthy"}}}},
+            },
+        }
+    )
+
+
 @main.get("/health")
 def health():
     try:

@@ -108,6 +108,9 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .back-link { display: inline-block; margin-bottom: 58px; color: var(--muted); font-size: 13px; }
 .detail-copy h1 { font-size: clamp(54px, 6vw, 78px); }
 .detail-lede { max-width: 460px; margin-bottom: 32px; color: var(--muted); font-size: 17px; }
+.detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.favorite-toggle { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 12px 16px; background: transparent; color: var(--green); cursor: pointer; font-size: 13px; font-weight: 700; }
+.favorite-toggle:hover, .favorite-toggle.is-saved { border-color: var(--accent); background: #fff8f1; color: #9d5c2c; }
 .detail-image { aspect-ratio: 1 / 1.08; overflow: hidden; }
 .detail-image img { width: 100%; height: 100%; object-fit: cover; }
 .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; }

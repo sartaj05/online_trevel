@@ -53,3 +53,36 @@ function updateBookingEstimate() {
 bookingDestination?.addEventListener('change', updateBookingEstimate);
 bookingTravelers?.addEventListener('input', updateBookingEstimate);
 updateBookingEstimate();
+
+const favoriteButtons = [...document.querySelectorAll('.favorite-toggle')];
+const favoritesKey = 'roamly-favorites';
+
+function readFavorites() {
+  try {
+    return JSON.parse(localStorage.getItem(favoritesKey) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+function syncFavoriteButton(button, favorites) {
+  const saved = favorites.includes(button.dataset.favoriteId);
+  button.setAttribute('aria-pressed', String(saved));
+  button.classList.toggle('is-saved', saved);
+  button.innerHTML = `<span aria-hidden="true">${saved ? '♥' : '♡'}</span> ${saved ? 'Saved' : 'Save trip'}`;
+}
+
+if (favoriteButtons.length) {
+  let favorites = readFavorites();
+  favoriteButtons.forEach((button) => {
+    syncFavoriteButton(button, favorites);
+    button.addEventListener('click', () => {
+      const id = button.dataset.favoriteId;
+      favorites = favorites.includes(id)
+        ? favorites.filter((favorite) => favorite !== id)
+        : [...favorites, id];
+      localStorage.setItem(favoritesKey, JSON.stringify(favorites));
+      favoriteButtons.forEach((item) => syncFavoriteButton(item, favorites));
+    });
+  });
+}

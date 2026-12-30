@@ -2,7 +2,7 @@
 {% block title %}{{ destination['name'] }} — Roamly{% endblock %}
 {% block content %}
 <section class="detail-hero content-wrap">
-    <div class="detail-copy"><a class="back-link" href="{{ url_for('main.destinations') }}">← All destinations</a><p class="eyebrow">{{ destination['category'] }} · {{ destination['state'] }}</p><h1>{{ destination['name'] }}</h1><p class="detail-lede">{{ destination['description'] }}</p><a class="button button-dark" href="{{ url_for('main.book', destination=destination['id']) }}">Plan this trip <span>↗</span></a></div>
+    <div class="detail-copy"><a class="back-link" href="{{ url_for('main.destinations') }}">← All destinations</a><p class="eyebrow">{{ destination['category'] }} · {{ destination['state'] }}</p><h1>{{ destination['name'] }}</h1><p class="detail-lede">{{ destination['description'] }}</p><div class="detail-actions"><a class="button button-dark" href="{{ url_for('main.book', destination=destination['id']) }}">Plan this trip <span>↗</span></a><button class="favorite-toggle" type="button" data-favorite-id="{{ destination['slug'] }}" aria-pressed="false"><span aria-hidden="true">♡</span> Save trip</button></div></div>
     <div class="detail-image"><img src="{{ url_for('static', filename='images/' + destination['image']) }}" alt="{{ destination['name'] }}"></div>
 </section>
 <section class="section section-soft">

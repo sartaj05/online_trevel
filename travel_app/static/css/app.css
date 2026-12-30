@@ -151,6 +151,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .form-field { display: block; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .form-field.full { grid-column: 1 / -1; }
 .form-field small { color: #93a09f; font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.form-field .booking-estimate { display: block; margin-top: 8px; color: var(--green); font-size: 11px; letter-spacing: 0; text-transform: none; }
 .form-field input, .form-field select, .form-field textarea { display: block; width: 100%; margin-top: 8px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); outline: 0; background: transparent; color: var(--ink); resize: vertical; }
 .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-bottom-color: var(--green); }
 .booking-form .button { margin-top: 30px; border: 0; cursor: pointer; }

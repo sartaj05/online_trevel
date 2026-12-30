@@ -522,6 +522,10 @@ def openapi():
                         "responses": {"200": {"description": "Destination list"}},
                     }
                 },
+                "/api/v1/booking-rules": {"get": {"summary": "Booking constraints", "responses": {"200": {"description": "Current booking rules"}}}},
+                "/api/v1/reviews/{review_id}/helpful": {"post": {"summary": "Mark a review helpful", "responses": {"200": {"description": "Updated helpful count"}}}},
+                "/api/v1/reviews/{review_id}/report": {"post": {"summary": "Report a review", "responses": {"201": {"description": "Report created"}}}},
+                "/api/v1/bookings/{booking_id}/cancellation": {"post": {"summary": "Request booking cancellation", "responses": {"201": {"description": "Cancellation requested"}}}},
                 "/health": {"get": {"summary": "Application readiness", "responses": {"200": {"description": "Healthy"}}}},
             },
         }

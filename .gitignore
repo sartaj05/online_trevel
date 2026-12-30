@@ -30,3 +30,5 @@ venv/
 instance/
 .coverage
 htmlcov/
+.env
+!.env.example

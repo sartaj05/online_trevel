@@ -505,6 +505,15 @@ def admin_bookings_csv():
     return response
 
 
+@main.get("/admin/contact")
+def admin_contact():
+    _require_admin()
+    messages = get_db().execute(
+        "SELECT * FROM contact_messages ORDER BY created_at DESC, id DESC"
+    ).fetchall()
+    return render_template("admin_contact.html", messages=messages)
+
+
 @main.post("/api/admin/bookings/<int:booking_id>/status")
 def update_booking_status(booking_id):
     _require_admin()

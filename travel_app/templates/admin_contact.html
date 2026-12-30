@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Contact inbox — Roamly{% endblock %}
+{% block content %}
+<section class="page-hero content-wrap page-hero-compact"><p class="eyebrow">Internal view</p><h1>Contact<br><em>inbox.</em></h1><p>Messages received through the public contact form.</p></section>
+<section class="section content-wrap admin-table-wrap">{% if messages %}<div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>From</th><th>Subject</th><th>Message</th><th>Received</th></tr></thead><tbody>{% for message in messages %}<tr><td><strong>{{ message['full_name'] }}</strong><small>{{ message['email'] }}</small></td><td>{{ message['subject'] }}</td><td class="message-cell">{{ message['message'] }}</td><td>{{ message['created_at'] }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-state">No messages yet.</p>{% endif %}</section>
+{% endblock %}

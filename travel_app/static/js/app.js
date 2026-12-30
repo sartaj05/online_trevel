@@ -132,6 +132,13 @@ bookingForm?.addEventListener('submit', (event) => {
       field.parentElement.appendChild(error);
     });
     errors[0][0].focus();
+  } else {
+    const submitButton = bookingForm.querySelector('button[type="submit"]');
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.classList.add('is-loading');
+      submitButton.innerHTML = 'Sending request…';
+    }
   }
 });
 

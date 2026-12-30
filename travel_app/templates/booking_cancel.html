@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Request cancellation &mdash; Roamly{% endblock %}
+{% block content %}
+<section class="page-hero content-wrap page-hero-compact"><p class="eyebrow">Booking support</p><h1>Request a<br><em>cancellation.</em></h1><p>Reference TRV-{{ '%05d'|format(booking['id']) }} · {{ booking['destination_name'] }}</p></section>
+<section class="section content-wrap"><form class="booking-form narrow-form" method="post"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label class="form-field"><span>Why are you cancelling?</span><textarea name="reason" rows="6" minlength="5" maxlength="500" required placeholder="A short reason helps the team respond thoughtfully."></textarea></label><button class="button button-dark" type="submit">Send cancellation request <span>&rarr;</span></button></form></section>
+{% endblock %}

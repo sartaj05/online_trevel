@@ -52,6 +52,11 @@ def _booking_calendar_token(booking):
     return hmac.new(current_app.config["SECRET_KEY"].encode("utf-8"), value, hashlib.sha256).hexdigest()
 
 
+def _booking_cancellation_token(booking):
+    value = f"cancel:{booking['id']}:{booking['email']}".encode("utf-8")
+    return hmac.new(current_app.config["SECRET_KEY"].encode("utf-8"), value, hashlib.sha256).hexdigest()
+
+
 @main.get("/")
 def home():
     destinations = get_db().execute(
@@ -399,7 +404,33 @@ def booking_success(booking_id):
     ).fetchone()
     if booking is None:
         abort(404)
-    return render_template("booking_success.html", booking=booking, calendar_token=_booking_calendar_token(booking))
+    return render_template("booking_success.html", booking=booking, calendar_token=_booking_calendar_token(booking), cancellation_token=_booking_cancellation_token(booking))
+
+
+@main.route("/booking/<int:booking_id>/cancel", methods=("GET", "POST"))
+def booking_cancel_page(booking_id):
+    booking = get_db().execute(
+        "SELECT b.*, d.name AS destination_name FROM bookings b JOIN destinations d ON d.id = b.destination_id WHERE b.id = ?",
+        (booking_id,),
+    ).fetchone()
+    token = request.args.get("token", "")
+    if booking is None or not hmac.compare_digest(token, _booking_cancellation_token(booking)):
+        abort(404)
+    if request.method == "POST":
+        if not hmac.compare_digest(request.form.get("_csrf", ""), session.get("csrf_token", "")):
+            abort(400)
+        reason = request.form.get("reason", "").strip()
+        if len(reason) < 5:
+            flash("Please share a short reason for the cancellation request.", "error")
+            return render_template("booking_cancel.html", booking=booking, token=token), 400
+        if booking["status"] in {"cancelled", "completed"}:
+            flash("This request can no longer be cancelled.", "error")
+        else:
+            get_db().execute("INSERT INTO booking_cancellations (booking_id, reason) VALUES (?, ?)", (booking_id, reason[:500]))
+            get_db().commit()
+            flash("Your cancellation request has been sent to the Roamly team.", "success")
+        return redirect(url_for("main.booking_success", booking_id=booking_id))
+    return render_template("booking_cancel.html", booking=booking, token=token)
 
 
 @main.get("/booking/<int:booking_id>/calendar.ics")

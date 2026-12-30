@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Query, Request
 
 from .db import get_db
-from .schemas import BookingRulesOut, DestinationDetailOut, DestinationOut, DestinationPage, ReviewSummary
+from .schemas import BookingRulesOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, ReviewSummary
 
 router = APIRouter(prefix="/api/v2", tags=["destinations"])
 
@@ -69,3 +69,14 @@ def booking_rules_v2():
         max_departure=(date.today() + timedelta(days=365)).isoformat(),
         max_travelers=20,
     )
+
+
+@router.post("/contact", response_model=ContactOut, status_code=201, tags=["contact"], summary="Create a contact message")
+def create_contact_v2(payload: ContactIn):
+    db = get_db()
+    cursor = db.execute(
+        "INSERT INTO contact_messages (full_name, email, subject, message) VALUES (?, ?, ?, ?)",
+        (payload.full_name.strip(), payload.email, payload.subject.strip() or "General enquiry", payload.message.strip()),
+    )
+    db.commit()
+    return ContactOut(id=cursor.lastrowid, status="received")

@@ -157,3 +157,36 @@ downloadBookings?.addEventListener('click', async () => {
   link.click();
   URL.revokeObjectURL(link.href);
 });
+
+const lightbox = document.querySelector('#lightbox');
+const lightboxImage = document.querySelector('#lightbox-image');
+const lightboxClose = document.querySelector('#lightbox-close');
+const galleryItems = [...document.querySelectorAll('.gallery-item')];
+
+function closeLightbox() {
+  if (!lightbox) return;
+  lightbox.hidden = true;
+  document.body.classList.remove('lightbox-open');
+}
+
+function openLightbox(item) {
+  if (!lightbox || !lightboxImage) return;
+  lightboxImage.src = item.dataset.lightboxSrc;
+  lightboxImage.alt = item.dataset.lightboxAlt;
+  lightbox.hidden = false;
+  document.body.classList.add('lightbox-open');
+  lightboxClose?.focus();
+}
+
+galleryItems.forEach((item) => {
+  item.addEventListener('click', () => openLightbox(item));
+  item.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openLightbox(item);
+    }
+  });
+});
+lightboxClose?.addEventListener('click', closeLightbox);
+lightbox?.addEventListener('click', (event) => { if (event.target === lightbox) closeLightbox(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeLightbox(); });

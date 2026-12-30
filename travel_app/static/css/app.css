@@ -153,6 +153,12 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .gallery-item:nth-child(3n + 2) { transform: translateY(45px); }
 .gallery-item img { width: 100%; aspect-ratio: .95 / 1; object-fit: cover; }
 .gallery-item figcaption { margin-top: 10px; color: var(--muted); font-size: 12px; }
+.gallery-item { cursor: zoom-in; }
+.lightbox { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 40px; background: rgba(10, 22, 25, .92); }
+.lightbox[hidden] { display: none; }
+.lightbox img { max-width: min(100%, 1000px); max-height: 90vh; object-fit: contain; }
+.lightbox button { position: absolute; top: 22px; right: 28px; border: 0; background: transparent; color: white; cursor: pointer; font-size: 38px; line-height: 1; }
+.lightbox-open { overflow: hidden; }
 .article-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; padding-bottom: 110px; }
 .article-card { background: white; }
 .article-card > img { width: 100%; aspect-ratio: 1.2 / 1; object-fit: cover; }

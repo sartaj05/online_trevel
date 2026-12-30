@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Destinations — Roamly{% endblock %}
+{% block content %}
+<section class="page-hero content-wrap">
+    <p class="eyebrow">Find your pace</p>
+    <h1>Destinations with<br><em>space to breathe.</em></h1>
+    <p>From high valleys to green coastlines, choose a starting point and make the route yours.</p>
+</section>
+<section class="section content-wrap">
+    <div class="filter-bar" aria-label="Destination filters">
+        <label class="search-field"><span aria-hidden="true">⌕</span><span class="sr-only">Search destinations</span><input id="destination-search" type="search" placeholder="Search by place or state"></label>
+        <label class="select-field"><span class="sr-only">Filter by category</span><select id="destination-category"><option value="all">All experiences</option>{% for category in categories %}<option value="{{ category|lower }}">{{ category }}</option>{% endfor %}</select></label>
+    </div>
+    <p class="results-count" id="results-count">{{ destinations|length }} destinations</p>
+    <div class="destination-grid destination-grid-large" id="destination-grid">
+        {% for destination in destinations %}
+        <a class="destination-card searchable-card" data-search="{{ (destination['name'] ~ ' ' ~ destination['state'] ~ ' ' ~ destination['description'])|lower }}" data-category="{{ destination['category']|lower }}" href="{{ url_for('main.destination_detail', slug=destination['slug']) }}">
+            <div class="card-image-wrap"><img src="{{ url_for('static', filename='images/' + destination['image']) }}" alt="{{ destination['name'] }}" loading="lazy"><span class="card-category">{{ destination['category'] }}</span></div>
+            <div class="card-body"><div><h3>{{ destination['name'] }}</h3><p>{{ destination['state'] }} · {{ destination['duration'] }}</p></div><span class="card-arrow">↗</span></div>
+            <p class="card-description">{{ destination['description'] }}</p>
+        </a>
+        {% endfor %}
+    </div>
+    <p class="empty-state" id="empty-state" hidden>No destinations match that search yet. Try another place or experience.</p>
+</section>
+{% endblock %}

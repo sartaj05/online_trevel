@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Page not found — Roamly{% endblock %}
+{% block content %}<section class="not-found content-wrap"><p class="eyebrow">404</p><h1>That view<br><em>is off the map.</em></h1><p>Let’s get you back to somewhere useful.</p><a class="button button-dark" href="{{ url_for('main.home') }}">Back to home <span>↗</span></a></section>{% endblock %}

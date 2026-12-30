@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ destination['name'] }} — Roamly{% endblock %}
+{% block content %}
+<section class="detail-hero content-wrap">
+    <div class="detail-copy"><a class="back-link" href="{{ url_for('main.destinations') }}">← All destinations</a><p class="eyebrow">{{ destination['category'] }} · {{ destination['state'] }}</p><h1>{{ destination['name'] }}</h1><p class="detail-lede">{{ destination['description'] }}</p><a class="button button-dark" href="{{ url_for('main.book', destination=destination['id']) }}">Plan this trip <span>↗</span></a></div>
+    <div class="detail-image"><img src="{{ url_for('static', filename='images/' + destination['image']) }}" alt="{{ destination['name'] }}"></div>
+</section>
+<section class="section section-soft">
+    <div class="content-wrap details-grid">
+        <div><p class="eyebrow">The essentials</p><h2>A trip built around<br><em>the feeling of the place.</em></h2></div>
+        <div class="detail-facts"><div><span>Duration</span><strong>{{ destination['duration'] }}</strong></div><div><span>Starting from</span><strong>₹{{ '{:,}'.format(destination['price']) }}</strong></div><div><span>Best for</span><strong>{{ destination['category'] }}</strong></div></div>
+    </div>
+</section>
+{% endblock %}

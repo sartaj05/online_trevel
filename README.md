@@ -23,7 +23,7 @@ python -m pip install -r requirements.txt
 uvicorn app:app --reload --port 8000
 ```
 
-Open `http://127.0.0.1:8000/` in a browser. Interactive API docs are available at `/docs`.
+Open `http://127.0.0.1:8000/` in a browser. Interactive API docs are available at `/docs`, including the typed `/api/v2` endpoints.
 
 ## Run tests
 

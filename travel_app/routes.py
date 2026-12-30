@@ -651,14 +651,27 @@ def admin_bookings():
 @main.get("/admin/bookings.csv")
 def admin_bookings_csv():
     _require_admin()
+    search = request.args.get("q", "").strip()
+    status_filter = request.args.get("status", "").strip().lower()
+    conditions = []
+    parameters = []
+    if search:
+        conditions.append("(b.full_name LIKE ? OR b.email LIKE ? OR d.name LIKE ?)")
+        value = f"%{search}%"
+        parameters.extend([value, value, value])
+    if status_filter in {"pending", "confirmed", "cancelled", "completed"}:
+        conditions.append("b.status = ?")
+        parameters.append(status_filter)
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
     rows = get_db().execute(
-        """
+        f"""
         SELECT b.id, b.full_name, b.email, b.phone, d.name AS destination,
                b.travelers, b.departure_date, b.quoted_amount, b.status, b.created_at
         FROM bookings b
         JOIN destinations d ON d.id = b.destination_id
+        {where}
         ORDER BY b.created_at DESC, b.id DESC
-        """
+        """, parameters
     ).fetchall()
     output = StringIO()
     writer = csv.writer(output)

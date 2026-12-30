@@ -509,6 +509,10 @@ def destination_reviews_api(slug):
         (destination["id"],),
     ).fetchall()
     response = jsonify([dict(row) for row in rows])
+    response.set_etag(hashlib.sha256(response.get_data()).hexdigest())
+    if request.if_none_match.contains(response.get_etag()[0]):
+        response.status_code = 304
+        response.set_data(b"")
     response.headers["X-Total-Count"] = str(len(rows))
     return response
 

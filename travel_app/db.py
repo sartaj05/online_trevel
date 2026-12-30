@@ -113,16 +113,21 @@ def init_db():
     with current_app.open_resource("schema.sql") as schema_file:
         db.executescript(schema_file.read().decode("utf-8"))
 
-    destination_count = db.execute("SELECT COUNT(*) AS count FROM destinations").fetchone()["count"]
-    if destination_count == 0:
-        db.executemany(
-            """
-            INSERT INTO destinations
-                (slug, name, state, description, price, duration, category, image)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            DESTINATIONS,
-        )
+    seed_destinations()
+
+
+def seed_destinations():
+    """Insert the built-in destinations without duplicating existing rows."""
+
+    db = get_db()
+    db.executemany(
+        """
+        INSERT OR IGNORE INTO destinations
+            (slug, name, state, description, price, duration, category, image)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        DESTINATIONS,
+    )
     db.commit()
 
 

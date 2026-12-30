@@ -4,9 +4,10 @@ import os
 import secrets
 import logging
 
+import click
 from flask import Flask, g, render_template, request, session
 
-from .db import init_app as init_db_app
+from .db import init_app as init_db_app, seed_destinations
 from .config import CONFIGS
 
 
@@ -57,6 +58,13 @@ def create_app(test_config=None):
     @app.context_processor
     def inject_csrf_token():
         return {"csrf_token": lambda: session["csrf_token"]}
+
+    @app.cli.command("seed-db")
+    def seed_db_command():
+        """Seed built-in destinations into the configured database."""
+
+        seed_destinations()
+        click.echo("Destination seed data is ready.")
 
     from .routes import main
 

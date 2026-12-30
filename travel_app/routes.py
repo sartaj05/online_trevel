@@ -673,6 +673,15 @@ def admin_cancellations():
     return render_template("admin_cancellations.html", cancellations=cancellations)
 
 
+@main.get("/admin/reviews")
+def admin_reviews():
+    _require_admin()
+    reviews = get_db().execute(
+        "SELECT r.*, d.name AS destination_name FROM destination_reviews r JOIN destinations d ON d.id = r.destination_id ORDER BY r.approved ASC, r.created_at DESC, r.id DESC"
+    ).fetchall()
+    return render_template("admin_reviews.html", reviews=reviews)
+
+
 @main.post("/api/admin/bookings/<int:booking_id>/status")
 def update_booking_status(booking_id):
     _require_admin()

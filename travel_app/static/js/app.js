@@ -384,6 +384,23 @@ adminStatusButtons.forEach((button) => {
   });
 });
 
+document.querySelectorAll('.admin-review-moderate').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const response = await adminRequest(`/api/admin/reviews/${button.dataset.reviewId}/moderate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approved: button.dataset.approved === '1' }),
+    });
+    if (!response.ok) {
+      if (adminFeedback) adminFeedback.textContent = 'Review update failed. Check the admin token.';
+      return;
+    }
+    button.textContent = button.dataset.approved === '1' ? 'Hide' : 'Approve';
+    button.dataset.approved = button.dataset.approved === '1' ? '0' : '1';
+    if (adminFeedback) adminFeedback.textContent = 'Review visibility updated.';
+  });
+});
+
 downloadBookings?.addEventListener('click', async () => {
   const response = await adminRequest('/admin/bookings.csv');
   if (!response.ok) {

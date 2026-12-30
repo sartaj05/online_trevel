@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Review moderation &mdash; Roamly{% endblock %}
+{% block content %}
+<section class="page-hero content-wrap page-hero-compact"><p class="eyebrow">Internal view</p><h1>Review<br><em>moderation.</em></h1><p>Approve or hide traveller notes before they appear publicly.</p></section>
+<section class="section content-wrap admin-table-wrap">
+    <div class="admin-toolbar"><label>Admin token<input id="admin-token" type="password" placeholder="Required for updates" autocomplete="off"></label><span id="admin-feedback" role="status" aria-live="polite"></span></div>
+    {% if reviews %}<div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Traveller</th><th>Destination</th><th>Review</th><th>Rating</th><th>Visibility</th><th>Update</th></tr></thead><tbody>{% for review in reviews %}<tr><td><strong>{{ review['full_name'] }}</strong><small>{{ review['created_at'] }}</small></td><td>{{ review['destination_name'] }}</td><td class="message-cell">{{ review['comment'] }}</td><td>{{ review['rating'] }}/5</td><td><span class="status-pill">{{ 'Visible' if review['approved'] else 'Hidden' }}</span></td><td><button class="admin-review-moderate button button-outline" type="button" data-review-id="{{ review['id'] }}" data-approved="{{ 0 if review['approved'] else 1 }}">{{ 'Hide' if review['approved'] else 'Approve' }}</button></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="empty-state">No reviews yet.</p>{% endif %}
+</section>
+{% endblock %}

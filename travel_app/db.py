@@ -128,6 +128,13 @@ def _ensure_schema_compatibility():
             "ALTER TABLE bookings ADD COLUMN quoted_amount INTEGER NOT NULL DEFAULT 0"
         )
         get_db().commit()
+    columns = {
+        row["name"] for row in get_db().execute("PRAGMA table_info(bookings)").fetchall()
+    }
+    if "idempotency_key" not in columns:
+        get_db().execute("ALTER TABLE bookings ADD COLUMN idempotency_key TEXT")
+        get_db().execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_idempotency ON bookings(idempotency_key)")
+        get_db().commit()
 
 
 def seed_destinations():

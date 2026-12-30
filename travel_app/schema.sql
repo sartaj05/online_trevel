@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS bookings (
     departure_date TEXT NOT NULL,
     notes TEXT,
     quoted_amount INTEGER NOT NULL DEFAULT 0,
+    idempotency_key TEXT UNIQUE,
     status TEXT NOT NULL DEFAULT 'pending',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (destination_id) REFERENCES destinations(id)

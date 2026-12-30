@@ -223,12 +223,19 @@ def book():
     destinations = db.execute("SELECT * FROM destinations ORDER BY name").fetchall()
     form = request.form
     status_code = 200
+    idempotency_key = request.headers.get("Idempotency-Key", "").strip()[:120] or None
 
     if request.method == "POST":
         submitted_token = form.get("_csrf", "")
         expected_token = session.get("csrf_token", "")
         if not expected_token or not hmac.compare_digest(submitted_token, expected_token):
             abort(400)
+        if idempotency_key:
+            existing = db.execute(
+                "SELECT id FROM bookings WHERE idempotency_key = ?", (idempotency_key,)
+            ).fetchone()
+            if existing is not None:
+                return redirect(url_for("main.booking_success", booking_id=existing["id"]))
 
         errors = []
         full_name = form.get("full_name", "").strip()
@@ -292,10 +299,10 @@ def book():
             cursor = db.execute(
                 """
                 INSERT INTO bookings
-                    (destination_id, full_name, email, phone, travelers, departure_date, notes, quoted_amount)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (destination_id, full_name, email, phone, travelers, departure_date, notes, quoted_amount, idempotency_key)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (destination_id, full_name, email, phone, travelers, departure_date, notes, quoted_amount),
+                (destination_id, full_name, email, phone, travelers, departure_date, notes, quoted_amount, idempotency_key),
             )
             db.commit()
             return redirect(url_for("main.booking_success", booking_id=cursor.lastrowid))

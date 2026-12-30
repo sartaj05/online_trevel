@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Query, Request
 
 from .db import get_db
-from .schemas import DestinationOut, DestinationPage
+from .schemas import DestinationDetailOut, DestinationOut, DestinationPage, ReviewSummary
 
 router = APIRouter(prefix="/api/v2", tags=["destinations"])
 
@@ -41,3 +41,20 @@ def list_destinations_v2(
         total=total,
         pages=pages,
     )
+
+
+@router.get("/destinations/{slug}", response_model=DestinationDetailOut, summary="Get a destination")
+def get_destination_v2(slug: str):
+    db = get_db()
+    destination = db.execute("SELECT * FROM destinations WHERE slug = ?", (slug,)).fetchone()
+    if destination is None:
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=404, detail="Destination not found")
+    summary = db.execute(
+        "SELECT COUNT(*) AS count, COALESCE(ROUND(AVG(rating), 1), 0) AS average FROM destination_reviews WHERE destination_id = ? AND approved = 1",
+        (destination["id"],),
+    ).fetchone()
+    payload = dict(destination)
+    payload["reviews"] = ReviewSummary(count=summary["count"], average=summary["average"])
+    return DestinationDetailOut.model_validate(payload)

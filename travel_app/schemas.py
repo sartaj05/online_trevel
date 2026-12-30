@@ -33,6 +33,15 @@ class DestinationPage(BaseModel):
     pages: int = Field(ge=0)
 
 
+class ReviewSummary(BaseModel):
+    count: int = Field(ge=0)
+    average: float = Field(ge=0, le=5)
+
+
+class DestinationDetailOut(DestinationOut):
+    reviews: ReviewSummary
+
+
 class BookingRulesOut(BaseModel):
     min_departure: str
     max_departure: str

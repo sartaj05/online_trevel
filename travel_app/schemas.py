@@ -1,0 +1,70 @@
+"""Typed request and response contracts for the native FastAPI API."""
+
+from pydantic import BaseModel, Field, field_validator
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
+    request_id: str
+
+
+class DestinationOut(BaseModel):
+    id: int
+    slug: str
+    name: str
+    state: str
+    description: str
+    price: int
+    duration: str
+    category: str
+    image: str
+
+
+class DestinationPage(BaseModel):
+    items: list[DestinationOut]
+    page: int = Field(ge=1)
+    per_page: int = Field(ge=1, le=50)
+    total: int = Field(ge=0)
+    pages: int = Field(ge=0)
+
+
+class BookingRulesOut(BaseModel):
+    min_departure: str
+    max_departure: str
+    max_travelers: int = Field(ge=1, le=20)
+    currency: str = "INR"
+
+
+class ContactIn(BaseModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=5, max_length=254)
+    subject: str = Field(default="General enquiry", max_length=120)
+    message: str = Field(min_length=20, max_length=2000)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value):
+        if "@" not in value or "." not in value.rsplit("@", 1)[-1]:
+            raise ValueError("enter a valid email address")
+        return value.strip().lower()
+
+
+class ContactOut(BaseModel):
+    id: int
+    status: str
+
+
+class BookingOut(BaseModel):
+    id: int
+    destination_id: int
+    full_name: str
+    email: str
+    travelers: int
+    departure_date: str
+    quoted_amount: int
+    status: str

@@ -98,6 +98,11 @@ function syncFilterUrl() {
 }
 searchInput?.addEventListener('input', () => { persistDestinationFilters(); syncFilterUrl(); filterDestinations(); });
 categorySelect?.addEventListener('change', () => { persistDestinationFilters(); syncFilterUrl(); filterDestinations(); });
+document.querySelectorAll('[data-category-chip]').forEach((chip) => chip.addEventListener('click', () => {
+  if (categorySelect) categorySelect.value = chip.dataset.categoryChip;
+  document.querySelectorAll('[data-category-chip]').forEach((item) => item.classList.toggle('is-active', item === chip));
+  persistDestinationFilters(); syncFilterUrl(); filterDestinations();
+}));
 budgetFilter?.addEventListener('input', () => { if (budgetValue) budgetValue.textContent = Number(budgetFilter.value).toLocaleString('en-IN'); filterDestinations(); });
 sortSelect?.addEventListener('change', () => { window.location.href = `/destinations?sort=${encodeURIComponent(sortSelect.value)}`; });
 try {

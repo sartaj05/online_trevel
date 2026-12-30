@@ -441,6 +441,11 @@ def admin_bookings():
     db = get_db()
     search = request.args.get("q", "").strip()
     status_filter = request.args.get("status", "").strip().lower()
+    try:
+        page = max(1, int(request.args.get("page", "1")))
+    except ValueError:
+        page = 1
+    per_page = 10
     conditions = []
     parameters = []
     if search:
@@ -451,6 +456,10 @@ def admin_bookings():
         conditions.append("b.status = ?")
         parameters.append(status_filter)
     where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    total_filtered = db.execute(
+        f"SELECT COUNT(*) AS count FROM bookings b JOIN destinations d ON d.id = b.destination_id {where_clause}",
+        parameters,
+    ).fetchone()["count"]
     bookings = db.execute(
         f"""
         SELECT b.*, d.name AS destination_name
@@ -458,8 +467,9 @@ def admin_bookings():
         JOIN destinations d ON d.id = b.destination_id
         {where_clause}
         ORDER BY b.created_at DESC, b.id DESC
+        LIMIT ? OFFSET ?
         """ ,
-        parameters,
+        (*parameters, per_page, (page - 1) * per_page),
     ).fetchall()
     metrics = db.execute(
         """
@@ -470,7 +480,7 @@ def admin_bookings():
         FROM bookings
         """
     ).fetchone()
-    return render_template("admin_bookings.html", bookings=bookings, metrics=metrics, search=search, status_filter=status_filter)
+    return render_template("admin_bookings.html", bookings=bookings, metrics=metrics, search=search, status_filter=status_filter, page=page, has_next=page * per_page < total_filtered, has_previous=page > 1)
 
 
 @main.get("/admin/bookings.csv")

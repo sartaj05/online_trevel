@@ -86,19 +86,29 @@ const destinationFiltersKey = 'roamly-destination-filters';
 function persistDestinationFilters() {
   sessionStorage.setItem(destinationFiltersKey, JSON.stringify({ search: searchInput?.value || '', category: categorySelect?.value || 'all' }));
 }
-searchInput?.addEventListener('input', () => { persistDestinationFilters(); filterDestinations(); });
-categorySelect?.addEventListener('change', () => { persistDestinationFilters(); filterDestinations(); });
+function syncFilterUrl() {
+  const params = new URLSearchParams(window.location.search);
+  if (searchInput?.value) params.set('q', searchInput.value); else params.delete('q');
+  if (categorySelect?.value && categorySelect.value !== 'all') params.set('category', categorySelect.value); else params.delete('category');
+  history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`.replace(/\?$/, ''));
+}
+searchInput?.addEventListener('input', () => { persistDestinationFilters(); syncFilterUrl(); filterDestinations(); });
+categorySelect?.addEventListener('change', () => { persistDestinationFilters(); syncFilterUrl(); filterDestinations(); });
 sortSelect?.addEventListener('change', () => { window.location.href = `/destinations?sort=${encodeURIComponent(sortSelect.value)}`; });
 try {
   const savedFilters = JSON.parse(sessionStorage.getItem(destinationFiltersKey) || '{}');
   if (searchInput && savedFilters.search) searchInput.value = savedFilters.search;
   if (categorySelect && savedFilters.category) categorySelect.value = savedFilters.category;
 } catch { /* Ignore unavailable session storage. */ }
+const urlFilters = new URLSearchParams(window.location.search);
+if (searchInput && urlFilters.get('q')) searchInput.value = urlFilters.get('q');
+if (categorySelect && urlFilters.get('category')) categorySelect.value = urlFilters.get('category');
 filterDestinations();
 document.querySelector('#clear-filters')?.addEventListener('click', () => {
   if (searchInput) searchInput.value = '';
   if (categorySelect) categorySelect.value = 'all';
   sessionStorage.removeItem(destinationFiltersKey);
+  syncFilterUrl();
   filterDestinations();
 });
 

@@ -15,7 +15,7 @@
     <div class="destination-grid destination-grid-large" id="destination-grid">
         {% for destination in destinations %}
         <a class="destination-card searchable-card" data-search="{{ (destination['name'] ~ ' ' ~ destination['state'] ~ ' ' ~ destination['description'])|lower }}" data-category="{{ destination['category']|lower }}" href="{{ url_for('main.destination_detail', slug=destination['slug']) }}">
-            <div class="card-image-wrap"><img src="{{ url_for('static', filename='images/' + destination['image']) }}" alt="{{ destination['name'] }}" loading="lazy"><span class="card-category">{{ destination['category'] }}</span></div>
+            <div class="card-image-wrap"><img src="{{ url_for('static', filename='images/' + destination['image']) }}" alt="{{ destination['name'] }}" loading="lazy" decoding="async"><span class="card-category">{{ destination['category'] }}</span></div>
             <div class="card-body"><div><h3>{{ destination['name'] }}</h3><p>{{ destination['state'] }} · {{ destination['duration'] }}</p></div><span class="card-arrow">↗</span></div>
             <p class="card-description">{{ destination['description'] }}</p>
         </a>

@@ -2,5 +2,5 @@
 {% block title %}Gallery — Roamly{% endblock %}
 {% block content %}
 <section class="page-hero content-wrap"><p class="eyebrow">Field notes</p><h1>A little inspiration<br><em>for the road ahead.</em></h1><p>Scenes from the places, people and small moments that make travel feel alive.</p></section>
-<section class="section content-wrap gallery-grid">{% for image, alt in images %}<figure class="gallery-item" tabindex="0" role="button" data-lightbox-src="{{ url_for('static', filename='images/' + image) }}" data-lightbox-alt="{{ alt }}"><img src="{{ url_for('static', filename='images/' + image) }}" alt="{{ alt }}" loading="lazy"><figcaption>{{ alt }}</figcaption></figure>{% endfor %}</section>
+<section class="section content-wrap gallery-grid">{% for image, alt in images %}<figure class="gallery-item" tabindex="0" role="button" data-lightbox-src="{{ url_for('static', filename='images/' + image) }}" data-lightbox-alt="{{ alt }}"><img src="{{ url_for('static', filename='images/' + image) }}" alt="{{ alt }}" loading="lazy" decoding="async"><figcaption>{{ alt }}</figcaption></figure>{% endfor %}</section>
 {% endblock %}

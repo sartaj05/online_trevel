@@ -152,6 +152,23 @@ def contact():
     return render_template("contact.html")
 
 
+@main.post("/api/v1/contact")
+def contact_api():
+    payload = request.get_json(silent=True) or {}
+    full_name = str(payload.get("full_name", "")).strip()
+    email = str(payload.get("email", "")).strip().lower()
+    subject = str(payload.get("subject", "General enquiry")).strip() or "General enquiry"
+    message = str(payload.get("message", "")).strip()
+    if len(full_name) < 2 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or not 20 <= len(message) <= 2000:
+        return jsonify({"error": "full_name, valid email, and a 20-2,000 character message are required"}), 400
+    cursor = get_db().execute(
+        "INSERT INTO contact_messages (full_name, email, subject, message) VALUES (?, ?, ?, ?)",
+        (full_name, email, subject[:120], message),
+    )
+    get_db().commit()
+    return jsonify({"id": cursor.lastrowid, "status": "received"}), 201
+
+
 @main.post("/subscribe")
 def subscribe():
     if not hmac.compare_digest(request.form.get("_csrf", ""), session.get("csrf_token", "")):

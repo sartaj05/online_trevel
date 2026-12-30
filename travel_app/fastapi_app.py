@@ -44,7 +44,10 @@ def create_app(test_config=None):
     @app.middleware("http")
     async def add_request_context(request: Request, call_next):
         request.state.request_id = secrets.token_hex(8)
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        finally:
+            close_db()
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -96,8 +99,10 @@ def create_app(test_config=None):
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
     from .routes import main
+    from .api_v2 import router as api_v2_router
 
     main.register(app)
+    app.include_router(api_v2_router)
 
     @contextmanager
     def app_context():

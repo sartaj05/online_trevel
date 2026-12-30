@@ -60,6 +60,8 @@ if (navToggle && siteNav) {
 const searchInput = document.querySelector('#destination-search');
 const categorySelect = document.querySelector('#destination-category');
 const sortSelect = document.querySelector('#destination-sort');
+const budgetFilter = document.querySelector('#budget-filter');
+const budgetValue = document.querySelector('#budget-value');
 const cards = [...document.querySelectorAll('.searchable-card')];
 const resultsCount = document.querySelector('#results-count');
 const emptyState = document.querySelector('#empty-state');
@@ -68,12 +70,14 @@ function filterDestinations() {
   if (!cards.length) return;
   const search = (searchInput?.value || '').trim().toLowerCase();
   const category = categorySelect?.value || 'all';
+  const budget = Number(budgetFilter?.value || 30000);
   let visible = 0;
 
   cards.forEach((card) => {
     const matchesSearch = card.dataset.search.includes(search);
     const matchesCategory = category === 'all' || card.dataset.category === category;
-    const shouldShow = matchesSearch && matchesCategory;
+    const matchesBudget = Number(card.dataset.price || 0) <= budget;
+    const shouldShow = matchesSearch && matchesCategory && matchesBudget;
     card.hidden = !shouldShow;
     if (shouldShow) visible += 1;
   });
@@ -94,6 +98,7 @@ function syncFilterUrl() {
 }
 searchInput?.addEventListener('input', () => { persistDestinationFilters(); syncFilterUrl(); filterDestinations(); });
 categorySelect?.addEventListener('change', () => { persistDestinationFilters(); syncFilterUrl(); filterDestinations(); });
+budgetFilter?.addEventListener('input', () => { if (budgetValue) budgetValue.textContent = Number(budgetFilter.value).toLocaleString('en-IN'); filterDestinations(); });
 sortSelect?.addEventListener('change', () => { window.location.href = `/destinations?sort=${encodeURIComponent(sortSelect.value)}`; });
 try {
   const savedFilters = JSON.parse(sessionStorage.getItem(destinationFiltersKey) || '{}');
@@ -107,6 +112,8 @@ filterDestinations();
 document.querySelector('#clear-filters')?.addEventListener('click', () => {
   if (searchInput) searchInput.value = '';
   if (categorySelect) categorySelect.value = 'all';
+  if (budgetFilter) budgetFilter.value = '30000';
+  if (budgetValue) budgetValue.textContent = '30,000';
   sessionStorage.removeItem(destinationFiltersKey);
   syncFilterUrl();
   filterDestinations();

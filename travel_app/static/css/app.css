@@ -134,6 +134,8 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .search-field input { width: 100%; }
 .select-field select { min-width: 170px; cursor: pointer; }
 .clear-filters { border: 0; background: transparent; color: var(--green); cursor: pointer; font-size: 12px; font-weight: 700; }
+.budget-filter { display: grid; min-width: 180px; gap: 5px; color: var(--muted); font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }
+.budget-filter input { accent-color: var(--green); }
 .results-count { margin-bottom: 26px; color: var(--muted); font-size: 12px; }
 .destination-grid-large { grid-template-columns: repeat(2, 1fr); gap: 54px 32px; }
 .destination-grid-large .card-image-wrap { aspect-ratio: 1.42 / 1; }

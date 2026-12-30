@@ -414,6 +414,18 @@ def destination_api_detail(slug):
     return jsonify(payload)
 
 
+@main.get("/api/v1/destinations/<slug>/reviews")
+def destination_reviews_api(slug):
+    destination = _get_destination(slug)
+    rows = get_db().execute(
+        "SELECT full_name, rating, comment, created_at FROM destination_reviews WHERE destination_id = ? AND approved = 1 ORDER BY created_at DESC, id DESC",
+        (destination["id"],),
+    ).fetchall()
+    response = jsonify([dict(row) for row in rows])
+    response.headers["X-Total-Count"] = str(len(rows))
+    return response
+
+
 @main.get("/health")
 def health():
     try:

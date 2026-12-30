@@ -1,0 +1,201 @@
+"""Web routes for the public travel experience."""
+
+import hmac
+import re
+import sqlite3
+from datetime import date
+
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
+
+from .db import get_db
+
+main = Blueprint("main", __name__)
+
+
+@main.app_context_processor
+def inject_globals():
+    return {"current_year": date.today().year}
+
+
+def _get_destination(slug):
+    destination = get_db().execute(
+        "SELECT * FROM destinations WHERE slug = ?", (slug,)
+    ).fetchone()
+    if destination is None:
+        abort(404)
+    return destination
+
+
+@main.get("/")
+def home():
+    destinations = get_db().execute(
+        "SELECT * FROM destinations ORDER BY id LIMIT 3"
+    ).fetchall()
+    return render_template("home.html", destinations=destinations)
+
+
+@main.get("/destinations")
+def destinations():
+    items = get_db().execute("SELECT * FROM destinations ORDER BY id").fetchall()
+    categories = sorted({item["category"] for item in items})
+    return render_template("destinations.html", destinations=items, categories=categories)
+
+
+@main.get("/destinations/<slug>")
+def destination_detail(slug):
+    destination = _get_destination(slug)
+    return render_template("destination_detail.html", destination=destination)
+
+
+@main.get("/about")
+def about():
+    return render_template("about.html")
+
+
+@main.get("/gallery")
+def gallery():
+    images = [
+        ("360_F_268469589_VvEHj4KzwGo5KIUIbVkhpn4Ew4BJQCvm.jpg", "A quiet mountain morning"),
+        ("6054be58240000760a25f476.jpg", "Blue water and open skies"),
+        ("Uttrakhand-view.jpg", "Uttarakhand in the clouds"),
+        ("calm-water-in-european-city.jpg", "A slow city evening"),
+        ("fairy.jpg", "A fairytale landscape"),
+        ("travelpersonal1.jpg", "The joy of the road"),
+        ("MANALI.jpg", "Manali valley views"),
+        ("istockphoto-611295150-612x612.jpg", "Forest trail"),
+        ("nature-water-travel-sky-thumbnail.jpg", "Water, sky and space"),
+        ("tourist-makes-photo-phone-memory-beautiful-view-hills-cappadocia-turkey-travel-tourism-girl-vacation-134793465.jpg", "Memories worth keeping"),
+        ("pithorgarh.jpg", "A hidden Himalayan corner"),
+        ("group-young-friends-hiking-countryside-multiracial-happy-people-travelling-nature-traveling-151497352.jpg", "Go further together"),
+    ]
+    return render_template("gallery.html", images=images)
+
+
+@main.get("/blog")
+def blog():
+    articles = [
+        {
+            "tag": "Planning",
+            "title": "How to plan a mountain escape without rushing it",
+            "excerpt": "A practical way to balance routes, rest days and the experiences you actually want to remember.",
+            "image": "best-landscape-photography-locations-australia-13-900x600.jpg",
+        },
+        {
+            "tag": "Culture",
+            "title": "Travel with curiosity, not a checklist",
+            "excerpt": "The best trips leave space for local food, unexpected conversations and a little less certainty.",
+            "image": "3-holi-festival-india.jpg",
+        },
+        {
+            "tag": "Wellbeing",
+            "title": "Why changing your view can change your day",
+            "excerpt": "Small breaks from routine can create the clarity we keep looking for at home.",
+            "image": "photo-1506869640319-fe1a24fd76dc.jpg",
+        },
+    ]
+    return render_template("blog.html", articles=articles)
+
+
+@main.route("/book", methods=("GET", "POST"))
+def book():
+    db = get_db()
+    destinations = db.execute("SELECT * FROM destinations ORDER BY name").fetchall()
+    form = request.form
+    status_code = 200
+
+    if request.method == "POST":
+        submitted_token = form.get("_csrf", "")
+        expected_token = session.get("csrf_token", "")
+        if not expected_token or not hmac.compare_digest(submitted_token, expected_token):
+            abort(400)
+
+        errors = []
+        full_name = form.get("full_name", "").strip()
+        email = form.get("email", "").strip().lower()
+        phone = form.get("phone", "").strip()
+        notes = form.get("notes", "").strip()
+
+        try:
+            destination_id = int(form.get("destination_id", ""))
+            destination = db.execute(
+                "SELECT * FROM destinations WHERE id = ?", (destination_id,)
+            ).fetchone()
+        except (TypeError, ValueError):
+            destination_id = None
+            destination = None
+
+        try:
+            travelers = int(form.get("travelers", ""))
+        except (TypeError, ValueError):
+            travelers = 0
+
+        departure_date = form.get("departure_date", "").strip()
+        if len(full_name) < 2:
+            errors.append("Please enter your full name.")
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            errors.append("Please enter a valid email address.")
+        if not re.fullmatch(r"[+()\-\s\d]{7,20}", phone):
+            errors.append("Please enter a valid phone number.")
+        if destination is None:
+            errors.append("Please choose a destination.")
+        if not 1 <= travelers <= 20:
+            errors.append("Travellers must be between 1 and 20.")
+
+        try:
+            selected_date = date.fromisoformat(departure_date)
+            if selected_date < date.today():
+                errors.append("Departure date cannot be in the past.")
+        except ValueError:
+            errors.append("Please choose a valid departure date.")
+
+        if len(notes) > 1000:
+            errors.append("Notes must be 1,000 characters or fewer.")
+
+        if not errors:
+            cursor = db.execute(
+                """
+                INSERT INTO bookings
+                    (destination_id, full_name, email, phone, travelers, departure_date, notes)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (destination_id, full_name, email, phone, travelers, departure_date, notes),
+            )
+            db.commit()
+            return redirect(url_for("main.booking_success", booking_id=cursor.lastrowid))
+
+        for error in errors:
+            flash(error, "error")
+        status_code = 400
+
+    return render_template(
+        "book.html",
+        destinations=destinations,
+        min_date=date.today().isoformat(),
+    ), status_code
+
+
+@main.get("/booking/<int:booking_id>/success")
+def booking_success(booking_id):
+    booking = get_db().execute(
+        """
+        SELECT b.*, d.name AS destination_name
+        FROM bookings b
+        JOIN destinations d ON d.id = b.destination_id
+        WHERE b.id = ?
+        """,
+        (booking_id,),
+    ).fetchone()
+    if booking is None:
+        abort(404)
+    return render_template("booking_success.html", booking=booking)
+
+
+@main.get("/api/destinations")
+def destination_api():
+    rows = get_db().execute("SELECT * FROM destinations ORDER BY id").fetchall()
+    return jsonify([dict(row) for row in rows])
+
+
+@main.get("/health")
+def health():
+    return jsonify({"status": "ok", "service": "roamly"})

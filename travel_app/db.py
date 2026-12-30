@@ -4,6 +4,8 @@ import sqlite3
 
 from flask import current_app, g
 
+CURRENT_SCHEMA_VERSION = 2
+
 
 DESTINATIONS = [
     (
@@ -115,7 +117,16 @@ def init_db():
         db.executescript(schema_file.read().decode("utf-8"))
 
     _ensure_schema_compatibility()
+    _record_schema_version()
     seed_destinations()
+
+
+def _record_schema_version():
+    get_db().execute(
+        "INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)",
+        (CURRENT_SCHEMA_VERSION,),
+    )
+    get_db().commit()
 
 
 def _ensure_schema_compatibility():

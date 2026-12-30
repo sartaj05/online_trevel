@@ -399,6 +399,21 @@ def openapi():
     )
 
 
+@main.get("/api/v1/destinations/<slug>")
+def destination_api_detail(slug):
+    destination = _get_destination(slug)
+    review_summary = get_db().execute(
+        "SELECT COUNT(*) AS count, COALESCE(ROUND(AVG(rating), 1), 0) AS average FROM destination_reviews WHERE destination_id = ? AND approved = 1",
+        (destination["id"],),
+    ).fetchone()
+    payload = dict(destination)
+    payload["reviews"] = {
+        "count": review_summary["count"],
+        "average": review_summary["average"],
+    }
+    return jsonify(payload)
+
+
 @main.get("/health")
 def health():
     try:

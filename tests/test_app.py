@@ -77,9 +77,12 @@ class TravelAppTestCase(unittest.TestCase):
 
     def test_versioned_api_and_openapi_document(self):
         versioned = self.client.get("/api/v1/destinations")
+        detail = self.client.get("/api/v1/destinations/kashmir")
         openapi = self.client.get("/api/openapi.json")
         self.assertEqual(versioned.status_code, 200)
         self.assertEqual(len(versioned.get_json()), 8)
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.get_json()["slug"], "kashmir")
         self.assertEqual(openapi.status_code, 200)
         self.assertEqual(openapi.get_json()["openapi"], "3.0.3")
 

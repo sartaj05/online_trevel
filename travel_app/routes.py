@@ -643,10 +643,14 @@ def admin_bookings_csv():
 @main.get("/admin/contact")
 def admin_contact():
     _require_admin()
+    status_filter = request.args.get("status", "").strip().lower()
+    where = "WHERE status = ?" if status_filter in {"new", "read"} else ""
+    parameters = (status_filter,) if where else ()
     messages = get_db().execute(
-        "SELECT * FROM contact_messages ORDER BY created_at DESC, id DESC"
+        f"SELECT * FROM contact_messages {where} ORDER BY created_at DESC, id DESC", parameters
     ).fetchall()
-    return render_template("admin_contact.html", messages=messages)
+    counts = get_db().execute("SELECT status, COUNT(*) AS count FROM contact_messages GROUP BY status").fetchall()
+    return render_template("admin_contact.html", messages=messages, status_filter=status_filter, counts={row['status']: row['count'] for row in counts})
 
 
 @main.get("/admin/newsletter.csv")

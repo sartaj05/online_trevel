@@ -7,9 +7,14 @@ import hmac
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from .db import get_db
-from .schemas import ActionOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, ReviewOut, ReviewSummary
+from .schemas import APIMetaOut, ActionOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, ReviewOut, ReviewSummary
 
 router = APIRouter(prefix="/api/v2", tags=["destinations"])
+
+
+@router.get("/meta", response_model=APIMetaOut, tags=["system"], summary="Describe the API")
+def api_meta(request: Request):
+    return APIMetaOut(name=request.app.title, version=request.app.version, api_version="v2", docs_url="/docs")
 
 
 def require_admin_v2(request: Request, x_admin_token: str = Header(default="")):

@@ -123,3 +123,10 @@ class HealthOut(BaseModel):
     service: str = "roamly"
     version: str
     database: str | None = None
+
+
+class APIMetaOut(BaseModel):
+    name: str
+    version: str
+    api_version: str
+    docs_url: str

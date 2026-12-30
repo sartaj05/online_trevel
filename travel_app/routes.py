@@ -446,6 +446,11 @@ def destination_api():
         (*parameters, limit, (page - 1) * limit),
     ).fetchall()
     response = jsonify([dict(row) for row in rows])
+    etag = hashlib.sha256(response.get_data()).hexdigest()
+    response.set_etag(etag)
+    if request.if_none_match.contains(etag):
+        response.status_code = 304
+        response.set_data(b"")
     response.headers["X-Total-Count"] = str(total)
     response.headers["X-Page"] = str(page)
     response.headers["X-Per-Page"] = str(limit)

@@ -153,6 +153,8 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .detail-hero { display: grid; grid-template-columns: .86fr 1.14fr; gap: 70px; align-items: center; padding-block: 80px 110px; }
 .back-link { display: inline-block; margin-bottom: 58px; color: var(--muted); font-size: 13px; }
 .detail-copy { position: sticky; top: calc(var(--header-height) + 28px); align-self: start; }
+.breadcrumb { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 24px; color: var(--muted); font-size: 11px; }
+.breadcrumb a { color: var(--green); }
 .detail-copy h1 { font-size: clamp(54px, 6vw, 78px); }
 .detail-lede { max-width: 460px; margin-bottom: 32px; color: var(--muted); font-size: 17px; }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }

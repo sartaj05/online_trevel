@@ -547,6 +547,25 @@ def moderate_review(review_id):
     return jsonify({"id": review_id, "approved": payload["approved"]})
 
 
+@main.get("/api/admin/analytics")
+def admin_analytics():
+    _require_admin()
+    db = get_db()
+    status_rows = db.execute("SELECT status, COUNT(*) AS count FROM bookings GROUP BY status").fetchall()
+    destination_rows = db.execute(
+        "SELECT d.name, COUNT(*) AS count FROM bookings b JOIN destinations d ON d.id = b.destination_id GROUP BY d.id ORDER BY count DESC LIMIT 5"
+    ).fetchall()
+    return jsonify(
+        {
+            "bookings_by_status": {row["status"]: row["count"] for row in status_rows},
+            "top_destinations": [dict(row) for row in destination_rows],
+            "contact_messages": db.execute("SELECT COUNT(*) AS count FROM contact_messages").fetchone()["count"],
+            "newsletter_subscribers": db.execute("SELECT COUNT(*) AS count FROM newsletter_subscribers WHERE active = 1").fetchone()["count"],
+            "approved_reviews": db.execute("SELECT COUNT(*) AS count FROM destination_reviews WHERE approved = 1").fetchone()["count"],
+        }
+    )
+
+
 @main.get("/robots.txt")
 def robots():
     body = "User-agent: *\nAllow: /\nSitemap: {}\n".format(

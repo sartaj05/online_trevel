@@ -645,7 +645,7 @@ def admin_bookings():
         FROM bookings
         """
     ).fetchone()
-    return render_template("admin_bookings.html", bookings=bookings, metrics=metrics, search=search, status_filter=status_filter, page=page, has_next=page * per_page < total_filtered, has_previous=page > 1)
+    return render_template("admin_bookings.html", bookings=bookings, metrics=metrics, search=search, status_filter=status_filter, page=page, total_filtered=total_filtered, has_next=page * per_page < total_filtered, has_previous=page > 1)
 
 
 @main.get("/admin/bookings.csv")

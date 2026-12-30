@@ -105,6 +105,27 @@ def contact():
     return render_template("contact.html")
 
 
+@main.post("/subscribe")
+def subscribe():
+    if not hmac.compare_digest(request.form.get("_csrf", ""), session.get("csrf_token", "")):
+        abort(400)
+    email = request.form.get("email", "").strip().lower()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        flash("Please enter a valid email address.", "error")
+        return redirect(request.referrer or url_for("main.home"))
+    cursor = get_db().execute(
+        "INSERT OR IGNORE INTO newsletter_subscribers (email) VALUES (?)", (email,)
+    )
+    get_db().commit()
+    flash(
+        "You are on the list — we will send occasional travel notes."
+        if cursor.rowcount
+        else "That email is already subscribed.",
+        "success",
+    )
+    return redirect(request.referrer or url_for("main.home"))
+
+
 @main.get("/gallery")
 def gallery():
     images = [

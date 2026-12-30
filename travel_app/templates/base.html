@@ -68,6 +68,7 @@
             </div>
             <div class="footer-note">
                 <p>Made for slow mornings, mountain air and the long way home.</p>
+                <form class="newsletter-form" method="post" action="{{ url_for('main.subscribe') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><label class="sr-only" for="newsletter-email">Email for travel notes</label><input id="newsletter-email" type="email" name="email" placeholder="Your email for travel notes" required><button type="submit">Join <span aria-hidden="true">↗</span></button></form>
                 <small>© {{ current_year }} Roamly. Academic project.</small>
             </div>
         </div>

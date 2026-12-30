@@ -91,6 +91,10 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .site-footer a:not(.brand):hover { color: white; }
 .footer-note { align-self: end; color: #aab9b7; font-size: 13px; }
 .footer-note small { color: #778b88; }
+.newsletter-form { display: flex; max-width: 300px; margin: 18px 0; border-bottom: 1px solid #526a66; }
+.newsletter-form input { min-width: 0; flex: 1; padding: 8px 0; border: 0; outline: 0; background: transparent; color: white; font-size: 12px; }
+.newsletter-form input::placeholder { color: #aab9b7; }
+.newsletter-form button { border: 0; background: transparent; color: white; cursor: pointer; font-size: 12px; font-weight: 700; }
 .page-hero { padding-block: 100px 75px; }
 .page-hero h1 { font-size: clamp(54px, 7vw, 82px); }
 .page-hero > p:last-child { max-width: 470px; margin-bottom: 0; color: var(--muted); font-size: 17px; }

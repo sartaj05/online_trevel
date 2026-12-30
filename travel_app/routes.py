@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import json
 import re
 import secrets
 import sqlite3
@@ -23,6 +24,13 @@ def _require_admin():
     supplied_token = request.headers.get("X-Admin-Token", "")
     if not supplied_token or not hmac.compare_digest(supplied_token, configured_token):
         abort(401)
+
+
+def _write_audit(action, entity_type, entity_id=None, details=None):
+    get_db().execute(
+        "INSERT INTO audit_logs (action, entity_type, entity_id, details) VALUES (?, ?, ?, ?)",
+        (action, entity_type, entity_id, json.dumps(details or {}, sort_keys=True)),
+    )
 
 
 @main.app_context_processor

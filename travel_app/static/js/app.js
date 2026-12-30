@@ -183,6 +183,10 @@ if (savedGrid) {
     })
     .catch(() => { savedEmpty.textContent = 'Saved trips are temporarily unavailable.'; });
 }
+document.querySelector('#clear-saved')?.addEventListener('click', () => {
+  localStorage.removeItem(favoritesKey);
+  window.location.reload();
+});
 
 const adminTokenInput = document.querySelector('#admin-token');
 const adminFeedback = document.querySelector('#admin-feedback');

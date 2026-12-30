@@ -123,6 +123,8 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .destination-grid-large { grid-template-columns: repeat(2, 1fr); gap: 54px 32px; }
 .destination-grid-large .card-image-wrap { aspect-ratio: 1.42 / 1; }
 .empty-state { padding: 60px 0; color: var(--muted); text-align: center; }
+.saved-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+.saved-toolbar .eyebrow { margin: 0; }
 .detail-hero { display: grid; grid-template-columns: .86fr 1.14fr; gap: 70px; align-items: center; padding-block: 80px 110px; }
 .back-link { display: inline-block; margin-bottom: 58px; color: var(--muted); font-size: 13px; }
 .detail-copy h1 { font-size: clamp(54px, 6vw, 78px); }

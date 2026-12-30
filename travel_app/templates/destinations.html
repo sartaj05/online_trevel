@@ -17,7 +17,7 @@
         {% for destination in destinations %}
         <article class="destination-result"><a class="destination-card searchable-card" data-price="{{ destination['price'] }}" data-search="{{ (destination['name'] ~ ' ' ~ destination['state'] ~ ' ' ~ destination['description'])|lower }}" data-category="{{ destination['category']|lower }}" href="{{ url_for('main.destination_detail', slug=destination['slug']) }}">
             <div class="card-image-wrap"><img src="{{ url_for('static', filename='images/' + destination['image']) }}" alt="{{ destination['name'] }}" loading="lazy" decoding="async"><span class="card-category">{{ destination['category'] }}</span></div>
-            <div class="card-body"><div><h3>{{ destination['name'] }}</h3><p>{{ destination['state'] }} · {{ destination['duration'] }}</p></div><span class="card-arrow">↗</span></div>
+            <div class="card-body"><div><h3>{{ destination['name'] }}</h3><p>{{ destination['state'] }} · {{ destination['duration'] }}</p><strong class="card-price">from ₹{{ '{:,}'.format(destination['price']) }}</strong></div><span class="card-arrow">↗</span></div>
             <p class="card-description">{{ destination['description'] }}</p>
         </a><label class="compare-control"><input type="checkbox" class="compare-toggle" data-compare-id="{{ destination['slug'] }}" data-compare-name="{{ destination['name'] }}" data-compare-state="{{ destination['state'] }}" data-compare-price="{{ destination['price'] }}" data-compare-duration="{{ destination['duration'] }}"> Compare</label></article>
         {% endfor %}

@@ -42,7 +42,7 @@
             {% for destination in destinations %}
                 <a class="destination-card" href="{{ url_for('main.destination_detail', slug=destination['slug']) }}">
                     <div class="card-image-wrap"><img src="{{ url_for('static', filename='images/' + destination['image']) }}" alt="{{ destination['name'] }}" loading="lazy" decoding="async"><span class="card-category">{{ destination['category'] }}</span></div>
-                    <div class="card-body"><div><h3>{{ destination['name'] }}</h3><p>{{ destination['state'] }}</p></div><span class="card-arrow">↗</span></div>
+                    <div class="card-body"><div><h3>{{ destination['name'] }}</h3><p>{{ destination['state'] }}</p><strong class="card-price">from ₹{{ '{:,}'.format(destination['price']) }}</strong></div><span class="card-arrow">↗</span></div>
                 </a>
             {% endfor %}
         </div>

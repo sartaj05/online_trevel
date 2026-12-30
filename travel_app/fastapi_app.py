@@ -38,7 +38,23 @@ def _config_values(config_name):
 def create_app(test_config=None):
     """Create and configure the FastAPI application."""
 
-    app = FastAPI(title="Roamly API", version="3.0.0", docs_url="/docs", redoc_url="/redoc")
+    app = FastAPI(
+        title="Roamly API",
+        version="3.0.0",
+        description="Typed destination discovery, booking-request and travel support APIs for Roamly.",
+        docs_url="/docs",
+        redoc_url="/redoc",
+        openapi_tags=[
+            {"name": "destinations", "description": "Destination discovery and filtering."},
+            {"name": "booking", "description": "Booking rules and cancellation requests."},
+            {"name": "reviews", "description": "Approved destination reviews."},
+            {"name": "contact", "description": "Traveller contact messages."},
+            {"name": "newsletter", "description": "Newsletter subscription actions."},
+            {"name": "admin", "description": "Protected operational endpoints."},
+            {"name": "health", "description": "Service liveness and readiness probes."},
+            {"name": "system", "description": "API metadata and service information."},
+        ],
+    )
     app.config = _config_values(os.environ.get("ROAMLY_ENV", "development").lower())
     app.config["DATABASE"] = os.path.join(app.instance_path, "travel.sqlite3") if hasattr(app, "instance_path") else os.path.join("instance", "travel.sqlite3")
     if test_config:

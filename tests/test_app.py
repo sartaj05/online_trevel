@@ -175,6 +175,24 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(response.headers["X-API-Version"], "v1")
         self.assertEqual(response.get_json()["error"], "limit must be between 1 and 50")
 
+    def test_api_cache_and_admin_message_lifecycle(self):
+        first = self.client.get("/api/v1/destinations")
+        second = self.client.get("/api/v1/destinations", headers={"If-None-Match": first.headers["ETag"]})
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 304)
+        self.assertIn("max-age=60", first.headers["Cache-Control"])
+
+        subscriber = self.client.post("/subscribe", data={"_csrf": self.csrf_token(), "email": "leave@example.com"})
+        self.assertEqual(subscriber.status_code, 302)
+        unsubscribed = self.client.post("/api/v1/newsletter/unsubscribe", json={"email": "leave@example.com"})
+        self.assertEqual(unsubscribed.get_json()["status"], "unsubscribed")
+
+        self.client.post("/api/v1/contact", json={"full_name": "Aarav Sharma", "email": "aarav@example.com", "message": "Please help us choose a slower mountain route."})
+        with self.app.app_context():
+            message_id = get_db().execute("SELECT id FROM contact_messages").fetchone()["id"]
+        marked = self.client.post(f"/api/admin/contact/{message_id}/read", headers={"X-Admin-Token": "admin-secret"})
+        self.assertEqual(marked.status_code, 200)
+
     def test_contact_json_api(self):
         response = self.client.post(
             "/api/v1/contact",

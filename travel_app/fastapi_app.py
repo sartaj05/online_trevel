@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import logging
 import os
 import secrets
+import time
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -53,6 +54,7 @@ def create_app(test_config=None):
     @app.middleware("http")
     async def add_request_context(request: Request, call_next):
         request.state.request_id = secrets.token_hex(8)
+        started_at = time.perf_counter()
         try:
             response = await call_next(request)
         finally:
@@ -62,6 +64,7 @@ def create_app(test_config=None):
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         response.headers["X-Request-ID"] = request.state.request_id
+        response.headers["X-Process-Time-Ms"] = f"{(time.perf_counter() - started_at) * 1000:.2f}"
         if request.url.path.startswith("/api/"):
             response.headers["X-API-Version"] = "v1" if "/v1/" in request.url.path else "legacy"
             if request.url.path.startswith("/api/v1/") and not request.url.path.startswith("/api/v1/admin") and request.method == "GET":

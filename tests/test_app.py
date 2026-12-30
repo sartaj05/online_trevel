@@ -73,6 +73,64 @@ class TravelAppTestCase(unittest.TestCase):
             booking = get_db().execute("SELECT * FROM bookings").fetchone()
             self.assertEqual(booking["full_name"], "Aarav Sharma")
             self.assertEqual(booking["status"], "pending")
+            self.assertEqual(booking["quoted_amount"], 37000)
+
+    def test_versioned_api_and_openapi_document(self):
+        versioned = self.client.get("/api/v1/destinations")
+        openapi = self.client.get("/api/openapi.json")
+        self.assertEqual(versioned.status_code, 200)
+        self.assertEqual(len(versioned.get_json()), 8)
+        self.assertEqual(openapi.status_code, 200)
+        self.assertEqual(openapi.get_json()["openapi"], "3.0.3")
+
+    def test_contact_newsletter_and_review_workflows(self):
+        token = self.csrf_token()
+        contact = self.client.post(
+            "/contact",
+            data={
+                "_csrf": token,
+                "full_name": "Aarav Sharma",
+                "email": "aarav@example.com",
+                "subject": "A question",
+                "message": "Could you suggest a slower route through the mountains?",
+            },
+        )
+        subscribe = self.client.post(
+            "/subscribe", data={"_csrf": token, "email": "aarav@example.com"}
+        )
+        review = self.client.post(
+            "/destinations/kashmir/reviews",
+            data={
+                "_csrf": token,
+                "full_name": "Aarav Sharma",
+                "rating": "5",
+                "comment": "A beautiful place to slow down and notice the details.",
+            },
+        )
+        self.assertEqual(contact.status_code, 302)
+        self.assertEqual(subscribe.status_code, 302)
+        self.assertEqual(review.status_code, 302)
+        with self.app.app_context():
+            self.assertEqual(get_db().execute("SELECT COUNT(*) AS count FROM contact_messages").fetchone()["count"], 1)
+            self.assertEqual(get_db().execute("SELECT COUNT(*) AS count FROM newsletter_subscribers").fetchone()["count"], 1)
+            self.assertEqual(get_db().execute("SELECT rating FROM destination_reviews").fetchone()["rating"], 5)
+
+    def test_admin_status_and_csv_export(self):
+        self.client.post("/book", data=self.booking_payload())
+        with self.app.app_context():
+            booking_id = get_db().execute("SELECT id FROM bookings").fetchone()["id"]
+        updated = self.client.post(
+            f"/api/admin/bookings/{booking_id}/status",
+            headers={"X-Admin-Token": "admin-secret"},
+            json={"status": "confirmed"},
+        )
+        exported = self.client.get(
+            "/admin/bookings.csv", headers={"X-Admin-Token": "admin-secret"}
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.get_json()["status"], "confirmed")
+        self.assertEqual(exported.status_code, 200)
+        self.assertIn(b"reference,full_name", exported.data)
 
     def test_api_filters_and_paginates(self):
         response = self.client.get("/api/destinations?q=Kashmir&limit=1&page=1")

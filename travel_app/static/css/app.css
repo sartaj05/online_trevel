@@ -25,6 +25,7 @@ button, input, select, textarea { font: inherit; }
 .theme-toggle { border: 1px solid var(--line); border-radius: 50%; width: 34px; height: 34px; background: transparent; color: var(--ink); cursor: pointer; }
 .nav-toggle { display: none; border: 0; background: none; padding: 8px; cursor: pointer; }
 .nav-toggle span:not(.sr-only) { display: block; width: 24px; height: 2px; margin: 5px; background: var(--ink); }
+.nav-open { overflow: hidden; }
 .hero { position: relative; min-height: min(690px, calc(100vh - 78px)); display: grid; align-items: center; overflow: hidden; color: white; }
 .hero-image { position: absolute; inset: 0; background: url('../images/mountain.jpg') center/cover; transform: scale(1.02); }
 .hero-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,25,28,.78), rgba(10,25,28,.2) 70%, rgba(10,25,28,.18)); }

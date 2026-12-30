@@ -258,7 +258,11 @@ def destination_api():
 
 @main.get("/health")
 def health():
-    return jsonify({"status": "ok", "service": "roamly"})
+    try:
+        get_db().execute("SELECT 1").fetchone()
+    except sqlite3.Error:
+        return jsonify({"status": "degraded", "service": "roamly", "database": "unavailable"}), 503
+    return jsonify({"status": "ok", "service": "roamly", "database": "ok"})
 
 
 @main.get("/admin/bookings")

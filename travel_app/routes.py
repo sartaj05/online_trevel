@@ -452,6 +452,7 @@ def destination_api():
         response.status_code = 304
         response.set_data(b"")
     response.headers["X-Total-Count"] = str(total)
+    response.headers["X-Total-Pages"] = str((total + limit - 1) // limit)
     response.headers["X-Page"] = str(page)
     response.headers["X-Per-Page"] = str(limit)
     return response

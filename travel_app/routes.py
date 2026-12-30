@@ -89,7 +89,7 @@ def destination_detail(slug):
         (destination["category"], destination["slug"]),
     ).fetchall()
     reviews = db.execute(
-        "SELECT * FROM destination_reviews WHERE destination_id = ? AND approved = 1 ORDER BY created_at DESC, id DESC",
+        "SELECT r.*, (SELECT COUNT(*) FROM review_votes v WHERE v.review_id = r.id) AS helpful_count FROM destination_reviews r WHERE r.destination_id = ? AND r.approved = 1 ORDER BY r.created_at DESC, r.id DESC",
         (destination["id"],),
     ).fetchall()
     review_summary = db.execute(
@@ -488,7 +488,7 @@ def destination_api_detail(slug):
 def destination_reviews_api(slug):
     destination = _get_destination(slug)
     rows = get_db().execute(
-        "SELECT full_name, rating, comment, created_at FROM destination_reviews WHERE destination_id = ? AND approved = 1 ORDER BY created_at DESC, id DESC",
+        "SELECT r.id, r.full_name, r.rating, r.comment, r.created_at, (SELECT COUNT(*) FROM review_votes v WHERE v.review_id = r.id) AS helpful_count FROM destination_reviews r WHERE r.destination_id = ? AND r.approved = 1 ORDER BY r.created_at DESC, r.id DESC",
         (destination["id"],),
     ).fetchall()
     response = jsonify([dict(row) for row in rows])

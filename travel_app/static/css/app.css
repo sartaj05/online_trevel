@@ -177,6 +177,9 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .review-stars { color: var(--accent); letter-spacing: .12em; }
 .review-card p { margin: 12px 0 16px; color: var(--muted); font-family: 'Playfair Display', Georgia, serif; font-size: 18px; }
 .review-card small { color: var(--green); font-weight: 700; }
+.review-helpful { display: inline-flex; gap: 5px; align-items: center; margin-top: 16px; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; font: inherit; font-size: 12px; }
+.review-helpful:hover, .review-helpful.is-voted { color: var(--green); }
+.review-helpful:disabled { cursor: wait; opacity: .7; }
 .review-form { padding: 28px; background: #eef2ee; }
 .review-form .form-field { margin-bottom: 20px; }
 .star-picker { border: 0; padding: 0; }

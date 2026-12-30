@@ -127,6 +127,14 @@ bookingForm?.addEventListener('submit', (event) => {
   }
 });
 
+const reviewRating = document.querySelector('#review-rating');
+const starChoices = [...document.querySelectorAll('.star-choice')];
+starChoices.forEach((star) => star.addEventListener('click', () => {
+  const selected = Number(star.dataset.rating);
+  reviewRating.value = selected;
+  starChoices.forEach((item) => item.classList.toggle('is-selected', Number(item.dataset.rating) <= selected));
+}));
+
 const favoriteButtons = [...document.querySelectorAll('.favorite-toggle')];
 const favoritesKey = 'roamly-favorites';
 

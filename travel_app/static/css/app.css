@@ -154,6 +154,11 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .review-card small { color: var(--green); font-weight: 700; }
 .review-form { padding: 28px; background: #eef2ee; }
 .review-form .form-field { margin-bottom: 20px; }
+.star-picker { border: 0; padding: 0; }
+.star-picker legend { padding: 0; }
+.star-picker > div { display: flex; gap: 5px; margin-top: 8px; }
+.star-choice { border: 0; background: transparent; color: #c5cfca; cursor: pointer; font-size: 28px; line-height: 1; }
+.star-choice:hover, .star-choice.is-selected { color: var(--accent); }
 .details-grid h2 { margin: 0; }
 .detail-facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #cbd8d2; border-bottom: 1px solid #cbd8d2; }
 .detail-facts div { padding: 20px 15px 20px 0; border-right: 1px solid #cbd8d2; }

@@ -311,7 +311,8 @@ def health():
 @main.get("/admin/bookings")
 def admin_bookings():
     _require_admin()
-    bookings = get_db().execute(
+    db = get_db()
+    bookings = db.execute(
         """
         SELECT b.*, d.name AS destination_name
         FROM bookings b
@@ -319,7 +320,16 @@ def admin_bookings():
         ORDER BY b.created_at DESC, b.id DESC
         """
     ).fetchall()
-    return render_template("admin_bookings.html", bookings=bookings)
+    metrics = db.execute(
+        """
+        SELECT COUNT(*) AS total,
+               SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
+               SUM(CASE WHEN status = 'confirmed' THEN 1 ELSE 0 END) AS confirmed,
+               COALESCE(SUM(quoted_amount), 0) AS quoted_total
+        FROM bookings
+        """
+    ).fetchone()
+    return render_template("admin_bookings.html", bookings=bookings, metrics=metrics)
 
 
 @main.post("/api/admin/bookings/<int:booking_id>/status")

@@ -7,6 +7,7 @@
     <p>A read-only operational view for the Roamly demo team.</p>
 </section>
 <section class="section content-wrap admin-table-wrap">
+    <div class="admin-metrics"><div><span>Total requests</span><strong>{{ metrics['total'] }}</strong></div><div><span>Pending</span><strong>{{ metrics['pending'] or 0 }}</strong></div><div><span>Confirmed</span><strong>{{ metrics['confirmed'] or 0 }}</strong></div><div><span>Quoted value</span><strong>₹{{ '{:,}'.format(metrics['quoted_total'] or 0) }}</strong></div></div>
     {% if bookings %}
     <div class="admin-table-scroll"><table class="admin-table"><thead><tr><th>Reference</th><th>Traveller</th><th>Destination</th><th>Departure</th><th>Group</th><th>Status</th></tr></thead><tbody>{% for booking in bookings %}<tr><td>TRV-{{ '%05d'|format(booking['id']) }}</td><td><strong>{{ booking['full_name'] }}</strong><small>{{ booking['email'] }}</small></td><td>{{ booking['destination_name'] }}</td><td>{{ booking['departure_date'] }}</td><td>{{ booking['travelers'] }}</td><td><span class="status-pill status-{{ booking['status'] }}">{{ booking['status'] }}</span></td></tr>{% endfor %}</tbody></table></div>
     {% else %}<p class="empty-state">No booking requests yet.</p>{% endif %}

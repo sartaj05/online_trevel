@@ -192,8 +192,33 @@ def booking_success(booking_id):
 
 @main.get("/api/destinations")
 def destination_api():
-    rows = get_db().execute("SELECT * FROM destinations ORDER BY id").fetchall()
-    return jsonify([dict(row) for row in rows])
+    search = request.args.get("q", "").strip()
+    category = request.args.get("category", "").strip()
+    try:
+        limit = int(request.args.get("limit", "50"))
+    except ValueError:
+        return jsonify({"error": "limit must be a number"}), 400
+    if not 1 <= limit <= 50:
+        return jsonify({"error": "limit must be between 1 and 50"}), 400
+
+    conditions = []
+    parameters = []
+    if search:
+        conditions.append("(name LIKE ? OR state LIKE ? OR description LIKE ?)")
+        search_value = f"%{search}%"
+        parameters.extend([search_value, search_value, search_value])
+    if category:
+        conditions.append("LOWER(category) = LOWER(?)")
+        parameters.append(category)
+
+    where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    rows = get_db().execute(
+        f"SELECT * FROM destinations {where_clause} ORDER BY id LIMIT ?",
+        (*parameters, limit),
+    ).fetchall()
+    response = jsonify([dict(row) for row in rows])
+    response.headers["X-Total-Count"] = str(len(rows))
+    return response
 
 
 @main.get("/health")

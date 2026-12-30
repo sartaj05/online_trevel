@@ -125,6 +125,8 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .empty-state { padding: 60px 0; color: var(--muted); text-align: center; }
 .saved-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
 .saved-toolbar .eyebrow { margin: 0; }
+.saved-skeleton { min-height: 360px; border-radius: var(--radius-md); background: linear-gradient(100deg, #e4ebe6 30%, #f5f8f5 45%, #e4ebe6 60%); background-size: 200% 100%; animation: skeleton-shimmer 1.4s infinite; }
+@keyframes skeleton-shimmer { to { background-position: -200% 0; } }
 .detail-hero { display: grid; grid-template-columns: .86fr 1.14fr; gap: 70px; align-items: center; padding-block: 80px 110px; }
 .back-link { display: inline-block; margin-bottom: 58px; color: var(--muted); font-size: 13px; }
 .detail-copy h1 { font-size: clamp(54px, 6vw, 78px); }

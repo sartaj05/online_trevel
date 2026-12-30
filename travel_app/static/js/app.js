@@ -168,8 +168,10 @@ if (savedGrid) {
   fetch('/api/v1/destinations?limit=50')
     .then((response) => response.json())
     .then((destinations) => {
+      savedGrid.querySelectorAll('.saved-skeleton').forEach((skeleton) => skeleton.remove());
       const saved = destinations.filter((destination) => savedIds.includes(destination.slug));
       if (!saved.length) {
+        savedEmpty.hidden = false;
         savedEmpty.textContent = 'No saved trips yet. Open a destination and choose “Save trip”.';
         return;
       }
@@ -181,7 +183,7 @@ if (savedGrid) {
           <p class="card-description">${destination.description}</p>
         </a>`).join('');
     })
-    .catch(() => { savedEmpty.textContent = 'Saved trips are temporarily unavailable.'; });
+    .catch(() => { savedGrid.querySelectorAll('.saved-skeleton').forEach((skeleton) => skeleton.remove()); savedEmpty.hidden = false; savedEmpty.textContent = 'Saved trips are temporarily unavailable.'; });
 }
 document.querySelector('#clear-saved')?.addEventListener('click', () => {
   localStorage.removeItem(favoritesKey);

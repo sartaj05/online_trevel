@@ -259,6 +259,21 @@ if (reviewsSection && !reviewsSection.querySelector('.review-helpful')) {
       button.setAttribute('aria-label', `Mark review by ${review.full_name} as helpful`);
       button.innerHTML = `<span aria-hidden="true">♡</span> Helpful <span class="review-helpful-count">${review.helpful_count}</span>`;
       card.appendChild(button);
+      const report = document.createElement('button');
+      report.className = 'review-report';
+      report.type = 'button';
+      report.textContent = 'Report';
+      card.appendChild(report);
+      report.addEventListener('click', async () => {
+        const reason = window.prompt('Tell us what needs attention (5–300 characters):');
+        if (!reason || reason.trim().length < 5) return;
+        report.disabled = true;
+        const response = await fetch(`/api/v1/reviews/${review.id}/report`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: reason.trim() }),
+        });
+        report.textContent = response.ok ? 'Reported' : 'Try again';
+        report.disabled = false;
+      });
       button.addEventListener('click', () => {
         button.disabled = true;
         fetch(`/api/v1/reviews/${button.dataset.reviewId}/helpful`, { method: 'POST' })

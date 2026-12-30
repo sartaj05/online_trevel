@@ -180,6 +180,8 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .review-helpful { display: inline-flex; gap: 5px; align-items: center; margin-top: 16px; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; font: inherit; font-size: 12px; }
 .review-helpful:hover, .review-helpful.is-voted { color: var(--green); }
 .review-helpful:disabled { cursor: wait; opacity: .7; }
+.review-report { margin: 16px 0 0 12px; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; font: inherit; font-size: 11px; text-decoration: underline; }
+.review-report:disabled { cursor: wait; opacity: .6; }
 .review-form { padding: 28px; background: #eef2ee; }
 .review-form .form-field { margin-bottom: 20px; }
 .star-picker { border: 0; padding: 0; }

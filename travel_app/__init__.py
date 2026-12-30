@@ -2,8 +2,9 @@
 
 import os
 import secrets
+import logging
 
-from flask import Flask, render_template, session
+from flask import Flask, g, render_template, request, session
 
 from .db import init_app as init_db_app
 from .config import CONFIGS
@@ -22,6 +23,31 @@ def create_app(test_config=None):
 
     os.makedirs(app.instance_path, exist_ok=True)
     init_db_app(app)
+
+    if not app.debug:
+        app.logger.setLevel(logging.INFO)
+
+    @app.before_request
+    def assign_request_id():
+        g.request_id = secrets.token_hex(8)
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers["X-Request-ID"] = g.get("request_id", "unknown")
+        if request.path.startswith("/static/"):
+            response.headers.setdefault("Cache-Control", "public, max-age=86400")
+        app.logger.info(
+            "request_id=%s method=%s path=%s status=%s",
+            g.get("request_id", "unknown"),
+            request.method,
+            request.path,
+            response.status_code,
+        )
+        return response
 
     @app.before_request
     def ensure_csrf_token():

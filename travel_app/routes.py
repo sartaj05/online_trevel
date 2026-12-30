@@ -508,6 +508,27 @@ def helpful_review_vote(review_id):
     return jsonify({"review_id": review_id, "helpful_count": count})
 
 
+@main.post("/api/v1/reviews/<int:review_id>/report")
+def report_review(review_id):
+    review = get_db().execute(
+        "SELECT id FROM destination_reviews WHERE id = ? AND approved = 1", (review_id,)
+    ).fetchone()
+    if review is None:
+        return jsonify({"error": "review not found"}), 404
+    payload = request.get_json(silent=True) or {}
+    reason = str(payload.get("reason", "")).strip()
+    if len(reason) < 5 or len(reason) > 300:
+        return jsonify({"error": "reason must be between 5 and 300 characters"}), 400
+    reporter_token = session.setdefault("reporter_token", secrets.token_urlsafe(24))
+    db = get_db()
+    cursor = db.execute(
+        "INSERT OR IGNORE INTO review_reports (review_id, reporter_token, reason) VALUES (?, ?, ?)",
+        (review_id, reporter_token, reason),
+    )
+    db.commit()
+    return jsonify({"review_id": review_id, "status": "reported", "created": bool(cursor.rowcount)}), 201
+
+
 @main.get("/health")
 def health():
     try:

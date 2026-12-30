@@ -77,6 +77,17 @@ CREATE TABLE IF NOT EXISTS review_votes (
     FOREIGN KEY (review_id) REFERENCES destination_reviews(id)
 );
 
+CREATE TABLE IF NOT EXISTS review_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    review_id INTEGER NOT NULL,
+    reporter_token TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(review_id, reporter_token),
+    FOREIGN KEY (review_id) REFERENCES destination_reviews(id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_destinations_category
     ON destinations(category);
 

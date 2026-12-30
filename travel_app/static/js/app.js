@@ -112,6 +112,14 @@ document.querySelector('#clear-filters')?.addEventListener('click', () => {
   filterDestinations();
 });
 
+const compareToggles = [...document.querySelectorAll('.compare-toggle')];
+compareToggles.forEach((toggle) => toggle.addEventListener('change', () => {
+  const selected = compareToggles.filter((item) => item.checked);
+  if (selected.length > 3) { toggle.checked = false; showToast('Compare up to three destinations.'); return; }
+  document.querySelector('#compare-count')?.replaceChildren(document.createTextNode(selected.length));
+  document.querySelector('#compare-bar')?.classList.toggle('is-visible', selected.length > 0);
+}));
+
 const bookingDestination = document.querySelector('#booking-destination');
 const bookingTravelers = document.querySelector('#booking-travelers');
 const bookingEstimate = document.querySelector('#booking-estimate');

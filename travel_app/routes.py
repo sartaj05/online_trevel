@@ -151,6 +151,21 @@ def book():
         if len(notes) > 1000:
             errors.append("Notes must be 1,000 characters or fewer.")
 
+        duplicate_found = False
+        if not errors:
+            duplicate = db.execute(
+                """
+                SELECT id FROM bookings
+                WHERE destination_id = ? AND email = ? AND departure_date = ?
+                  AND status = 'pending'
+                LIMIT 1
+                """,
+                (destination_id, email, departure_date),
+            ).fetchone()
+            if duplicate is not None:
+                duplicate_found = True
+                errors.append("A similar pending request already exists for this destination and date.")
+
         if not errors:
             cursor = db.execute(
                 """
@@ -165,7 +180,7 @@ def book():
 
         for error in errors:
             flash(error, "error")
-        status_code = 400
+        status_code = 409 if duplicate_found else 400
 
     return render_template(
         "book.html",

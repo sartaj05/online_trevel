@@ -22,5 +22,6 @@
         {% endfor %}
     </div>
     <p class="empty-state" id="empty-state" hidden>No destinations match that search yet. Try another place or experience.</p>
+    <nav class="public-pagination" aria-label="Destination pages">{% if has_previous %}<a href="{{ url_for('main.destinations', page=page - 1) }}">← Previous</a>{% endif %}<span>Page {{ page }}</span>{% if has_next %}<a href="{{ url_for('main.destinations', page=page + 1) }}">Next →</a>{% endif %}</nav>
 </section>
 {% endblock %}

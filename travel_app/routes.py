@@ -47,9 +47,19 @@ def home():
 
 @main.get("/destinations")
 def destinations():
-    items = get_db().execute("SELECT * FROM destinations ORDER BY id").fetchall()
-    categories = sorted({item["category"] for item in items})
-    return render_template("destinations.html", destinations=items, categories=categories)
+    db = get_db()
+    try:
+        page = max(1, int(request.args.get("page", "1")))
+    except ValueError:
+        page = 1
+    per_page = 6
+    total = db.execute("SELECT COUNT(*) AS count FROM destinations").fetchone()["count"]
+    items = db.execute(
+        "SELECT * FROM destinations ORDER BY id LIMIT ? OFFSET ?",
+        (per_page, (page - 1) * per_page),
+    ).fetchall()
+    categories = sorted({item["category"] for item in db.execute("SELECT category FROM destinations")})
+    return render_template("destinations.html", destinations=items, categories=categories, page=page, has_previous=page > 1, has_next=page * per_page < total)
 
 
 @main.get("/saved")

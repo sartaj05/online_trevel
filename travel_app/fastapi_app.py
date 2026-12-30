@@ -35,6 +35,7 @@ def create_app(test_config=None):
 
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     app.state.templates = build_template_environment(os.path.join(os.path.dirname(__file__), "templates"))
+    app.state.rate_limits = {}
     init_db_app(app)
     app.add_middleware(
         SessionMiddleware,
@@ -55,6 +56,21 @@ def create_app(test_config=None):
     async def add_request_context(request: Request, call_next):
         request.state.request_id = secrets.token_hex(8)
         started_at = time.perf_counter()
+        rate_limit = app.config.get("RATE_LIMIT_PER_MINUTE", 120)
+        rate_key = f"{request.client.host if request.client else 'unknown'}:{request.url.path}"
+        current_time = time.monotonic()
+        window_started, count = app.state.rate_limits.get(rate_key, (current_time, 0))
+        if current_time - window_started >= 60:
+            window_started, count = current_time, 0
+        if request.url.path.startswith("/api/"):
+            count += 1
+            app.state.rate_limits[rate_key] = (window_started, count)
+            if count > rate_limit:
+                return JSONResponse(
+                    {"error": {"code": "rate_limited", "message": "Too many API requests"}, "request_id": request.state.request_id},
+                    status_code=429,
+                    headers={"Retry-After": "60"},
+                )
         try:
             response = await call_next(request)
         finally:
@@ -65,6 +81,9 @@ def create_app(test_config=None):
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["X-Process-Time-Ms"] = f"{(time.perf_counter() - started_at) * 1000:.2f}"
+        if request.url.path.startswith("/api/"):
+            response.headers["X-RateLimit-Limit"] = str(rate_limit)
+            response.headers["X-RateLimit-Remaining"] = str(max(0, rate_limit - count))
         if request.url.path.startswith("/api/"):
             response.headers["X-API-Version"] = "v1" if "/v1/" in request.url.path else "legacy"
             if request.url.path.startswith("/api/v1/") and not request.url.path.startswith("/api/v1/admin") and request.method == "GET":

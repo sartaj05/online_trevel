@@ -767,6 +767,7 @@ def moderate_review(review_id):
     if review is None:
         return jsonify({"error": "review not found"}), 404
     db.execute("UPDATE destination_reviews SET approved = ? WHERE id = ?", (int(payload["approved"]), review_id))
+    _write_audit("review.moderated", "review", review_id, {"approved": payload["approved"]})
     db.commit()
     return jsonify({"id": review_id, "approved": payload["approved"]})
 

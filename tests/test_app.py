@@ -169,6 +169,46 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(denied.status_code, 401)
         self.assertEqual(allowed.status_code, 200)
 
+    def test_api_contract_headers_and_errors(self):
+        response = self.client.get("/api/v1/destinations?limit=0")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.headers["X-API-Version"], "v1")
+        self.assertEqual(response.get_json()["error"], "limit must be between 1 and 50")
+
+    def test_contact_json_api(self):
+        response = self.client.post(
+            "/api/v1/contact",
+            json={
+                "full_name": "Aarav Sharma",
+                "email": "aarav@example.com",
+                "message": "Please suggest a calm route through the mountains.",
+            },
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.get_json()["status"], "received")
+
+    def test_idempotent_booking_reuses_existing_request(self):
+        payload = self.booking_payload(email="idempotent@example.com")
+        first = self.client.post("/book", data=payload, headers={"Idempotency-Key": "trip-123"})
+        second = self.client.post("/book", data=payload, headers={"Idempotency-Key": "trip-123"})
+        self.assertEqual(first.status_code, 302)
+        self.assertEqual(second.status_code, 302)
+        self.assertEqual(first.headers["Location"], second.headers["Location"])
+        with self.app.app_context():
+            self.assertEqual(get_db().execute("SELECT COUNT(*) AS count FROM bookings").fetchone()["count"], 1)
+
+    def test_reviews_api_and_admin_analytics(self):
+        self.client.post(
+            "/destinations/kashmir/reviews",
+            data={"_csrf": self.csrf_token(), "full_name": "Aarav Sharma", "rating": "5", "comment": "A thoughtful and beautiful escape."},
+        )
+        reviews = self.client.get("/api/v1/destinations/kashmir/reviews")
+        analytics = self.client.get("/api/admin/analytics", headers={"X-Admin-Token": "admin-secret"})
+        self.assertEqual(reviews.status_code, 200)
+        self.assertEqual(reviews.get_json()[0]["rating"], 5)
+        self.assertEqual(analytics.status_code, 200)
+        self.assertEqual(analytics.get_json()["approved_reviews"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -484,6 +484,26 @@ def booking_rules_api():
     })
 
 
+@main.post("/api/v1/bookings/<int:booking_id>/cancellation")
+def cancellation_request_api(booking_id):
+    payload = request.get_json(silent=True) or {}
+    email = str(payload.get("email", "")).strip().lower()
+    reason = str(payload.get("reason", "")).strip()
+    booking = get_db().execute("SELECT id, email, status FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    if booking is None:
+        return jsonify({"error": "booking not found"}), 404
+    if email != booking["email"] or len(reason) < 5:
+        return jsonify({"error": "matching booking email and a reason are required"}), 400
+    if booking["status"] in {"cancelled", "completed"}:
+        return jsonify({"error": "booking cannot be cancelled in its current status"}), 409
+    cursor = get_db().execute(
+        "INSERT INTO booking_cancellations (booking_id, reason) VALUES (?, ?)",
+        (booking_id, reason[:500]),
+    )
+    get_db().commit()
+    return jsonify({"id": cursor.lastrowid, "status": "requested"}), 201
+
+
 @main.get("/admin/bookings")
 def admin_bookings():
     _require_admin()

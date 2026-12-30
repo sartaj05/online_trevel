@@ -6,7 +6,7 @@ import logging
 import sqlite3
 
 import click
-from flask import Flask, g, render_template, request, session
+from flask import Flask, g, jsonify, render_template, request, session
 
 from .db import init_app as init_db_app, seed_destinations
 from .config import CONFIGS
@@ -83,15 +83,27 @@ def create_app(test_config=None):
 
     @app.errorhandler(404)
     def not_found(error):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": {"code": "not_found", "message": "Resource not found"}, "request_id": g.get("request_id")}), 404
         return render_template("404.html"), 404
+
+    @app.errorhandler(400)
+    def bad_request(error):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": {"code": "bad_request", "message": str(error.description)}, "request_id": g.get("request_id")}), 400
+        return render_template("404.html"), 400
 
     @app.errorhandler(500)
     def internal_server_error(error):
         app.logger.exception("unhandled server error")
+        if request.path.startswith("/api/"):
+            return jsonify({"error": {"code": "internal_error", "message": "Unexpected server error"}, "request_id": g.get("request_id")}), 500
         return render_template("500.html"), 500
 
     @app.errorhandler(413)
     def request_too_large(error):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": {"code": "payload_too_large", "message": "Request body is too large"}, "request_id": g.get("request_id")}), 413
         return render_template("413.html"), 413
 
     return app

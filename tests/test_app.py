@@ -135,6 +135,30 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertIn("/api/v1/destinations/{slug}", native_openapi.get_json()["paths"])
         self.assertEqual(docs.status_code, 200)
 
+    def test_native_fastapi_v2_contracts(self):
+        destinations = self.client.get("/api/v2/destinations?limit=2")
+        detail = self.client.get("/api/v2/destinations/kashmir")
+        rules = self.client.get("/api/v2/booking-rules")
+        metadata = self.client.get("/api/v2/meta")
+        live = self.client.get("/health/live")
+        ready = self.client.get("/health/ready")
+        invalid_contact = self.client.post("/api/v2/contact", json={"full_name": "A", "email": "bad", "message": "short"})
+        contact = self.client.post(
+            "/api/v2/contact",
+            json={"full_name": "Aarav Sharma", "email": "aarav@example.com", "message": "Please suggest a calm route through the mountains."},
+        )
+        denied_admin = self.client.get("/api/v2/admin/bookings/1")
+        self.assertEqual(destinations.status_code, 200)
+        self.assertEqual(len(destinations.get_json()["items"]), 2)
+        self.assertEqual(detail.get_json()["slug"], "kashmir")
+        self.assertEqual(rules.get_json()["currency"], "INR")
+        self.assertEqual(metadata.get_json()["api_version"], "v2")
+        self.assertEqual(live.status_code, 200)
+        self.assertEqual(ready.get_json()["database"], "ok")
+        self.assertEqual(invalid_contact.status_code, 422)
+        self.assertEqual(contact.status_code, 201)
+        self.assertEqual(denied_admin.status_code, 401)
+
     def test_contact_newsletter_and_review_workflows(self):
         token = self.csrf_token()
         contact = self.client.post(

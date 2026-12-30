@@ -6,10 +6,17 @@ import hmac
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
-from .db import get_db
+from .db import close_db, get_db
 from .schemas import APIMetaOut, ActionOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, ReviewOut, ReviewSummary
 
-router = APIRouter(prefix="/api/v2", tags=["destinations"])
+def close_native_db():
+    try:
+        yield
+    finally:
+        close_db()
+
+
+router = APIRouter(prefix="/api/v2", tags=["destinations"], dependencies=[Depends(close_native_db)])
 
 
 @router.get("/meta", response_model=APIMetaOut, tags=["system"], summary="Describe the API")

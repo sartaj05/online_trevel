@@ -2,12 +2,19 @@
 
 import sqlite3
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 
-from .db import get_db
+from .db import close_db, get_db
 from .schemas import HealthOut
 
-router = APIRouter(tags=["health"])
+def close_health_db():
+    try:
+        yield
+    finally:
+        close_db()
+
+
+router = APIRouter(tags=["health"], dependencies=[Depends(close_health_db)])
 
 
 @router.get("/health/live", response_model=HealthOut, summary="Check process liveness")

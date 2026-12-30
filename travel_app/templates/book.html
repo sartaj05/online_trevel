@@ -3,7 +3,7 @@
 {% block content %}
 <section class="booking-layout content-wrap">
     <div class="booking-intro"><p class="eyebrow">Start a conversation</p><h1>Tell us where<br><em>you want to go.</em></h1><p>Share the basics and we will use them to shape a trip that feels like you. This is a booking request, not a payment step.</p><div class="booking-points"><p><span>01</span>Choose a place that calls to you.</p><p><span>02</span>Give us a few practical details.</p><p><span>03</span>We will be in touch to refine the route.</p></div></div>
-    <form class="booking-form" method="post" novalidate aria-describedby="booking-form-help">
+    <form id="booking-form" class="booking-form" method="post" novalidate aria-describedby="booking-form-help">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <div class="form-heading"><p class="eyebrow">Trip request</p><h2>Let’s make it real.</h2></div>
         <div class="form-grid">

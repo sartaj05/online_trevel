@@ -73,6 +73,33 @@ bookingDestination?.addEventListener('change', updateBookingEstimate);
 bookingTravelers?.addEventListener('input', updateBookingEstimate);
 updateBookingEstimate();
 
+const bookingForm = document.querySelector('#booking-form');
+bookingForm?.addEventListener('submit', (event) => {
+  bookingForm.querySelectorAll('.client-form-error').forEach((error) => error.remove());
+  bookingForm.querySelectorAll('[aria-invalid="true"]').forEach((field) => field.removeAttribute('aria-invalid'));
+  const email = bookingForm.elements.email;
+  const phone = bookingForm.elements.phone;
+  const travelers = Number(bookingForm.elements.travelers.value);
+  const errors = [];
+  if (!bookingForm.elements.destination_id.value) errors.push([bookingForm.elements.destination_id, 'Choose a destination.']);
+  if (bookingForm.elements.full_name.value.trim().length < 2) errors.push([bookingForm.elements.full_name, 'Enter your full name.']);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) errors.push([email, 'Enter a valid email address.']);
+  if (!/^[+()\-\s\d]{7,20}$/.test(phone.value.trim())) errors.push([phone, 'Enter a valid phone number.']);
+  if (!Number.isInteger(travelers) || travelers < 1 || travelers > 20) errors.push([bookingForm.elements.travelers, 'Travellers must be between 1 and 20.']);
+  if (!bookingForm.elements.departure_date.value) errors.push([bookingForm.elements.departure_date, 'Choose a departure date.']);
+  if (errors.length) {
+    event.preventDefault();
+    errors.forEach(([field, message]) => {
+      field.setAttribute('aria-invalid', 'true');
+      const error = document.createElement('small');
+      error.className = 'client-form-error';
+      error.textContent = message;
+      field.parentElement.appendChild(error);
+    });
+    errors[0][0].focus();
+  }
+});
+
 const favoriteButtons = [...document.querySelectorAll('.favorite-toggle')];
 const favoritesKey = 'roamly-favorites';
 

@@ -9,7 +9,7 @@
 <section class="section content-wrap">
     <div class="filter-bar" aria-label="Destination filters">
         <label class="search-field"><span aria-hidden="true">⌕</span><span class="sr-only">Search destinations</span><input id="destination-search" type="search" placeholder="Search by place or state"></label>
-        <label class="select-field"><span class="sr-only">Filter by category</span><select id="destination-category"><option value="all">All experiences</option>{% for category in categories %}<option value="{{ category|lower }}">{{ category }}</option>{% endfor %}</select></label><button id="clear-filters" class="clear-filters" type="button">Clear</button>
+        <label class="select-field"><span class="sr-only">Filter by category</span><select id="destination-category"><option value="all">All experiences</option>{% for category in categories %}<option value="{{ category|lower }}">{{ category }}</option>{% endfor %}</select></label><label class="select-field"><span class="sr-only">Sort destinations</span><select id="destination-sort"><option value="featured" {% if sort == 'featured' %}selected{% endif %}>Featured</option><option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Lowest price</option><option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Highest price</option><option value="name" {% if sort == 'name' %}selected{% endif %}>Name A–Z</option></select></label><button id="clear-filters" class="clear-filters" type="button">Clear</button>
     </div>
     <p class="results-count" id="results-count">{{ destinations|length }} destinations</p>
     <div class="destination-grid destination-grid-large" id="destination-grid">

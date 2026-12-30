@@ -59,6 +59,7 @@ if (navToggle && siteNav) {
 
 const searchInput = document.querySelector('#destination-search');
 const categorySelect = document.querySelector('#destination-category');
+const sortSelect = document.querySelector('#destination-sort');
 const cards = [...document.querySelectorAll('.searchable-card')];
 const resultsCount = document.querySelector('#results-count');
 const emptyState = document.querySelector('#empty-state');
@@ -87,6 +88,7 @@ function persistDestinationFilters() {
 }
 searchInput?.addEventListener('input', () => { persistDestinationFilters(); filterDestinations(); });
 categorySelect?.addEventListener('change', () => { persistDestinationFilters(); filterDestinations(); });
+sortSelect?.addEventListener('change', () => { window.location.href = `/destinations?sort=${encodeURIComponent(sortSelect.value)}`; });
 try {
   const savedFilters = JSON.parse(sessionStorage.getItem(destinationFiltersKey) || '{}');
   if (searchInput && savedFilters.search) searchInput.value = savedFilters.search;

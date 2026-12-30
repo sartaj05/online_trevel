@@ -54,12 +54,14 @@ def destinations():
         page = 1
     per_page = 6
     total = db.execute("SELECT COUNT(*) AS count FROM destinations").fetchone()["count"]
+    sort = request.args.get("sort", "featured")
+    order_clause = {"price_asc": "price ASC", "price_desc": "price DESC", "name": "name ASC"}.get(sort, "id ASC")
     items = db.execute(
-        "SELECT * FROM destinations ORDER BY id LIMIT ? OFFSET ?",
+        f"SELECT * FROM destinations ORDER BY {order_clause} LIMIT ? OFFSET ?",
         (per_page, (page - 1) * per_page),
     ).fetchall()
     categories = sorted({item["category"] for item in db.execute("SELECT category FROM destinations")})
-    return render_template("destinations.html", destinations=items, categories=categories, page=page, has_previous=page > 1, has_next=page * per_page < total)
+    return render_template("destinations.html", destinations=items, categories=categories, page=page, has_previous=page > 1, has_next=page * per_page < total, sort=sort)
 
 
 @main.get("/saved")

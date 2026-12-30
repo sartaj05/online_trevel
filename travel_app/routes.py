@@ -1,8 +1,10 @@
 """Web routes for the public travel experience."""
 
-import hmac
+import csv
 import re
 import sqlite3
+import hmac
+from io import StringIO
 from datetime import date
 
 from flask import Blueprint, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
@@ -330,6 +332,28 @@ def admin_bookings():
         """
     ).fetchone()
     return render_template("admin_bookings.html", bookings=bookings, metrics=metrics)
+
+
+@main.get("/admin/bookings.csv")
+def admin_bookings_csv():
+    _require_admin()
+    rows = get_db().execute(
+        """
+        SELECT b.id, b.full_name, b.email, b.phone, d.name AS destination,
+               b.travelers, b.departure_date, b.quoted_amount, b.status, b.created_at
+        FROM bookings b
+        JOIN destinations d ON d.id = b.destination_id
+        ORDER BY b.created_at DESC, b.id DESC
+        """
+    ).fetchall()
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(("reference", "full_name", "email", "phone", "destination", "travelers", "departure_date", "quoted_amount", "status", "created_at"))
+    for row in rows:
+        writer.writerow((f"TRV-{row['id']:05d}", *(row[key] for key in ("full_name", "email", "phone", "destination", "travelers", "departure_date", "quoted_amount", "status", "created_at"))))
+    response = Response(output.getvalue(), mimetype="text/csv")
+    response.headers["Content-Disposition"] = "attachment; filename=roamly-bookings.csv"
+    return response
 
 
 @main.post("/api/admin/bookings/<int:booking_id>/status")

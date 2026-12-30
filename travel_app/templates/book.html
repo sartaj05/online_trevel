@@ -13,7 +13,7 @@
             <label class="form-field"><span>Phone number</span><input type="tel" name="phone" value="{{ request.form.get('phone', '') }}" placeholder="+91 98765 43210" required autocomplete="tel"></label>
             <label class="form-field"><span>Travellers</span><input id="booking-travelers" type="number" name="travelers" value="{{ request.form.get('travelers', '2') }}" min="1" max="20" required></label>
             <label class="form-field"><span>Departure date</span><input type="date" name="departure_date" value="{{ request.form.get('departure_date', '') }}" min="{{ min_date }}" required></label>
-            <label class="form-field full"><span>Anything we should know? <small>Optional</small></span><textarea name="notes" rows="4" maxlength="1000" placeholder="Your pace, interests, or a special occasion">{{ request.form.get('notes', '') }}</textarea></label>
+            <label class="form-field full"><span>Anything we should know? <small>Optional</small></span><textarea id="booking-notes" name="notes" rows="4" maxlength="1000" placeholder="Your pace, interests, or a special occasion">{{ request.form.get('notes', '') }}</textarea><small id="booking-notes-count" class="field-counter">0 / 1000</small></label>
         </div>
         <button class="button button-dark" type="submit">Send trip request <span>↗</span></button>
         <p id="booking-form-help" class="form-note">Your details are stored securely for this academic demo and are not sent to a third party. Fields are validated on the server before saving.</p>

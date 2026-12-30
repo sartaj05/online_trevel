@@ -100,6 +100,14 @@ bookingDestination?.addEventListener('change', updateBookingEstimate);
 bookingTravelers?.addEventListener('input', updateBookingEstimate);
 updateBookingEstimate();
 
+const bookingNotes = document.querySelector('#booking-notes');
+const bookingNotesCount = document.querySelector('#booking-notes-count');
+function updateBookingNotesCount() {
+  if (bookingNotes && bookingNotesCount) bookingNotesCount.textContent = `${bookingNotes.value.length} / 1000`;
+}
+bookingNotes?.addEventListener('input', updateBookingNotesCount);
+updateBookingNotesCount();
+
 const bookingForm = document.querySelector('#booking-form');
 bookingForm?.addEventListener('submit', (event) => {
   bookingForm.querySelectorAll('.client-form-error').forEach((error) => error.remove());

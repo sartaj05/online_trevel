@@ -213,6 +213,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .form-field small { color: #93a09f; font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; }
 .form-field .booking-estimate { display: block; margin-top: 8px; color: var(--green); font-size: 11px; letter-spacing: 0; text-transform: none; }
 .client-form-error { display: block; margin-top: 7px; color: #a33f35; font-size: 11px; letter-spacing: 0; text-transform: none; }
+.field-counter { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; letter-spacing: 0; text-align: right; text-transform: none; }
 .form-field [aria-invalid="true"] { border-bottom-color: #a33f35; }
 .form-field input, .form-field select, .form-field textarea { display: block; width: 100%; margin-top: 8px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); outline: 0; background: transparent; color: var(--ink); resize: vertical; }
 .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-bottom-color: var(--green); }

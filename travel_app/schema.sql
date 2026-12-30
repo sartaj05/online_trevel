@@ -23,3 +23,9 @@ CREATE TABLE IF NOT EXISTS bookings (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (destination_id) REFERENCES destinations(id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_destinations_category
+    ON destinations(category);
+
+CREATE INDEX IF NOT EXISTS idx_bookings_duplicate_lookup
+    ON bookings(destination_id, email, departure_date, status);

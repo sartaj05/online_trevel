@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
+from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
 
 from .compat import CompatRequest, build_template_environment, render_template, reset_context, set_context
@@ -40,6 +41,14 @@ def create_app(test_config=None):
         same_site="lax",
         https_only=app.config.get("SESSION_COOKIE_SECURE", False),
     )
+    if app.config.get("CORS_ORIGINS"):
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=app.config["CORS_ORIGINS"],
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["*"],
+        )
 
     @app.middleware("http")
     async def add_request_context(request: Request, call_next):

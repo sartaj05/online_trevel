@@ -5,6 +5,7 @@ import os
 
 class BaseConfig:
     APP_VERSION = os.environ.get("ROAMLY_APP_VERSION", "3.0.0")
+    CORS_ORIGINS = [origin.strip() for origin in os.environ.get("ROAMLY_CORS_ORIGINS", "").split(",") if origin.strip()]
     SECRET_KEY = os.environ.get("SECRET_KEY", "change-this-in-production")
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

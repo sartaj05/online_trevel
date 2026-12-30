@@ -386,3 +386,15 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   .admin-table { min-width: 0; font-size: 10pt; }
   .admin-table th { background: #eee; color: #111; }
 }
+
+@media (max-width: 560px) {
+  .admin-table-scroll { overflow: visible; background: transparent; box-shadow: none; }
+  .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; min-width: 0; }
+  .admin-table thead { display: none; }
+  .admin-table tr { margin-bottom: 12px; padding: 12px 0; background: var(--white); box-shadow: var(--shadow-soft); }
+  .admin-table td { padding: 7px 16px; border: 0; }
+  .admin-table td::before { display: block; margin-bottom: 3px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .admin-table td:nth-child(1)::before { content: 'Record'; }
+  .admin-table td:nth-child(2)::before { content: 'Details'; }
+  .admin-table td:nth-child(3)::before { content: 'Context'; }
+}

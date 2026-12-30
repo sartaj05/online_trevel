@@ -20,6 +20,20 @@ PowerShell example:
 Invoke-RestMethod "http://127.0.0.1:5000/api/v1/destinations?category=Nature"
 ```
 
+## Native FastAPI v2
+
+The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`:
+
+- `GET /api/v2/destinations` returns a typed paginated response.
+- `GET /api/v2/destinations/{slug}` returns destination details and review summary.
+- `GET /api/v2/destinations/{slug}/reviews` returns approved reviews.
+- `GET /api/v2/booking-rules` returns booking constraints.
+- `POST /api/v2/contact` validates and stores a contact message.
+- `POST /api/v2/bookings/{id}/cancellation` creates a cancellation request.
+- `GET /api/v2/admin/bookings/{id}` uses the `X-Admin-Token` header.
+
+All API responses include `X-Request-ID`, `X-Process-Time-Ms`, and rate-limit headers. Configure allowed browser origins with `ROAMLY_CORS_ORIGINS`, using comma-separated origins. The default API quota is 120 requests per minute per client/path and can be changed with `ROAMLY_RATE_LIMIT_PER_MINUTE`.
+
 ## Admin booking status
 
 Admin endpoints require the `X-Admin-Token` header configured through `ROAMLY_ADMIN_TOKEN`.
@@ -38,6 +52,10 @@ The dashboard and CSV export use the same token:
 ## Discovery and readiness
 
 - `GET /api/openapi.json`
+- `GET /openapi.json`
+- `GET /docs`
 - `GET /health`
+- `GET /health/live`
+- `GET /health/ready`
 - `GET /robots.txt`
 - `GET /sitemap.xml`

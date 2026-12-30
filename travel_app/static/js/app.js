@@ -176,6 +176,12 @@ updateContactMessageCount();
 const bookingForm = document.querySelector('#booking-form');
 const bookingDraftKey = 'roamly-booking-draft';
 if (bookingForm) {
+  const phoneInput = bookingForm.elements.phone;
+  phoneInput?.addEventListener('input', () => {
+    const prefix = phoneInput.value.trim().startsWith('+91') ? '+91 ' : '';
+    const digits = phoneInput.value.replace(/\D/g, '').replace(/^91/, '').slice(0, 10);
+    phoneInput.value = `${prefix}${digits.replace(/(\d{5})(\d{0,5})/, '$1 $2')}`.trim();
+  });
   try {
     const draft = JSON.parse(localStorage.getItem(bookingDraftKey) || '{}');
     Object.entries(draft).forEach(([name, value]) => { if (bookingForm.elements[name] && !bookingForm.elements[name].value) bookingForm.elements[name].value = value; });

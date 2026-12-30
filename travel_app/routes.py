@@ -598,6 +598,18 @@ def admin_analytics():
     )
 
 
+@main.get("/api/v1/admin/bookings/<int:booking_id>")
+def booking_detail_api(booking_id):
+    _require_admin()
+    booking = get_db().execute(
+        "SELECT b.*, d.name AS destination_name, d.state AS destination_state FROM bookings b JOIN destinations d ON d.id = b.destination_id WHERE b.id = ?",
+        (booking_id,),
+    ).fetchone()
+    if booking is None:
+        return jsonify({"error": "booking not found"}), 404
+    return jsonify(dict(booking))
+
+
 @main.get("/robots.txt")
 def robots():
     body = "User-agent: *\nAllow: /\nSitemap: {}\n".format(

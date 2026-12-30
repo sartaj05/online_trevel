@@ -38,6 +38,15 @@ class ReviewSummary(BaseModel):
     average: float = Field(ge=0, le=5)
 
 
+class ReviewOut(BaseModel):
+    id: int
+    full_name: str
+    rating: int = Field(ge=1, le=5)
+    comment: str
+    created_at: str
+    helpful_count: int = Field(ge=0)
+
+
 class DestinationDetailOut(DestinationOut):
     reviews: ReviewSummary
 

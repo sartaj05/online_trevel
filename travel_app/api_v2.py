@@ -7,7 +7,7 @@ import hmac
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from .db import get_db
-from .schemas import BookingOut, BookingRulesOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, ReviewSummary
+from .schemas import BookingOut, BookingRulesOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, ReviewOut, ReviewSummary
 
 router = APIRouter(prefix="/api/v2", tags=["destinations"])
 
@@ -68,6 +68,18 @@ def get_destination_v2(slug: str):
     payload = dict(destination)
     payload["reviews"] = ReviewSummary(count=summary["count"], average=summary["average"])
     return DestinationDetailOut.model_validate(payload)
+
+
+@router.get("/destinations/{slug}/reviews", response_model=list[ReviewOut], tags=["reviews"], summary="List approved destination reviews")
+def list_reviews_v2(slug: str, limit: int = Query(default=20, ge=1, le=50)):
+    destination = get_db().execute("SELECT id FROM destinations WHERE slug = ?", (slug,)).fetchone()
+    if destination is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    rows = get_db().execute(
+        "SELECT r.id, r.full_name, r.rating, r.comment, r.created_at, (SELECT COUNT(*) FROM review_votes v WHERE v.review_id = r.id) AS helpful_count FROM destination_reviews r WHERE r.destination_id = ? AND r.approved = 1 ORDER BY r.created_at DESC, r.id DESC LIMIT ?",
+        (destination["id"], limit),
+    ).fetchall()
+    return [ReviewOut.model_validate(dict(row)) for row in rows]
 
 
 @router.get("/booking-rules", response_model=BookingRulesOut, tags=["booking"], summary="Get booking constraints")

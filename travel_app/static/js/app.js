@@ -121,6 +121,21 @@ function filterDestinations() {
 }
 
 const destinationFiltersKey = 'roamly-destination-filters';
+if (budgetFilter) {
+  fetchWithTimeout('/api/v2/destination-filters')
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error('filter metadata unavailable')))
+    .then((metadata) => {
+      const minimum = Number(metadata.min_price);
+      const maximum = Number(metadata.max_price);
+      if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || minimum > maximum) return;
+      budgetFilter.min = String(minimum);
+      budgetFilter.max = String(maximum);
+      if (!new URLSearchParams(window.location.search).has('budget') && !readSessionStorage(destinationFiltersKey)) budgetFilter.value = String(maximum);
+      if (budgetValue) budgetValue.textContent = Number(budgetFilter.value).toLocaleString('en-IN');
+      filterDestinations();
+    })
+    .catch(() => { /* Server-rendered filter bounds remain the fallback. */ });
+}
 function persistDestinationFilters() {
   writeSessionStorage(destinationFiltersKey, JSON.stringify({ search: searchInput?.value || '', category: categorySelect?.value || 'all', budget: budgetFilter?.value || '30000' }));
 }

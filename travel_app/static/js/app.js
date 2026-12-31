@@ -752,12 +752,16 @@ adminStatusButtons.forEach((button) => {
   button.addEventListener('click', async () => {
     const id = button.dataset.bookingId;
     const select = document.querySelector(`.admin-status-select[data-booking-id="${id}"]`);
+    button.disabled = true;
+    button.classList.add('is-loading');
     const response = await adminRequest(`/api/v2/admin/bookings/${id}/status`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: select.value }),
     });
     if (!response.ok) {
+      button.disabled = false;
+      button.classList.remove('is-loading');
       adminFeedback.textContent = 'Update failed. Check the admin token.';
       return;
     }
@@ -767,23 +771,31 @@ adminStatusButtons.forEach((button) => {
     status.className = `status-pill status-${data.status}`;
     adminFeedback.textContent = 'Booking status updated.';
     showToast('Booking status updated.');
+    button.disabled = false;
+    button.classList.remove('is-loading');
   });
 });
 
 document.querySelectorAll('.admin-review-moderate').forEach((button) => {
   button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.classList.add('is-loading');
     const response = await adminRequest(`/api/v2/admin/reviews/${button.dataset.reviewId}/moderate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ approved: button.dataset.approved === '1' }),
     });
     if (!response.ok) {
+      button.disabled = false;
+      button.classList.remove('is-loading');
       if (adminFeedback) adminFeedback.textContent = 'Review update failed. Check the admin token.';
       return;
     }
     button.textContent = button.dataset.approved === '1' ? 'Hide' : 'Approve';
     button.dataset.approved = button.dataset.approved === '1' ? '0' : '1';
     if (adminFeedback) adminFeedback.textContent = 'Review visibility updated.';
+    button.disabled = false;
+    button.classList.remove('is-loading');
   });
 });
 

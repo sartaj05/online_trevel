@@ -161,6 +161,22 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertTrue(float(metadata.headers["X-Process-Time-Ms"]) >= 0)
         self.assertEqual(metadata.headers["X-RateLimit-Limit"], "120")
 
+    def test_provider_fallback_endpoints_are_safe_without_keys(self):
+        suggestions = self.client.get("/api/v2/destination-suggestions?q=valley")
+        attractions = self.client.get("/api/v2/destinations/kashmir/attractions")
+        providers = self.client.get("/health/providers")
+        metadata = self.client.get("/api/v2/meta")
+        self.app.config["WEATHER_PROVIDER_ENABLED"] = False
+        weather = self.client.get("/api/v2/destinations/kashmir/weather")
+        self.assertEqual(suggestions.status_code, 200)
+        self.assertGreaterEqual(len(suggestions.get_json()["items"]), 1)
+        self.assertEqual(attractions.status_code, 200)
+        self.assertFalse(attractions.get_json()["configured"])
+        self.assertEqual(providers.status_code, 200)
+        self.assertEqual(providers.get_json()["places"], "disabled")
+        self.assertEqual(metadata.get_json()["providers"]["attractions"], "disabled")
+        self.assertEqual(weather.status_code, 503)
+
     def test_contact_newsletter_and_review_workflows(self):
         token = self.csrf_token()
         contact = self.client.post(

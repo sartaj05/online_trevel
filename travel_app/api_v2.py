@@ -10,7 +10,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -205,6 +205,12 @@ def destination_suggestions_v2(q: str = Query(default="", max_length=120), limit
             (limit,),
         ).fetchall()
     return DestinationSuggestionsOut(query=query, items=[dict(row) for row in rows])
+
+
+@router.get("/destination-categories", response_model=DestinationCategoriesOut, summary="List destination categories")
+def destination_categories_v2():
+    rows = get_db().execute("SELECT DISTINCT category FROM destinations WHERE category <> '' ORDER BY category").fetchall()
+    return DestinationCategoriesOut(items=[row["category"] for row in rows])
 
 
 @router.get("/destination-search", response_model=DestinationSearchOut, summary="Search curated and external destinations")

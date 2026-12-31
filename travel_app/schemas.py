@@ -174,6 +174,10 @@ class DestinationSuggestionsOut(BaseModel):
     items: list[DestinationSuggestionOut]
 
 
+class DestinationCategoriesOut(BaseModel):
+    items: list[str]
+
+
 class DestinationSearchOut(BaseModel):
     query: str
     local: list[DestinationSuggestionOut]

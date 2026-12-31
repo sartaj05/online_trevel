@@ -66,10 +66,11 @@ if (themeToggle) {
 }
 
 if (navToggle && siteNav) {
-  const closeNav = () => {
+  const closeNav = (restoreFocus = false) => {
     navToggle.setAttribute('aria-expanded', 'false');
     siteNav.classList.remove('is-open');
     document.body.classList.remove('nav-open');
+    if (restoreFocus) navToggle.focus();
   };
   navToggle.addEventListener('click', () => {
     const isOpen = navToggle.getAttribute('aria-expanded') === 'true';
@@ -78,9 +79,9 @@ if (navToggle && siteNav) {
     document.body.classList.toggle('nav-open', !isOpen);
   });
   siteNav.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeNav));
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeNav(); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && siteNav.classList.contains('is-open')) closeNav(true); });
   document.addEventListener('click', (event) => {
-    if (siteNav.classList.contains('is-open') && !siteNav.contains(event.target) && !navToggle.contains(event.target)) closeNav();
+    if (siteNav.classList.contains('is-open') && !siteNav.contains(event.target) && !navToggle.contains(event.target)) closeNav(true);
   });
 }
 

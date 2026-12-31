@@ -417,6 +417,15 @@ class AdminCancellationPage(BaseModel):
     pages: int = Field(ge=0)
 
 
+class CancellationStatusIn(BaseModel):
+    status: str = Field(pattern="^(requested|approved|rejected)$")
+
+
+class CancellationStatusOut(BaseModel):
+    id: int
+    status: str
+
+
 class BookingOut(BaseModel):
     id: int
     destination_id: int

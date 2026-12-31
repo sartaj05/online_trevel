@@ -13,7 +13,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -582,6 +582,24 @@ def list_admin_cancellations_v2(
         total=total,
         pages=pages,
     )
+
+
+@router.post(
+    "/admin/cancellations/{cancellation_id}/status",
+    response_model=CancellationStatusOut,
+    tags=["admin"],
+    summary="Update cancellation status",
+    dependencies=[Depends(require_admin_v2)],
+)
+def update_cancellation_status_v2(cancellation_id: int, payload: CancellationStatusIn):
+    db = get_db()
+    cancellation = db.execute("SELECT id, booking_id, status FROM booking_cancellations WHERE id = ?", (cancellation_id,)).fetchone()
+    if cancellation is None:
+        raise HTTPException(status_code=404, detail="Cancellation not found")
+    db.execute("UPDATE booking_cancellations SET status = ? WHERE id = ?", (payload.status, cancellation_id))
+    _write_admin_audit("cancellation.status_changed", "cancellation", cancellation_id, {"from": cancellation["status"], "to": payload.status, "booking_id": cancellation["booking_id"]})
+    db.commit()
+    return CancellationStatusOut(id=cancellation_id, status=payload.status)
 
 
 @router.put(

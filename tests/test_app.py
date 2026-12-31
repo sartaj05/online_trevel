@@ -213,6 +213,61 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(repeated.status_code, 200)
         self.assertEqual(created.get_json()["id"], repeated.get_json()["id"])
 
+    def test_native_community_and_admin_actions(self):
+        subscribed = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})
+        repeated_subscription = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})
+        unsubscribed = self.client.post("/api/v2/newsletter/unsubscribe", json={"email": "native-notes@example.com"})
+        resubscribed = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})
+        review = self.client.post(
+            "/api/v2/destinations/kashmir/reviews",
+            json={"full_name": "Aarav Sharma", "rating": 5, "comment": "A calm and memorable mountain escape."},
+        )
+        review_id = review.get_json()["id"]
+        reviews = self.client.get("/api/v2/destinations/kashmir/reviews?limit=1")
+        helpful = self.client.post(f"/api/v2/reviews/{review_id}/helpful")
+        repeated_helpful = self.client.post(f"/api/v2/reviews/{review_id}/helpful")
+        report = self.client.post(f"/api/v2/reviews/{review_id}/report", json={"reason": "Please check this note."})
+        repeated_report = self.client.post(f"/api/v2/reviews/{review_id}/report", json={"reason": "Please check this note."})
+        booking = self.client.post(
+            "/api/v2/bookings",
+            json={
+                "destination_id": 1,
+                "full_name": "Neha Kapoor",
+                "email": "native-admin@example.com",
+                "phone": "+91 98765 12345",
+                "travelers": 2,
+                "departure_date": (date.today() + timedelta(days=45)).isoformat(),
+            },
+        )
+        booking_id = booking.get_json()["id"]
+        status = self.client.post(
+            f"/api/v2/admin/bookings/{booking_id}/status",
+            headers={"X-Admin-Token": "admin-secret"},
+            json={"status": "confirmed"},
+        )
+        contact = self.client.post(
+            "/api/v2/contact",
+            json={"full_name": "Neha Kapoor", "email": "native-contact@example.com", "message": "Could you suggest a quiet route for our trip?"},
+        )
+        message_id = contact.get_json()["id"]
+        marked_read = self.client.post(
+            f"/api/v2/admin/contact-messages/{message_id}/read",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
+        self.assertEqual(subscribed.get_json()["status"], "subscribed")
+        self.assertEqual(repeated_subscription.get_json()["status"], "already_subscribed")
+        self.assertEqual(unsubscribed.get_json()["status"], "unsubscribed")
+        self.assertEqual(resubscribed.get_json()["status"], "subscribed")
+        self.assertEqual(review.status_code, 201)
+        self.assertEqual(reviews.get_json()["items"][0]["id"], review_id)
+        self.assertEqual(helpful.get_json()["helpful_count"], 1)
+        self.assertEqual(repeated_helpful.get_json()["helpful_count"], 1)
+        self.assertTrue(report.get_json()["created"])
+        self.assertFalse(repeated_report.get_json()["created"])
+        self.assertEqual(booking.status_code, 201)
+        self.assertEqual(status.get_json()["status"], "confirmed")
+        self.assertEqual(marked_read.get_json()["status"], "read")
+
     def test_provider_fallback_endpoints_are_safe_without_keys(self):
         suggestions = self.client.get("/api/v2/destination-suggestions?q=valley")
         attractions = self.client.get("/api/v2/destinations/kashmir/attractions")

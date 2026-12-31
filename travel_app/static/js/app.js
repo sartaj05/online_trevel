@@ -16,6 +16,12 @@ function showToast(message) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
 }
 
+function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => window.clearTimeout(timer));
+}
+
 function readLocalStorage(key, fallback = '') {
   try { return window.localStorage.getItem(key) ?? fallback; } catch { return fallback; }
 }
@@ -1010,7 +1016,7 @@ function createRecommendationCard(destination) {
 }
 
 if (recommendationsSection && recommendationsGrid) {
-  fetch(`/api/v2/destination-recommendations?slug=${encodeURIComponent(recommendationsSection.dataset.recommendationsSlug)}`)
+  fetchWithTimeout(`/api/v2/destination-recommendations?slug=${encodeURIComponent(recommendationsSection.dataset.recommendationsSlug)}`)
     .then((response) => response.ok ? response.json() : Promise.reject(new Error('recommendations unavailable')))
     .then((payload) => {
       recommendationsGrid.setAttribute('aria-busy', 'false');
@@ -1038,7 +1044,7 @@ bookingLookupForm?.addEventListener('submit', async (event) => {
   if (button) { button.disabled = true; button.classList.add('is-loading'); }
   if (bookingLookupFeedback) bookingLookupFeedback.textContent = 'Checking your request…';
   try {
-    const response = await fetch('/api/v2/booking-lookup', {
+    const response = await fetchWithTimeout('/api/v2/booking-lookup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ reference, email }),
@@ -1076,7 +1082,7 @@ contactForm?.addEventListener('submit', async (event) => {
   if (feedback) feedback.textContent = 'Sending your note…';
   const requestKey = window.crypto?.randomUUID?.() || `contact-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   try {
-    const response = await fetch('/api/v2/contact', {
+    const response = await fetchWithTimeout('/api/v2/contact', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': requestKey },
       body: JSON.stringify({

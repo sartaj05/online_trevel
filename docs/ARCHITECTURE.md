@@ -44,6 +44,10 @@ Browser
 
 The SQLite database defaults to `instance/travel.sqlite3` and is initialized automatically when Uvicorn starts the app. FastAPI's interactive documentation is available at `/docs`.
 
+## Public deployment baseline
+
+`Dockerfile` runs the app in production mode on the platform `PORT` (8000 locally). Production startup requires a 32-character `SECRET_KEY` and an `ROAMLY_ADMIN_TOKEN` of at least 16 characters. `compose.yaml` mounts `/app/instance` to a named volume so the SQLite database survives container restarts. Use an HTTPS reverse proxy or managed TLS termination, configure secure cookies, and store all secrets in the deployment platform rather than in Git.
+
 ## API surface
 
 - `GET /api/destinations` — list destinations; supports `q`, `category`, `limit` and `page` query parameters.

@@ -61,3 +61,17 @@ Send that token as the `X-Admin-Token` header when calling `/admin/bookings` or 
 Run the full local verification flow with `powershell -ExecutionPolicy Bypass -File scripts/verify.ps1`. Set `ROAMLY_APP_VERSION` to override the version reported by `/health`.
 
 The original files remain inside `travel project/` as a reference. The maintained application entry point is now `app.py`.
+
+## Deploy publicly
+
+The repository includes a production container and Compose stack. Public deployments must provide a strong `SECRET_KEY` and an `ROAMLY_ADMIN_TOKEN` with at least 16 characters; the application fails fast when production secrets are missing.
+
+```powershell
+$env:SECRET_KEY = "generate-a-random-secret-of-at-least-32-characters"
+$env:ROAMLY_ADMIN_TOKEN = "generate-a-private-admin-token"
+docker compose up --build -d
+```
+
+The service listens on `http://localhost:8000` and stores SQLite data in the persistent `roamly-instance` volume. Put the container behind an HTTPS reverse proxy before sharing it publicly, set `ROAMLY_SECURE_COOKIES=1`, and keep provider keys server-side. The container health check uses `/health/ready`.
+
+For a managed platform, deploy the included `Dockerfile`, expose the platform-provided `PORT`, and configure the same environment variables in the platform secret manager. Do not commit `.env` files or provider credentials.

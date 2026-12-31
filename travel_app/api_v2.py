@@ -278,3 +278,42 @@ def upsert_destination_v2(slug: str, payload: DestinationAdminIn):
     db.commit()
     row = db.execute("SELECT * FROM destinations WHERE slug = ?", (normalized_slug,)).fetchone()
     return DestinationOut.model_validate(dict(row))
+
+
+@router.get(
+    "/admin/destinations",
+    response_model=DestinationPage,
+    tags=["admin"],
+    summary="List destinations for administration",
+    dependencies=[Depends(require_admin_v2)],
+)
+def list_admin_destinations_v2(
+    q: str = Query(default="", max_length=120),
+    source: str = Query(default="", max_length=40),
+    limit: int = Query(default=50, ge=1, le=100),
+    page: int = Query(default=1, ge=1),
+):
+    conditions = []
+    parameters = []
+    if q.strip():
+        value = f"%{q.strip()}%"
+        conditions.append("(name LIKE ? OR state LIKE ? OR slug LIKE ?)")
+        parameters.extend([value, value, value])
+    if source.strip():
+        conditions.append("LOWER(data_source) = LOWER(?)")
+        parameters.append(source.strip())
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    db = get_db()
+    total = db.execute(f"SELECT COUNT(*) AS count FROM destinations {where}", parameters).fetchone()["count"]
+    rows = db.execute(
+        f"SELECT * FROM destinations {where} ORDER BY name LIMIT ? OFFSET ?",
+        (*parameters, limit, (page - 1) * limit),
+    ).fetchall()
+    pages = (total + limit - 1) // limit if total else 0
+    return DestinationPage(
+        items=[DestinationOut.model_validate(dict(row)) for row in rows],
+        page=page,
+        per_page=limit,
+        total=total,
+        pages=pages,
+    )

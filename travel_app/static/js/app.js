@@ -178,12 +178,21 @@ document.querySelector('#clear-filters')?.addEventListener('click', () => {
 });
 
 const compareToggles = [...document.querySelectorAll('.compare-toggle')];
+const compareStorageKey = 'roamly-compare-selection';
+let persistedCompare = [];
+try { persistedCompare = JSON.parse(readSessionStorage(compareStorageKey, '[]')); } catch { persistedCompare = []; }
+compareToggles.forEach((toggle) => { toggle.checked = persistedCompare.includes(toggle.dataset.compareId); });
 compareToggles.forEach((toggle) => toggle.addEventListener('change', () => {
   const selected = compareToggles.filter((item) => item.checked);
   if (selected.length > 3) { toggle.checked = false; showToast('Compare up to three destinations.'); return; }
+  writeSessionStorage(compareStorageKey, JSON.stringify(selected.map((item) => item.dataset.compareId)));
   document.querySelector('#compare-count')?.replaceChildren(document.createTextNode(selected.length));
   document.querySelector('#compare-bar')?.classList.toggle('is-visible', selected.length > 0);
 }));
+if (compareToggles.some((toggle) => toggle.checked)) {
+  document.querySelector('#compare-count')?.replaceChildren(document.createTextNode(compareToggles.filter((toggle) => toggle.checked).length));
+  document.querySelector('#compare-bar')?.classList.add('is-visible');
+}
 const comparePanel = document.querySelector('#compare-panel');
 const compareContent = document.querySelector('#compare-content');
 function createCompareItem(item) {

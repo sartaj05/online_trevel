@@ -13,7 +13,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -783,6 +783,24 @@ def mark_contact_message_read_v2(message_id: int):
     _write_admin_audit("contact.read", "contact_message", message_id)
     db.commit()
     return ContactStatusOut(id=message_id, status="read")
+
+
+@router.post(
+    "/admin/reviews/{review_id}/moderate",
+    response_model=ReviewModerationOut,
+    tags=["admin"],
+    summary="Moderate a destination review",
+    dependencies=[Depends(require_admin_v2)],
+)
+def moderate_review_v2(review_id: int, payload: ReviewModerationIn):
+    db = get_db()
+    review = db.execute("SELECT id, approved FROM destination_reviews WHERE id = ?", (review_id,)).fetchone()
+    if review is None:
+        raise HTTPException(status_code=404, detail="Review not found")
+    db.execute("UPDATE destination_reviews SET approved = ? WHERE id = ?", (int(payload.approved), review_id))
+    _write_admin_audit("review.moderated", "review", review_id, {"from": bool(review["approved"]), "approved": payload.approved})
+    db.commit()
+    return ReviewModerationOut(id=review_id, approved=payload.approved)
 
 
 @router.post(

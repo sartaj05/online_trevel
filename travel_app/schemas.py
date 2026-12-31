@@ -147,6 +147,15 @@ class ReviewReportOut(BaseModel):
     created: bool
 
 
+class ReviewModerationIn(BaseModel):
+    approved: bool
+
+
+class ReviewModerationOut(BaseModel):
+    id: int
+    approved: bool
+
+
 class ReviewPage(BaseModel):
     items: list[ReviewOut]
     page: int = Field(ge=1)

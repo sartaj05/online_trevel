@@ -709,7 +709,7 @@ adminStatusButtons.forEach((button) => {
   button.addEventListener('click', async () => {
     const id = button.dataset.bookingId;
     const select = document.querySelector(`.admin-status-select[data-booking-id="${id}"]`);
-    const response = await adminRequest(`/api/admin/bookings/${id}/status`, {
+    const response = await adminRequest(`/api/v2/admin/bookings/${id}/status`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: select.value }),
@@ -729,7 +729,7 @@ adminStatusButtons.forEach((button) => {
 
 document.querySelectorAll('.admin-review-moderate').forEach((button) => {
   button.addEventListener('click', async () => {
-    const response = await adminRequest(`/api/admin/reviews/${button.dataset.reviewId}/moderate`, {
+    const response = await adminRequest(`/api/v2/admin/reviews/${button.dataset.reviewId}/moderate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ approved: button.dataset.approved === '1' }),
@@ -748,7 +748,7 @@ document.querySelector('#mark-contact-read')?.addEventListener('click', async ()
   const id = document.querySelector('#contact-read-id')?.value;
   const feedback = document.querySelector('#contact-feedback');
   if (!id) { feedback.textContent = 'Enter a message ID first.'; return; }
-  const response = await adminRequest(`/api/admin/contact/${id}/read`, { method: 'POST' });
+  const response = await adminRequest(`/api/v2/admin/contact-messages/${id}/read`, { method: 'POST' });
   feedback.textContent = response.ok ? 'Message marked as read.' : 'Update failed. Check the admin token.';
 });
 

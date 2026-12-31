@@ -10,7 +10,7 @@ from .db import close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, PlaceSearchOut, ReviewOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ReviewOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -128,6 +128,23 @@ def search_places_v2(request: Request, q: str = Query(min_length=2, max_length=1
         configured=bool(client.api_key),
         items=[item.__dict__ for item in items or ()],
     )
+
+
+@router.get("/destination-suggestions", response_model=DestinationSuggestionsOut, summary="Suggest curated destinations")
+def destination_suggestions_v2(q: str = Query(default="", max_length=120), limit: int = Query(default=8, ge=1, le=20)):
+    query = q.strip()
+    if query:
+        like = f"%{query}%"
+        rows = get_db().execute(
+            "SELECT id, slug, name, state, category, price, image FROM destinations WHERE name LIKE ? OR state LIKE ? OR category LIKE ? ORDER BY name LIMIT ?",
+            (like, like, like, limit),
+        ).fetchall()
+    else:
+        rows = get_db().execute(
+            "SELECT id, slug, name, state, category, price, image FROM destinations ORDER BY id LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return DestinationSuggestionsOut(query=query, items=[dict(row) for row in rows])
 
 
 @router.get("/destinations/{slug}/reviews", response_model=list[ReviewOut], tags=["reviews"], summary="List approved destination reviews")

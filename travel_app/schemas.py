@@ -110,6 +110,22 @@ class PlaceSearchOut(BaseModel):
     items: list[PlaceSuggestionOut]
 
 
+class DestinationSuggestionOut(BaseModel):
+    id: int
+    slug: str
+    name: str
+    state: str
+    category: str
+    price: int
+    image: str
+
+
+class DestinationSuggestionsOut(BaseModel):
+    query: str
+    source: str = "local"
+    items: list[DestinationSuggestionOut]
+
+
 class BookingRulesOut(BaseModel):
     min_departure: str
     max_departure: str

@@ -1,6 +1,7 @@
 """SQLite helpers and initial destination data."""
 
 from contextvars import ContextVar
+import json
 from pathlib import Path
 import sqlite3
 
@@ -130,6 +131,43 @@ def close_db(error=None):
     if db is not None:
         db.close()
         _db_context.set(None)
+
+
+def read_provider_cache(cache_key, *, max_age_seconds):
+    """Return a fresh cached provider payload, or ``None`` when unavailable."""
+
+    row = get_db().execute(
+        """
+        SELECT payload
+        FROM provider_cache
+        WHERE cache_key = ?
+          AND (strftime('%s', 'now') - strftime('%s', fetched_at)) <= ?
+        """,
+        (cache_key, max_age_seconds),
+    ).fetchone()
+    if row is None:
+        return None
+    try:
+        return json.loads(row["payload"])
+    except json.JSONDecodeError:
+        return None
+
+
+def write_provider_cache(cache_key, provider, payload):
+    """Persist a JSON-serializable provider payload for later fallback use."""
+
+    get_db().execute(
+        """
+        INSERT INTO provider_cache (cache_key, provider, payload, fetched_at)
+        VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(cache_key) DO UPDATE SET
+            provider = excluded.provider,
+            payload = excluded.payload,
+            fetched_at = excluded.fetched_at
+        """,
+        (cache_key, provider, json.dumps(payload, separators=(",", ":"))),
+    )
+    get_db().commit()
 
 
 def init_db(database_path=None):

@@ -195,6 +195,8 @@ if (compareToggles.some((toggle) => toggle.checked)) {
 }
 const comparePanel = document.querySelector('#compare-panel');
 const compareContent = document.querySelector('#compare-content');
+const compareClose = document.querySelector('#close-compare');
+let compareTrigger;
 function createCompareItem(item) {
   const article = document.createElement('article');
   article.className = 'compare-item';
@@ -213,12 +215,29 @@ function createCompareItem(item) {
   article.append(state, title, price, duration, link);
   return article;
 }
-document.querySelector('#open-compare')?.addEventListener('click', () => {
+document.querySelector('#open-compare')?.addEventListener('click', (event) => {
   const selected = compareToggles.filter((item) => item.checked);
   compareContent?.replaceChildren(...selected.map(createCompareItem));
+  compareTrigger = event.currentTarget;
   comparePanel.hidden = false;
+  compareClose?.focus();
 });
-document.querySelector('#close-compare')?.addEventListener('click', () => { comparePanel.hidden = true; });
+function closeComparePanel() {
+  if (!comparePanel) return;
+  comparePanel.hidden = true;
+  if (compareTrigger && document.contains(compareTrigger)) compareTrigger.focus();
+  compareTrigger = null;
+}
+compareClose?.addEventListener('click', closeComparePanel);
+comparePanel?.addEventListener('click', (event) => { if (event.target === comparePanel) closeComparePanel(); });
+document.addEventListener('keydown', (event) => {
+  if (!comparePanel || comparePanel.hidden) return;
+  if (event.key === 'Escape') closeComparePanel();
+  if (event.key === 'Tab') {
+    event.preventDefault();
+    compareClose?.focus();
+  }
+});
 
 const bookingDestination = document.querySelector('#booking-destination');
 const bookingTravelers = document.querySelector('#booking-travelers');

@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import hmac
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 
 from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
@@ -47,6 +47,7 @@ def require_admin_v2(request: Request, x_admin_token: str = Header(default="")):
 @router.get("/destinations", response_model=DestinationPage, summary="List destinations")
 def list_destinations_v2(
     request: Request,
+    response: Response,
     q: str = Query(default="", max_length=120),
     category: str = Query(default="", max_length=60),
     limit: int = Query(default=20, ge=1, le=50),
@@ -70,6 +71,10 @@ def list_destinations_v2(
         (*parameters, limit, (page - 1) * limit),
     ).fetchall()
     pages = (total + limit - 1) // limit if total else 0
+    response.headers["X-Total-Count"] = str(total)
+    response.headers["X-Page"] = str(page)
+    response.headers["X-Per-Page"] = str(limit)
+    response.headers["X-Total-Pages"] = str(pages)
     return DestinationPage(
         items=[DestinationOut.model_validate(dict(row)) for row in rows],
         page=page,

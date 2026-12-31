@@ -24,7 +24,18 @@ router = APIRouter(prefix="/api/v2", tags=["destinations"], dependencies=[Depend
 
 @router.get("/meta", response_model=APIMetaOut, tags=["system"], summary="Describe the API")
 def api_meta(request: Request):
-    return APIMetaOut(name=request.app.title, version=request.app.version, api_version="v2", docs_url="/docs")
+    config = request.app.config
+    return APIMetaOut(
+        name=request.app.title,
+        version=request.app.version,
+        api_version="v2",
+        docs_url="/docs",
+        providers={
+            "weather": "configured" if config.get("WEATHER_PROVIDER_ENABLED") else "disabled",
+            "attractions": "configured" if config.get("OPENTRIPMAP_API_KEY") else "disabled",
+            "places": "configured" if config.get("GOOGLE_PLACES_API_KEY") else "disabled",
+        },
+    )
 
 
 def require_admin_v2(request: Request, x_admin_token: str = Header(default="")):

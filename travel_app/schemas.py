@@ -211,3 +211,4 @@ class APIMetaOut(BaseModel):
     version: str
     api_version: str
     docs_url: str
+    providers: dict[str, str] = Field(default_factory=dict)

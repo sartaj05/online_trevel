@@ -76,4 +76,6 @@ The service listens on `http://localhost:8000` and stores SQLite data in the per
 
 Create a consistent SQLite backup before maintenance with `python scripts/backup_db.py --database instance/travel.sqlite3 --output backups`.
 
+After deployment, run `python scripts/smoke.py --base-url https://your-domain.example` to verify the homepage, database readiness and native v2 metadata endpoint.
+
 For a managed platform, deploy the included `Dockerfile`, expose the platform-provided `PORT`, and configure the same environment variables in the platform secret manager. Do not commit `.env` files or provider credentials.

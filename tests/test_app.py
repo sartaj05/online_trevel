@@ -536,6 +536,18 @@ class TravelAppTestCase(unittest.TestCase):
                 }
             )
 
+    def test_production_configuration_rejects_wildcard_hosts(self):
+        with self.assertRaises(RuntimeError):
+            create_app(
+                {
+                    "ENVIRONMENT": "production",
+                    "SECRET_KEY": "a" * 40,
+                    "ADMIN_TOKEN": "b" * 20,
+                    "ALLOWED_HOSTS": ["*"],
+                    "DATABASE": self.db_path,
+                }
+            )
+
     def test_admin_dashboard_requires_token(self):
         denied = self.client.get("/admin/bookings")
         allowed = self.client.get(

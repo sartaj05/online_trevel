@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 
 from .compat import CompatRequest, build_template_environment, render_template, reset_context, set_context
@@ -68,6 +69,8 @@ def create_app(test_config=None):
             raise RuntimeError("Production requires SECRET_KEY with at least 32 characters")
         if len(admin_token) < 16:
             raise RuntimeError("Production requires ROAMLY_ADMIN_TOKEN with at least 16 characters")
+        if "*" in app.config.get("ALLOWED_HOSTS", []):
+            raise RuntimeError("Production requires ROAMLY_ALLOWED_HOSTS without a wildcard")
 
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     app.state.templates = build_template_environment(os.path.join(os.path.dirname(__file__), "templates"))
@@ -87,6 +90,7 @@ def create_app(test_config=None):
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             allow_headers=["*"],
         )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=app.config.get("ALLOWED_HOSTS", ["*"]))
 
     @app.middleware("http")
     async def add_request_context(request: Request, call_next):

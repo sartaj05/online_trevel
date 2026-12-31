@@ -58,6 +58,7 @@ def create_app(test_config=None):
         ],
     )
     app.config = config_values
+    app.state.started_monotonic = time.monotonic()
     app.config["DATABASE"] = os.path.join(app.instance_path, "travel.sqlite3") if hasattr(app, "instance_path") else os.path.join("instance", "travel.sqlite3")
     if test_config:
         app.config.update(test_config)

@@ -524,6 +524,9 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertTrue(response.headers["X-Request-ID"])
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
+        ready = self.client.get("/health/ready")
+        self.assertEqual(ready.get_json()["environment"], "development")
+        self.assertGreaterEqual(ready.get_json()["uptime_seconds"], 0)
 
     def test_production_configuration_fails_without_required_secrets(self):
         with self.assertRaises(RuntimeError):

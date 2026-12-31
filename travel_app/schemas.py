@@ -540,6 +540,8 @@ class HealthOut(BaseModel):
     service: str = "roamly"
     version: str
     database: str | None = None
+    environment: str | None = None
+    uptime_seconds: int | None = Field(default=None, ge=0)
 
 
 class ProviderHealthOut(BaseModel):

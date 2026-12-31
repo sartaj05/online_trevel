@@ -1,6 +1,7 @@
 """FastAPI liveness and readiness probes."""
 
 import sqlite3
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
@@ -19,7 +20,12 @@ router = APIRouter(tags=["health"], dependencies=[Depends(close_health_db)])
 
 @router.get("/health/live", response_model=HealthOut, summary="Check process liveness")
 def live(request: Request):
-    return HealthOut(status="ok", version=request.app.config["APP_VERSION"])
+    return HealthOut(
+        status="ok",
+        version=request.app.config["APP_VERSION"],
+        environment=request.app.config.get("ENVIRONMENT"),
+        uptime_seconds=max(0, int(time.monotonic() - request.app.state.started_monotonic)),
+    )
 
 
 @router.get("/health/ready", response_model=HealthOut, summary="Check database readiness")
@@ -28,7 +34,13 @@ def ready(request: Request):
         get_db().execute("SELECT 1").fetchone()
     except sqlite3.Error as exc:
         raise HTTPException(status_code=503, detail="Database unavailable") from exc
-    return HealthOut(status="ok", version=request.app.config["APP_VERSION"], database="ok")
+    return HealthOut(
+        status="ok",
+        version=request.app.config["APP_VERSION"],
+        database="ok",
+        environment=request.app.config.get("ENVIRONMENT"),
+        uptime_seconds=max(0, int(time.monotonic() - request.app.state.started_monotonic)),
+    )
 
 
 @router.get("/health/providers", response_model=ProviderHealthOut, summary="Check provider configuration")

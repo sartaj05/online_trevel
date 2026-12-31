@@ -7,7 +7,8 @@ import hmac
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from .db import close_db, get_db
-from .schemas import APIMetaOut, ActionOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, ReviewOut, ReviewSummary
+from .providers.weather_service import WeatherService
+from .schemas import APIMetaOut, ActionOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, ReviewOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -80,6 +81,21 @@ def get_destination_v2(slug: str):
     payload = dict(destination)
     payload["reviews"] = ReviewSummary(count=summary["count"], average=summary["average"])
     return DestinationDetailOut.model_validate(payload)
+
+
+@router.get("/destinations/{slug}/weather", response_model=WeatherOut, summary="Get a destination forecast")
+def get_destination_weather_v2(request: Request, slug: str):
+    destination = get_db().execute("SELECT * FROM destinations WHERE slug = ?", (slug,)).fetchone()
+    if destination is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    payload = WeatherService(
+        enabled=request.app.config.get("WEATHER_PROVIDER_ENABLED", True),
+        timeout=request.app.config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
+        cache_ttl=request.app.config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
+    ).get_forecast(destination)
+    if payload is None:
+        raise HTTPException(status_code=503, detail="Weather provider unavailable")
+    return WeatherOut.model_validate(payload)
 
 
 @router.get("/destinations/{slug}/reviews", response_model=list[ReviewOut], tags=["reviews"], summary="List approved destination reviews")

@@ -312,6 +312,56 @@ if (weatherCard && liveDestinationSlug) {
     .catch(() => { weatherCard.innerHTML = '<p class="eyebrow">Destination weather</p><p>Live forecast is temporarily unavailable. Your trip request still works normally.</p>'; });
 }
 
+const attractionsCard = document.querySelector('[data-attractions-card]');
+function renderAttractions(payload) {
+  if (!attractionsCard) return;
+  attractionsCard.replaceChildren();
+  const heading = document.createElement('p');
+  heading.className = 'eyebrow';
+  heading.textContent = 'Nearby highlights';
+  attractionsCard.appendChild(heading);
+  if (!payload.configured) {
+    const message = document.createElement('p');
+    message.textContent = 'Nearby places will appear when the optional attractions provider is enabled.';
+    attractionsCard.appendChild(message);
+    return;
+  }
+  if (!payload.items?.length) {
+    const message = document.createElement('p');
+    message.textContent = 'No nearby highlights are available right now.';
+    attractionsCard.appendChild(message);
+    return;
+  }
+  const list = document.createElement('div');
+  list.className = 'attractions-list';
+  payload.items.slice(0, 4).forEach((item) => {
+    const row = document.createElement('article');
+    row.className = 'attraction-row';
+    const title = document.createElement('strong');
+    title.textContent = item.name;
+    const type = document.createElement('span');
+    type.textContent = item.description.split(',').slice(0, 2).join(', ');
+    row.append(title, type);
+    if (item.source_url) {
+      const link = document.createElement('a');
+      link.href = item.source_url;
+      link.target = '_blank';
+      link.rel = 'noreferrer';
+      link.textContent = 'Details ↗';
+      row.appendChild(link);
+    }
+    list.appendChild(row);
+  });
+  attractionsCard.appendChild(list);
+}
+
+if (attractionsCard && liveDestinationSlug) {
+  fetch(`/api/v2/destinations/${encodeURIComponent(liveDestinationSlug)}/attractions`)
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error('attractions unavailable')))
+    .then(renderAttractions)
+    .catch(() => { attractionsCard.innerHTML = '<p class="eyebrow">Nearby highlights</p><p>Nearby places are temporarily unavailable.</p>'; });
+}
+
 const contactMessage = document.querySelector('#contact-message');
 const contactMessageCount = document.querySelector('#contact-message-count');
 function updateContactMessageCount() {

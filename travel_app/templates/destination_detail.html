@@ -57,4 +57,8 @@
     <div class="destination-grid">{% for item in related_destinations %}<a class="destination-card" href="{{ url_for('main.destination_detail', slug=item['slug']) }}"><div class="card-image-wrap"><img src="{{ url_for('static', filename='images/' + item['image']) }}" alt="{{ item['name'] }}" loading="lazy" decoding="async"><span class="card-category">{{ item['category'] }}</span></div><div class="card-body"><div><h3>{{ item['name'] }}</h3><p>{{ item['state'] }}</p></div><span class="card-arrow">↗</span></div></a>{% endfor %}</div>
 </section>
 {% endif %}
+<section class="section content-wrap recommendations-section" data-recommendations-slug="{{ destination['slug'] }}">
+    <div class="inline-heading"><div><p class="eyebrow">A thoughtful next step</p><h2>More places<br><em>to consider.</em></h2></div></div>
+    <div id="destination-recommendations" class="destination-grid" aria-live="polite" aria-busy="true"><p class="empty-state">Finding a few similar places…</p></div>
+</section>
 {% endblock %}

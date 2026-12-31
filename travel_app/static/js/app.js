@@ -483,13 +483,23 @@ bookingForm?.addEventListener('submit', (event) => {
   const email = bookingForm.elements.email;
   const phone = bookingForm.elements.phone;
   const travelers = Number(bookingForm.elements.travelers.value);
+  const departure = bookingForm.elements.departure_date;
   const errors = [];
   if (!bookingForm.elements.destination_id.value) errors.push([bookingForm.elements.destination_id, 'Choose a destination.']);
   if (bookingForm.elements.full_name.value.trim().length < 2) errors.push([bookingForm.elements.full_name, 'Enter your full name.']);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value.trim())) errors.push([email, 'Enter a valid email address.']);
   if (!/^[+()\-\s\d]{7,20}$/.test(phone.value.trim())) errors.push([phone, 'Enter a valid phone number.']);
   if (!Number.isInteger(travelers) || travelers < 1 || travelers > 20) errors.push([bookingForm.elements.travelers, 'Travellers must be between 1 and 20.']);
-  if (!bookingForm.elements.departure_date.value) errors.push([bookingForm.elements.departure_date, 'Choose a departure date.']);
+  if (!departure.value) errors.push([departure, 'Choose a departure date.']);
+  else {
+    const selectedDate = new Date(`${departure.value}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const latest = new Date(today);
+    latest.setDate(latest.getDate() + 365);
+    if (selectedDate < today) errors.push([departure, 'Departure date cannot be in the past.']);
+    if (selectedDate > latest) errors.push([departure, 'Choose a date within the next year.']);
+  }
   if (errors.length) {
     event.preventDefault();
     errors.forEach(([field, message]) => {

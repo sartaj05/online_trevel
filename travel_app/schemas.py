@@ -105,6 +105,8 @@ class AdminSummaryOut(BaseModel):
     contact_messages: int = Field(ge=0)
     newsletter_subscribers: int = Field(ge=0)
     approved_reviews: int = Field(ge=0)
+    unread_contact_messages: int = Field(default=0, ge=0)
+    pending_cancellations: int = Field(default=0, ge=0)
 
 
 class CacheClearOut(BaseModel):

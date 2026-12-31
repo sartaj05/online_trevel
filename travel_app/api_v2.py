@@ -1039,6 +1039,8 @@ def admin_summary_v2():
         contact_messages=db.execute("SELECT COUNT(*) AS count FROM contact_messages").fetchone()["count"],
         newsletter_subscribers=db.execute("SELECT COUNT(*) AS count FROM newsletter_subscribers WHERE active = 1").fetchone()["count"],
         approved_reviews=db.execute("SELECT COUNT(*) AS count FROM destination_reviews WHERE approved = 1").fetchone()["count"],
+        unread_contact_messages=db.execute("SELECT COUNT(*) AS count FROM contact_messages WHERE status = 'new'").fetchone()["count"],
+        pending_cancellations=db.execute("SELECT COUNT(*) AS count FROM booking_cancellations WHERE status = 'requested'").fetchone()["count"],
     )
 
 

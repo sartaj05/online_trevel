@@ -475,6 +475,8 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(cache_stats.get_json()["total_entries"], 0)
         self.assertEqual(admin_summary.status_code, 200)
         self.assertEqual(admin_summary.get_json()["approved_reviews"], 0)
+        self.assertEqual(admin_summary.get_json()["unread_contact_messages"], 0)
+        self.assertEqual(admin_summary.get_json()["pending_cancellations"], 0)
         self.assertEqual(admin_bookings.status_code, 200)
         self.assertEqual(admin_bookings.get_json()["total"], 0)
         self.assertEqual(admin_bookings.headers["X-Total-Count"], "0")

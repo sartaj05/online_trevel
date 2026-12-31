@@ -117,6 +117,12 @@ class AttractionsOut(BaseModel):
     items: list[AttractionOut]
 
 
+class DestinationInsightsOut(BaseModel):
+    destination: str
+    weather: WeatherOut | None = None
+    attractions: AttractionsOut
+
+
 class PlaceSuggestionOut(BaseModel):
     provider: str
     external_id: str

@@ -10,7 +10,7 @@ from .db import close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationDetailOut, DestinationOut, DestinationPage, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -124,6 +124,30 @@ def get_destination_attractions_v2(request: Request, slug: str):
         cache_ttl=request.app.config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
     ).get_attractions(destination)
     return AttractionsOut.model_validate(payload)
+
+
+@router.get("/destinations/{slug}/insights", response_model=DestinationInsightsOut, summary="Get live destination insights")
+def get_destination_insights_v2(request: Request, slug: str):
+    destination = get_db().execute("SELECT * FROM destinations WHERE slug = ?", (slug,)).fetchone()
+    if destination is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    config = request.app.config
+    weather_payload = WeatherService(
+        enabled=config.get("WEATHER_PROVIDER_ENABLED", True),
+        timeout=config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
+        cache_ttl=config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
+    ).get_forecast(destination)
+    attractions_payload = AttractionsService(
+        api_key=config.get("OPENTRIPMAP_API_KEY"),
+        base_url=config.get("OPENTRIPMAP_BASE_URL"),
+        timeout=config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
+        cache_ttl=config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
+    ).get_attractions(destination)
+    return DestinationInsightsOut(
+        destination=destination["name"],
+        weather=WeatherOut.model_validate(weather_payload) if weather_payload else None,
+        attractions=AttractionsOut.model_validate(attractions_payload),
+    )
 
 
 @router.get("/places/search", response_model=PlaceSearchOut, summary="Search external places")

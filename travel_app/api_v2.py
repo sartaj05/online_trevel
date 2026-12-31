@@ -32,6 +32,13 @@ def _write_admin_audit(action, entity_type, entity_id=None, details=None):
     )
 
 
+def _set_pagination_headers(response, page, limit, total, pages):
+    response.headers["X-Total-Count"] = str(total)
+    response.headers["X-Page"] = str(page)
+    response.headers["X-Per-Page"] = str(limit)
+    response.headers["X-Total-Pages"] = str(pages)
+
+
 @router.get("/meta", response_model=APIMetaOut, tags=["system"], summary="Describe the API")
 def api_meta(request: Request):
     config = request.app.config
@@ -513,6 +520,7 @@ def update_booking_status_v2(booking_id: int, payload: BookingStatusIn):
     dependencies=[Depends(require_admin_v2)],
 )
 def list_admin_bookings_v2(
+    response: Response,
     q: str = Query(default="", max_length=120),
     status: str = Query(default="", pattern="^(|pending|confirmed|cancelled|completed)$"),
     limit: int = Query(default=50, ge=1, le=100),
@@ -538,6 +546,7 @@ def list_admin_bookings_v2(
         (*parameters, limit, (page - 1) * limit),
     ).fetchall()
     pages = (total + limit - 1) // limit if total else 0
+    _set_pagination_headers(response, page, limit, total, pages)
     return AdminBookingPage(
         items=[AdminBookingOut.model_validate(dict(row)) for row in rows],
         page=page,
@@ -555,6 +564,7 @@ def list_admin_bookings_v2(
     dependencies=[Depends(require_admin_v2)],
 )
 def list_admin_cancellations_v2(
+    response: Response,
     status: str = Query(default="", max_length=30),
     limit: int = Query(default=50, ge=1, le=100),
     page: int = Query(default=1, ge=1),
@@ -575,6 +585,7 @@ def list_admin_cancellations_v2(
         (*parameters, limit, (page - 1) * limit),
     ).fetchall()
     pages = (total + limit - 1) // limit if total else 0
+    _set_pagination_headers(response, page, limit, total, pages)
     return AdminCancellationPage(
         items=[AdminCancellationOut.model_validate(dict(row)) for row in rows],
         page=page,
@@ -610,6 +621,7 @@ def update_cancellation_status_v2(cancellation_id: int, payload: CancellationSta
     dependencies=[Depends(require_admin_v2)],
 )
 def list_newsletter_subscribers_v2(
+    response: Response,
     q: str = Query(default="", max_length=120),
     active: int | None = Query(default=None, ge=0, le=1),
     limit: int = Query(default=50, ge=1, le=100),
@@ -631,6 +643,7 @@ def list_newsletter_subscribers_v2(
         (*parameters, limit, (page - 1) * limit),
     ).fetchall()
     pages = (total + limit - 1) // limit if total else 0
+    _set_pagination_headers(response, page, limit, total, pages)
     return AdminNewsletterPage(
         items=[AdminNewsletterOut.model_validate(dict(row)) for row in rows],
         page=page,
@@ -648,6 +661,7 @@ def list_newsletter_subscribers_v2(
     dependencies=[Depends(require_admin_v2)],
 )
 def list_admin_reviews_v2(
+    response: Response,
     q: str = Query(default="", max_length=120),
     approved: int | None = Query(default=None, ge=0, le=1),
     limit: int = Query(default=50, ge=1, le=100),
@@ -673,6 +687,7 @@ def list_admin_reviews_v2(
         (*parameters, limit, (page - 1) * limit),
     ).fetchall()
     pages = (total + limit - 1) // limit if total else 0
+    _set_pagination_headers(response, page, limit, total, pages)
     return AdminReviewPage(
         items=[AdminReviewOut.model_validate(dict(row)) for row in rows],
         page=page,
@@ -745,6 +760,7 @@ def upsert_destination_v2(slug: str, payload: DestinationAdminIn):
     dependencies=[Depends(require_admin_v2)],
 )
 def list_admin_destinations_v2(
+    response: Response,
     q: str = Query(default="", max_length=120),
     source: str = Query(default="", max_length=40),
     limit: int = Query(default=50, ge=1, le=100),
@@ -767,6 +783,7 @@ def list_admin_destinations_v2(
         (*parameters, limit, (page - 1) * limit),
     ).fetchall()
     pages = (total + limit - 1) // limit if total else 0
+    _set_pagination_headers(response, page, limit, total, pages)
     return DestinationPage(
         items=[DestinationOut.model_validate(dict(row)) for row in rows],
         page=page,
@@ -804,6 +821,7 @@ def provider_cache_stats_v2():
     dependencies=[Depends(require_admin_v2)],
 )
 def list_audit_logs_v2(
+    response: Response,
     action: str = Query(default="", max_length=80),
     entity_type: str = Query(default="", max_length=40),
     limit: int = Query(default=50, ge=1, le=100),
@@ -839,6 +857,7 @@ def list_audit_logs_v2(
             details=details if isinstance(details, dict) else {},
             created_at=row["created_at"],
         ))
+    _set_pagination_headers(response, page, limit, total, pages)
     return AuditLogPage(items=items, page=page, per_page=limit, total=total, pages=pages)
 
 
@@ -872,6 +891,7 @@ def admin_summary_v2():
     dependencies=[Depends(require_admin_v2)],
 )
 def list_contact_messages_v2(
+    response: Response,
     q: str = Query(default="", max_length=120),
     status: str = Query(default="", pattern="^(|new|read)$"),
     limit: int = Query(default=50, ge=1, le=100),
@@ -894,6 +914,7 @@ def list_contact_messages_v2(
         (*parameters, limit, (page - 1) * limit),
     ).fetchall()
     pages = (total + limit - 1) // limit if total else 0
+    _set_pagination_headers(response, page, limit, total, pages)
     return ContactMessagePage(
         items=[ContactMessageOut.model_validate(dict(row)) for row in rows],
         page=page,
@@ -946,6 +967,7 @@ def moderate_review_v2(review_id: int, payload: ReviewModerationIn):
     dependencies=[Depends(require_admin_v2)],
 )
 def list_review_reports_v2(
+    response: Response,
     q: str = Query(default="", max_length=120),
     status: str = Query(default="", max_length=30),
     limit: int = Query(default=50, ge=1, le=100),
@@ -971,6 +993,7 @@ def list_review_reports_v2(
         (*parameters, limit, (page - 1) * limit),
     ).fetchall()
     pages = (total + limit - 1) // limit if total else 0
+    _set_pagination_headers(response, page, limit, total, pages)
     return AdminReviewReportPage(
         items=[AdminReviewReportOut.model_validate(dict(row)) for row in rows],
         page=page,

@@ -822,6 +822,16 @@ document.querySelector('#copy-reference')?.addEventListener('click', async (even
 
 document.querySelector('#share-destination')?.addEventListener('click', async (event) => {
   const shareData = { title: document.title, text: 'A destination worth exploring with Roamly.', url: window.location.href };
-  if (navigator.share) await navigator.share(shareData);
-  else { await navigator.clipboard.writeText(window.location.href); event.currentTarget.textContent = 'Link copied ✓'; setTimeout(() => { event.currentTarget.innerHTML = 'Share <span>↗</span>'; }, 1800); }
+  try {
+    if (navigator.share) await navigator.share(shareData);
+    else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(window.location.href);
+      event.currentTarget.textContent = 'Link copied ✓';
+      setTimeout(() => { event.currentTarget.innerHTML = 'Share <span>↗</span>'; }, 1800);
+    } else {
+      showToast('Sharing is not available in this browser.');
+    }
+  } catch {
+    showToast('Sharing was cancelled or unavailable.');
+  }
 });

@@ -51,6 +51,9 @@ class SyncASGIClient:
     def post(self, url, **kwargs):
         return self.request("POST", url, **kwargs)
 
+    def put(self, url, **kwargs):
+        return self.request("PUT", url, **kwargs)
+
 
 class TravelAppTestCase(unittest.TestCase):
     def setUp(self):
@@ -176,6 +179,47 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(providers.get_json()["places"], "disabled")
         self.assertEqual(metadata.get_json()["providers"]["attractions"], "disabled")
         self.assertEqual(weather.status_code, 503)
+
+    def test_admin_destination_management_and_aggregated_insights(self):
+        payload = {
+            "name": "Test Valley",
+            "state": "Himachal Pradesh",
+            "description": "A quiet test destination for validating managed catalogue updates.",
+            "price": 19000,
+            "duration": "4 days",
+            "category": "Nature",
+            "image": "download 3.jpg",
+            "latitude": 32.55,
+            "longitude": 76.05,
+            "timezone": "Asia/Kolkata",
+            "data_source": "admin",
+        }
+        denied = self.client.put("/api/v2/admin/destinations/test-valley", json=payload)
+        created = self.client.put(
+            "/api/v2/admin/destinations/test-valley",
+            headers={"X-Admin-Token": "admin-secret"},
+            json=payload,
+        )
+        listed = self.client.get(
+            "/api/v2/admin/destinations?source=admin",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
+        cache_stats = self.client.get(
+            "/api/v2/admin/provider-cache",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
+        self.app.config["WEATHER_PROVIDER_ENABLED"] = False
+        insights = self.client.get("/api/v2/destinations/test-valley/insights")
+        self.assertEqual(denied.status_code, 401)
+        self.assertEqual(created.status_code, 200)
+        self.assertEqual(created.get_json()["data_source"], "admin")
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(listed.get_json()["total"], 1)
+        self.assertEqual(cache_stats.status_code, 200)
+        self.assertEqual(cache_stats.get_json()["total_entries"], 0)
+        self.assertEqual(insights.status_code, 200)
+        self.assertIsNone(insights.get_json()["weather"])
+        self.assertFalse(insights.get_json()["attractions"]["configured"])
 
     def test_contact_newsletter_and_review_workflows(self):
         token = self.csrf_token()

@@ -64,7 +64,7 @@ The original files remain inside `travel project/` as a reference. The maintaine
 
 ## Deploy publicly
 
-The repository includes a production container and Compose stack. Public deployments must provide a strong `SECRET_KEY` and an `ROAMLY_ADMIN_TOKEN` with at least 16 characters; the application fails fast when production secrets are missing.
+The repository includes a production container and Compose stack. Public deployments must provide a strong `SECRET_KEY` and an `ROAMLY_ADMIN_TOKEN` with at least 16 characters; the application fails fast when production secrets are missing. Use `.env.production.example` as the deployment checklist, but store the real values in your host's secret manager.
 
 ```powershell
 $env:SECRET_KEY = "generate-a-random-secret-of-at-least-32-characters"

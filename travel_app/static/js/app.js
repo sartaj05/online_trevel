@@ -662,6 +662,13 @@ if (favoriteButtons.length) {
       writeLocalStorage(favoritesKey, JSON.stringify(favorites));
       favoriteButtons.forEach((item) => syncFavoriteButton(item, favorites));
       showToast(favorites.includes(id) ? 'Trip saved for later.' : 'Trip removed from saved trips.');
+      const destinationId = button.dataset.destinationId;
+      if (destinationId) {
+        const method = favorites.includes(id) ? 'POST' : 'DELETE';
+        fetch(`/api/v2/saved-trips/${encodeURIComponent(destinationId)}`, { method }).catch(() => {
+          showToast('Saved locally; server sync is temporarily unavailable.');
+        });
+      }
     });
   });
 }

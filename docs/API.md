@@ -57,6 +57,15 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 - `GET /api/v2/admin/contact-messages` lists searchable contact messages.
 - `POST /api/v2/admin/contact-messages/{id}/read` marks a contact message as read.
 - `GET /api/v2/admin/audit` lists filtered operational audit events.
+- `GET /api/v2/admin/reviews` lists visible and hidden reviews for moderation.
+- `GET /api/v2/admin/review-reports` lists searchable review reports.
+- `POST /api/v2/admin/review-reports/{id}/status` resolves or dismisses a report.
+- `GET /api/v2/admin/cancellations` lists cancellation requests.
+- `POST /api/v2/admin/cancellations/{id}/status` updates cancellation status.
+- `GET /api/v2/admin/newsletter-subscribers` lists active or inactive subscribers.
+- `POST /api/v2/admin/provider-cache/prune?max_age_seconds=86400` removes stale provider responses by age.
+
+All paginated v2 admin lists return `X-Total-Count`, `X-Page`, `X-Per-Page` and `X-Total-Pages` headers.
 
 Provider responses are deliberately optional. Without external keys, destination suggestions and package data continue to come from SQLite; attractions report `configured: false`, and weather returns a documented `503` response when disabled or unavailable.
 

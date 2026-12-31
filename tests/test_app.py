@@ -232,6 +232,12 @@ class TravelAppTestCase(unittest.TestCase):
             "/api/v2/admin/review-reports?status=open",
             headers={"X-Admin-Token": "admin-secret"},
         )
+        report_id = reports.get_json()["items"][0]["id"]
+        resolved_report = self.client.post(
+            f"/api/v2/admin/review-reports/{report_id}/status",
+            headers={"X-Admin-Token": "admin-secret"},
+            json={"status": "resolved"},
+        )
         moderated = self.client.post(
             f"/api/v2/admin/reviews/{review_id}/moderate",
             headers={"X-Admin-Token": "admin-secret"},
@@ -249,6 +255,32 @@ class TravelAppTestCase(unittest.TestCase):
             },
         )
         booking_id = booking.get_json()["id"]
+        cancellation = self.client.post(
+            f"/api/v2/bookings/{booking_id}/cancellation",
+            json={"email": "native-admin@example.com", "reason": "Plans changed slightly."},
+        )
+        cancellation_id = cancellation.get_json()["id"]
+        cancellations = self.client.get(
+            "/api/v2/admin/cancellations?status=requested",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
+        cancellation_status = self.client.post(
+            f"/api/v2/admin/cancellations/{cancellation_id}/status",
+            headers={"X-Admin-Token": "admin-secret"},
+            json={"status": "approved"},
+        )
+        subscribers = self.client.get(
+            "/api/v2/admin/newsletter-subscribers?active=1",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
+        admin_reviews = self.client.get(
+            "/api/v2/admin/reviews?approved=0",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
+        cache_prune = self.client.post(
+            "/api/v2/admin/provider-cache/prune?max_age_seconds=60",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
         status = self.client.post(
             f"/api/v2/admin/bookings/{booking_id}/status",
             headers={"X-Admin-Token": "admin-secret"},
@@ -276,9 +308,16 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(reports.status_code, 200)
         self.assertEqual(reports.get_json()["total"], 1)
         self.assertEqual(reports.get_json()["items"][0]["review_id"], review_id)
+        self.assertEqual(resolved_report.get_json()["status"], "resolved")
         self.assertEqual(moderated.status_code, 200)
         self.assertFalse(moderated.get_json()["approved"])
         self.assertEqual(booking.status_code, 201)
+        self.assertEqual(cancellation.status_code, 201)
+        self.assertEqual(cancellations.get_json()["total"], 1)
+        self.assertEqual(cancellation_status.get_json()["status"], "approved")
+        self.assertGreaterEqual(subscribers.get_json()["total"], 1)
+        self.assertEqual(admin_reviews.get_json()["total"], 1)
+        self.assertEqual(cache_prune.status_code, 200)
         self.assertEqual(status.get_json()["status"], "confirmed")
         self.assertEqual(marked_read.get_json()["status"], "read")
 

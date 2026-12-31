@@ -113,9 +113,6 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE INDEX IF NOT EXISTS idx_destinations_category
     ON destinations(category);
 
-CREATE INDEX IF NOT EXISTS idx_destinations_coordinates
-    ON destinations(latitude, longitude);
-
 CREATE INDEX IF NOT EXISTS idx_provider_cache_provider
     ON provider_cache(provider);
 

@@ -3,6 +3,7 @@
 from datetime import date, timedelta
 import hashlib
 import json
+import secrets
 
 import hmac
 
@@ -12,7 +13,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -278,6 +279,19 @@ def create_review_v2(slug: str, payload: ReviewCreateIn):
         created_at=row["created_at"],
         helpful_count=0,
     )
+
+
+@router.post("/reviews/{review_id}/helpful", response_model=ReviewHelpfulOut, tags=["reviews"], summary="Mark a review helpful")
+def mark_review_helpful_v2(request: Request, review_id: int):
+    db = get_db()
+    review = db.execute("SELECT id FROM destination_reviews WHERE id = ? AND approved = 1", (review_id,)).fetchone()
+    if review is None:
+        raise HTTPException(status_code=404, detail="Review not found")
+    voter_token = request.session.setdefault("review_voter_token", secrets.token_urlsafe(16))
+    db.execute("INSERT OR IGNORE INTO review_votes (review_id, voter_token) VALUES (?, ?)", (review_id, voter_token))
+    db.commit()
+    count = db.execute("SELECT COUNT(*) AS count FROM review_votes WHERE review_id = ?", (review_id,)).fetchone()["count"]
+    return ReviewHelpfulOut(review_id=review_id, helpful_count=count)
 
 
 @router.get("/destinations/{slug}/reviews", response_model=ReviewPage, tags=["reviews"], summary="List approved destination reviews")

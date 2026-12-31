@@ -196,6 +196,17 @@ def clear_provider_cache(provider=None):
     return cursor.rowcount
 
 
+def prune_provider_cache(max_age_seconds):
+    """Delete provider responses older than the supplied age."""
+
+    cursor = get_db().execute(
+        "DELETE FROM provider_cache WHERE (strftime('%s', 'now') - strftime('%s', fetched_at)) > ?",
+        (max_age_seconds,),
+    )
+    get_db().commit()
+    return cursor.rowcount
+
+
 def init_db(database_path=None):
     """Create tables and seed destinations on first run."""
 

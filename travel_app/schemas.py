@@ -112,6 +112,12 @@ class CacheClearOut(BaseModel):
     removed_entries: int = Field(ge=0)
 
 
+class CachePruneOut(BaseModel):
+    status: str
+    removed_entries: int = Field(ge=0)
+    max_age_seconds: int = Field(gt=0)
+
+
 class ReviewSummary(BaseModel):
     count: int = Field(ge=0)
     average: float = Field(ge=0, le=5)

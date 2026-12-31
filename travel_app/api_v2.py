@@ -9,11 +9,11 @@ import hmac
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 
-from .db import clear_provider_cache, close_db, get_db
+from .db import clear_provider_cache, close_db, get_db, prune_provider_cache
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -1011,6 +1011,20 @@ def clear_provider_cache_v2(provider: str = Query(default="", max_length=40)):
     _write_admin_audit("provider_cache.cleared", "provider_cache", details={"provider": normalized_provider, "removed_entries": removed})
     get_db().commit()
     return CacheClearOut(status="cleared", removed_entries=removed)
+
+
+@router.post(
+    "/admin/provider-cache/prune",
+    response_model=CachePruneOut,
+    tags=["admin"],
+    summary="Prune stale provider responses",
+    dependencies=[Depends(require_admin_v2)],
+)
+def prune_provider_cache_v2(max_age_seconds: int = Query(default=86_400, ge=60, le=31_536_000)):
+    removed = prune_provider_cache(max_age_seconds)
+    _write_admin_audit("provider_cache.pruned", "provider_cache", details={"max_age_seconds": max_age_seconds, "removed_entries": removed})
+    get_db().commit()
+    return CachePruneOut(status="pruned", removed_entries=removed, max_age_seconds=max_age_seconds)
 
 
 @router.post(

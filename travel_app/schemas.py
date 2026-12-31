@@ -94,6 +94,19 @@ class AuditLogPage(BaseModel):
     pages: int = Field(ge=0)
 
 
+class AdminTopDestinationOut(BaseModel):
+    name: str
+    count: int = Field(ge=0)
+
+
+class AdminSummaryOut(BaseModel):
+    bookings_by_status: dict[str, int]
+    top_destinations: list[AdminTopDestinationOut]
+    contact_messages: int = Field(ge=0)
+    newsletter_subscribers: int = Field(ge=0)
+    approved_reviews: int = Field(ge=0)
+
+
 class CacheClearOut(BaseModel):
     status: str
     removed_entries: int = Field(ge=0)

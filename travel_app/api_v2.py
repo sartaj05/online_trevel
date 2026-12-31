@@ -12,7 +12,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -570,6 +570,28 @@ def list_audit_logs_v2(
             created_at=row["created_at"],
         ))
     return AuditLogPage(items=items, page=page, per_page=limit, total=total, pages=pages)
+
+
+@router.get(
+    "/admin/summary",
+    response_model=AdminSummaryOut,
+    tags=["admin"],
+    summary="Get admin dashboard summary",
+    dependencies=[Depends(require_admin_v2)],
+)
+def admin_summary_v2():
+    db = get_db()
+    status_rows = db.execute("SELECT status, COUNT(*) AS count FROM bookings GROUP BY status").fetchall()
+    destination_rows = db.execute(
+        "SELECT d.name, COUNT(*) AS count FROM bookings b JOIN destinations d ON d.id = b.destination_id GROUP BY d.id ORDER BY count DESC LIMIT 5"
+    ).fetchall()
+    return AdminSummaryOut(
+        bookings_by_status={row["status"]: row["count"] for row in status_rows},
+        top_destinations=[AdminTopDestinationOut(name=row["name"], count=row["count"]) for row in destination_rows],
+        contact_messages=db.execute("SELECT COUNT(*) AS count FROM contact_messages").fetchone()["count"],
+        newsletter_subscribers=db.execute("SELECT COUNT(*) AS count FROM newsletter_subscribers WHERE active = 1").fetchone()["count"],
+        approved_reviews=db.execute("SELECT COUNT(*) AS count FROM destination_reviews WHERE approved = 1").fetchone()["count"],
+    )
 
 
 @router.post(

@@ -575,7 +575,7 @@ document.querySelectorAll('.review-helpful').forEach((button) => {
   button.addEventListener('click', async () => {
     button.disabled = true;
     try {
-      const response = await fetch(`/api/v1/reviews/${button.dataset.reviewId}/helpful`, { method: 'POST' });
+      const response = await fetch(`/api/v2/reviews/${button.dataset.reviewId}/helpful`, { method: 'POST' });
       if (!response.ok) throw new Error('vote failed');
       const data = await response.json();
       button.querySelector('.review-helpful-count').textContent = data.helpful_count;
@@ -590,9 +590,9 @@ document.querySelectorAll('.review-helpful').forEach((button) => {
 
 const reviewsSection = document.querySelector('.reviews-section[data-destination-slug]');
 if (reviewsSection && !reviewsSection.querySelector('.review-helpful')) {
-  fetch(`/api/v1/destinations/${reviewsSection.dataset.destinationSlug}/reviews`)
-    .then((response) => response.ok ? response.json() : [])
-    .then((reviews) => reviews.forEach((review, index) => {
+  fetch(`/api/v2/destinations/${reviewsSection.dataset.destinationSlug}/reviews?limit=50`)
+    .then((response) => response.ok ? response.json() : { items: [] })
+    .then((payload) => (payload.items || []).forEach((review, index) => {
       const card = reviewsSection.querySelectorAll('.review-card')[index];
       if (!card) return;
       const button = document.createElement('button');
@@ -624,7 +624,7 @@ if (reviewsSection && !reviewsSection.querySelector('.review-helpful')) {
       });
       button.addEventListener('click', () => {
         button.disabled = true;
-        fetch(`/api/v1/reviews/${button.dataset.reviewId}/helpful`, { method: 'POST' })
+        fetch(`/api/v2/reviews/${button.dataset.reviewId}/helpful`, { method: 'POST' })
           .then((response) => response.ok ? response.json() : Promise.reject(new Error('vote failed')))
           .then((data) => { button.querySelector('.review-helpful-count').textContent = data.helpful_count; button.classList.add('is-voted'); button.querySelector('span').textContent = '♥'; })
           .catch(() => { button.disabled = false; showToast('That vote could not be saved.'); });

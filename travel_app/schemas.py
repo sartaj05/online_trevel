@@ -23,6 +23,12 @@ class DestinationOut(BaseModel):
     duration: str
     category: str
     image: str
+    latitude: float | None = None
+    longitude: float | None = None
+    timezone: str | None = None
+    external_place_id: str | None = None
+    data_source: str = "curated"
+    last_synced_at: str | None = None
 
 
 class DestinationPage(BaseModel):

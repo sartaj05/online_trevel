@@ -156,6 +156,25 @@ class ReviewModerationOut(BaseModel):
     approved: bool
 
 
+class AdminReviewReportOut(BaseModel):
+    id: int
+    review_id: int
+    full_name: str
+    comment: str
+    destination_name: str
+    reason: str
+    status: str
+    created_at: str
+
+
+class AdminReviewReportPage(BaseModel):
+    items: list[AdminReviewReportOut]
+    page: int = Field(ge=1)
+    per_page: int = Field(ge=1, le=100)
+    total: int = Field(ge=0)
+    pages: int = Field(ge=0)
+
+
 class ReviewPage(BaseModel):
     items: list[ReviewOut]
     page: int = Field(ge=1)

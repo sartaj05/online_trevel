@@ -228,6 +228,10 @@ class TravelAppTestCase(unittest.TestCase):
         repeated_helpful = self.client.post(f"/api/v2/reviews/{review_id}/helpful")
         report = self.client.post(f"/api/v2/reviews/{review_id}/report", json={"reason": "Please check this note."})
         repeated_report = self.client.post(f"/api/v2/reviews/{review_id}/report", json={"reason": "Please check this note."})
+        reports = self.client.get(
+            "/api/v2/admin/review-reports?status=open",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
         moderated = self.client.post(
             f"/api/v2/admin/reviews/{review_id}/moderate",
             headers={"X-Admin-Token": "admin-secret"},
@@ -269,6 +273,9 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(repeated_helpful.get_json()["helpful_count"], 1)
         self.assertTrue(report.get_json()["created"])
         self.assertFalse(repeated_report.get_json()["created"])
+        self.assertEqual(reports.status_code, 200)
+        self.assertEqual(reports.get_json()["total"], 1)
+        self.assertEqual(reports.get_json()["items"][0]["review_id"], review_id)
         self.assertEqual(moderated.status_code, 200)
         self.assertFalse(moderated.get_json()["approved"])
         self.assertEqual(booking.status_code, 201)

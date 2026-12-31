@@ -13,7 +13,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -801,6 +801,48 @@ def moderate_review_v2(review_id: int, payload: ReviewModerationIn):
     _write_admin_audit("review.moderated", "review", review_id, {"from": bool(review["approved"]), "approved": payload.approved})
     db.commit()
     return ReviewModerationOut(id=review_id, approved=payload.approved)
+
+
+@router.get(
+    "/admin/review-reports",
+    response_model=AdminReviewReportPage,
+    tags=["admin"],
+    summary="List review reports",
+    dependencies=[Depends(require_admin_v2)],
+)
+def list_review_reports_v2(
+    q: str = Query(default="", max_length=120),
+    status: str = Query(default="", max_length=30),
+    limit: int = Query(default=50, ge=1, le=100),
+    page: int = Query(default=1, ge=1),
+):
+    conditions = []
+    parameters = []
+    if q.strip():
+        value = f"%{q.strip()}%"
+        conditions.append("(r.full_name LIKE ? OR r.comment LIKE ? OR d.name LIKE ? OR p.reason LIKE ?)")
+        parameters.extend([value] * 4)
+    if status.strip():
+        conditions.append("p.status = ?")
+        parameters.append(status.strip())
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    db = get_db()
+    total = db.execute(
+        f"SELECT COUNT(*) AS count FROM review_reports p JOIN destination_reviews r ON r.id = p.review_id JOIN destinations d ON d.id = r.destination_id {where}",
+        parameters,
+    ).fetchone()["count"]
+    rows = db.execute(
+        f"SELECT p.id, p.review_id, r.full_name, r.comment, d.name AS destination_name, p.reason, p.status, p.created_at FROM review_reports p JOIN destination_reviews r ON r.id = p.review_id JOIN destinations d ON d.id = r.destination_id {where} ORDER BY p.created_at DESC, p.id DESC LIMIT ? OFFSET ?",
+        (*parameters, limit, (page - 1) * limit),
+    ).fetchall()
+    pages = (total + limit - 1) // limit if total else 0
+    return AdminReviewReportPage(
+        items=[AdminReviewReportOut.model_validate(dict(row)) for row in rows],
+        page=page,
+        per_page=limit,
+        total=total,
+        pages=pages,
+    )
 
 
 @router.post(

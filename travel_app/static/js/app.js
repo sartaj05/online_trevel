@@ -397,14 +397,35 @@ function renderInsights(payload) {
   renderAttractions(payload.attractions || { configured: false, items: [] });
 }
 
-if ((weatherCard || attractionsCard) && liveDestinationSlug) {
-  fetch(`/api/v2/destinations/${encodeURIComponent(liveDestinationSlug)}/insights`)
+function renderInsightsError() {
+  const retry = '<button type="button" class="insights-retry" data-retry-insights>Try again</button>';
+  if (weatherCard) weatherCard.innerHTML = `<p class="eyebrow">Destination weather</p><p>Live insights are temporarily unavailable. Your trip request still works normally.</p>${retry}`;
+  if (attractionsCard) attractionsCard.innerHTML = `<p class="eyebrow">Nearby highlights</p><p>Live insights are temporarily unavailable.</p>${retry}`;
+}
+
+function loadDestinationInsights() {
+  if (!liveDestinationSlug) return Promise.reject(new Error('destination unavailable'));
+  return fetch(`/api/v2/destinations/${encodeURIComponent(liveDestinationSlug)}/insights`)
     .then((response) => response.ok ? response.json() : Promise.reject(new Error('insights unavailable')))
-    .then(renderInsights)
-    .catch(() => {
-      if (weatherCard) weatherCard.innerHTML = '<p class="eyebrow">Destination weather</p><p>Live insights are temporarily unavailable. Your trip request still works normally.</p>';
-      if (attractionsCard) attractionsCard.innerHTML = '<p class="eyebrow">Nearby highlights</p><p>Live insights are temporarily unavailable.</p>';
-    });
+    .then(renderInsights);
+}
+
+if ((weatherCard || attractionsCard) && liveDestinationSlug) {
+  loadDestinationInsights().catch(renderInsightsError);
+  document.addEventListener('click', (event) => {
+    const retry = event.target.closest('[data-retry-insights]');
+    if (!retry) return;
+    retry.disabled = true;
+    retry.textContent = 'Trying…';
+    loadDestinationInsights()
+      .catch(renderInsightsError)
+      .finally(() => {
+        if (retry.isConnected) {
+          retry.disabled = false;
+          retry.textContent = 'Try again';
+        }
+      });
+  });
 }
 
 const contactMessage = document.querySelector('#contact-message');

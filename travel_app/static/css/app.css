@@ -215,6 +215,8 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .attraction-row strong { font-size: 12px; }
 .attraction-row span { color: var(--muted); font-size: 10px; text-transform: capitalize; }
 .attraction-row a { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--green); font-size: 10px; font-weight: 700; }
+.insights-retry { margin-top: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--green); cursor: pointer; font-size: 11px; font-weight: 700; }
+.insights-retry:hover, .insights-retry:focus-visible { border-color: var(--green); outline: 2px solid rgba(53,103,91,.18); outline-offset: 2px; }
 .about-feature { display: grid; grid-template-columns: 1fr 1fr; min-height: 520px; background: var(--green); color: white; }
 .about-feature-image { min-height: 400px; }
 .about-feature-image img { width: 100%; height: 100%; object-fit: cover; }

@@ -610,6 +610,40 @@ if (favoriteButtons.length) {
 
 const savedGrid = document.querySelector('#saved-grid');
 
+function createSavedDestinationCard(destination) {
+  const link = document.createElement('a');
+  link.className = 'destination-card';
+  link.href = `/destinations/${encodeURIComponent(destination.slug)}`;
+  const imageWrap = document.createElement('div');
+  imageWrap.className = 'card-image-wrap';
+  const image = document.createElement('img');
+  image.src = `/static/images/${encodeURIComponent(destination.image)}`;
+  image.alt = destination.name;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  const category = document.createElement('span');
+  category.className = 'card-category';
+  category.textContent = destination.category;
+  imageWrap.append(image, category);
+  const body = document.createElement('div');
+  body.className = 'card-body';
+  const details = document.createElement('div');
+  const title = document.createElement('h3');
+  title.textContent = destination.name;
+  const state = document.createElement('p');
+  state.textContent = `${destination.state} · ${destination.duration}`;
+  details.append(title, state);
+  const arrow = document.createElement('span');
+  arrow.className = 'card-arrow';
+  arrow.textContent = '↗';
+  body.append(details, arrow);
+  const description = document.createElement('p');
+  description.className = 'card-description';
+  description.textContent = destination.description;
+  link.append(imageWrap, body, description);
+  return link;
+}
+
 if (savedGrid) {
   const savedEmpty = document.querySelector('#saved-empty');
   const savedIds = readFavorites();
@@ -624,12 +658,7 @@ if (savedGrid) {
         return;
       }
       savedEmpty.remove();
-      savedGrid.innerHTML = saved.map((destination) => `
-        <a class="destination-card" href="/destinations/${destination.slug}">
-          <div class="card-image-wrap"><img src="/static/images/${encodeURIComponent(destination.image)}" alt="${destination.name}" loading="lazy"><span class="card-category">${destination.category}</span></div>
-          <div class="card-body"><div><h3>${destination.name}</h3><p>${destination.state} · ${destination.duration}</p></div><span class="card-arrow">↗</span></div>
-          <p class="card-description">${destination.description}</p>
-        </a>`).join('');
+      savedGrid.replaceChildren(...saved.map(createSavedDestinationCard));
     })
     .catch(() => { savedGrid.querySelectorAll('.saved-skeleton').forEach((skeleton) => skeleton.remove()); savedEmpty.hidden = false; savedEmpty.textContent = 'Saved trips are temporarily unavailable.'; });
 }

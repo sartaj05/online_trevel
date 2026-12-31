@@ -249,6 +249,24 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertLessEqual(len(response.get_json()["items"]), 3)
         self.assertNotIn("kashmir", [item["slug"] for item in response.get_json()["items"]])
 
+    def test_booking_lookup_requires_reference_and_matching_email(self):
+        payload = {
+            "destination_id": 1,
+            "full_name": "Aarav Sharma",
+            "email": "lookup@example.com",
+            "phone": "+91 98765 43210",
+            "travelers": 2,
+            "departure_date": (date.today() + timedelta(days=30)).isoformat(),
+            "notes": "Please keep the route relaxed.",
+        }
+        created = self.client.post("/api/v2/bookings", json=payload)
+        booking_id = created.get_json()["id"]
+        found = self.client.post("/api/v2/booking-lookup", json={"reference": f"TRV-{booking_id:05d}", "email": payload["email"]})
+        denied = self.client.post("/api/v2/booking-lookup", json={"reference": f"TRV-{booking_id:05d}", "email": "wrong@example.com"})
+        self.assertEqual(found.status_code, 200)
+        self.assertEqual(found.get_json()["destination"], "Snow Valley, Kashmir")
+        self.assertEqual(denied.status_code, 404)
+
     def test_native_community_and_admin_actions(self):
         subscribed = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})
         repeated_subscription = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})

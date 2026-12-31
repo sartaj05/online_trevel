@@ -358,6 +358,33 @@ class BookingQuoteOut(BaseModel):
     currency: str = "INR"
 
 
+class BookingLookupIn(BaseModel):
+    reference: str = Field(min_length=9, max_length=20, pattern=r"^TRV-\d{5,}$")
+    email: str = Field(min_length=5, max_length=254)
+
+    @field_validator("reference")
+    @classmethod
+    def normalize_reference(cls, value):
+        return value.strip().upper()
+
+    @field_validator("email")
+    @classmethod
+    def normalize_lookup_email(cls, value):
+        value = value.strip().lower()
+        if "@" not in value or "." not in value.rsplit("@", 1)[-1]:
+            raise ValueError("enter a valid email address")
+        return value
+
+
+class BookingLookupOut(BaseModel):
+    reference: str
+    destination: str
+    status: str
+    departure_date: str
+    travelers: int = Field(ge=1, le=20)
+    quoted_amount: int = Field(ge=0)
+
+
 class BookingCreateIn(BaseModel):
     destination_id: int = Field(ge=1)
     full_name: str = Field(min_length=2, max_length=120)

@@ -287,6 +287,24 @@ class ContactOut(BaseModel):
     status: str
 
 
+class ContactMessageOut(BaseModel):
+    id: int
+    full_name: str
+    email: str
+    subject: str
+    message: str
+    status: str
+    created_at: str
+
+
+class ContactMessagePage(BaseModel):
+    items: list[ContactMessageOut]
+    page: int = Field(ge=1)
+    per_page: int = Field(ge=1, le=100)
+    total: int = Field(ge=0)
+    pages: int = Field(ge=0)
+
+
 class NewsletterActionIn(BaseModel):
     email: str = Field(min_length=5, max_length=254)
 

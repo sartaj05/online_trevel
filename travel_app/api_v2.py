@@ -12,7 +12,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -633,6 +633,45 @@ def admin_summary_v2():
         contact_messages=db.execute("SELECT COUNT(*) AS count FROM contact_messages").fetchone()["count"],
         newsletter_subscribers=db.execute("SELECT COUNT(*) AS count FROM newsletter_subscribers WHERE active = 1").fetchone()["count"],
         approved_reviews=db.execute("SELECT COUNT(*) AS count FROM destination_reviews WHERE approved = 1").fetchone()["count"],
+    )
+
+
+@router.get(
+    "/admin/contact-messages",
+    response_model=ContactMessagePage,
+    tags=["admin"],
+    summary="List contact messages",
+    dependencies=[Depends(require_admin_v2)],
+)
+def list_contact_messages_v2(
+    q: str = Query(default="", max_length=120),
+    status: str = Query(default="", pattern="^(|new|read)$"),
+    limit: int = Query(default=50, ge=1, le=100),
+    page: int = Query(default=1, ge=1),
+):
+    conditions = []
+    parameters = []
+    if q.strip():
+        value = f"%{q.strip()}%"
+        conditions.append("(full_name LIKE ? OR email LIKE ? OR subject LIKE ? OR message LIKE ?)")
+        parameters.extend([value] * 4)
+    if status:
+        conditions.append("status = ?")
+        parameters.append(status)
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    db = get_db()
+    total = db.execute(f"SELECT COUNT(*) AS count FROM contact_messages {where}", parameters).fetchone()["count"]
+    rows = db.execute(
+        f"SELECT * FROM contact_messages {where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+        (*parameters, limit, (page - 1) * limit),
+    ).fetchall()
+    pages = (total + limit - 1) // limit if total else 0
+    return ContactMessagePage(
+        items=[ContactMessageOut.model_validate(dict(row)) for row in rows],
+        page=page,
+        per_page=limit,
+        total=total,
+        pages=pages,
     )
 
 

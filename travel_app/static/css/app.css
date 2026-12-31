@@ -197,6 +197,22 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .detail-facts div:last-child { border: 0; }
 .detail-facts span, .booking-summary span { display: block; margin-bottom: 7px; color: var(--muted); font-size: 11px; text-transform: uppercase; }
 .detail-facts strong, .booking-summary strong { font-size: 14px; }
+.insights-grid { display: grid; grid-template-columns: .72fr 1.28fr; gap: 60px; align-items: start; }
+.insights-grid h2 { margin: 0; }
+.insights-copy { max-width: 390px; color: var(--muted); }
+.insights-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.weather-card, .attractions-card { min-height: 215px; padding: 24px; background: white; box-shadow: 0 12px 30px rgba(19,35,42,.05); }
+.weather-card > p:not(.eyebrow), .attractions-card > p:not(.eyebrow) { color: var(--muted); font-size: 13px; }
+.weather-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.weather-day { display: grid; gap: 7px; padding-top: 15px; border-top: 1px solid var(--line); }
+.weather-day strong { color: var(--green); font-size: 11px; }
+.weather-day span, .weather-day small { color: var(--muted); font-size: 10px; }
+.weather-day b { font-family: 'Playfair Display', Georgia, serif; font-size: 19px; font-weight: 500; }
+.attractions-list { display: grid; gap: 12px; }
+.attraction-row { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.attraction-row strong { font-size: 12px; }
+.attraction-row span { color: var(--muted); font-size: 10px; text-transform: capitalize; }
+.attraction-row a { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--green); font-size: 10px; font-weight: 700; }
 .about-feature { display: grid; grid-template-columns: 1fr 1fr; min-height: 520px; background: var(--green); color: white; }
 .about-feature-image { min-height: 400px; }
 .about-feature-image img { width: 100%; height: 100%; object-fit: cover; }
@@ -327,7 +343,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   .site-nav.is-open { display: flex; }
   .site-nav > a { padding: 11px 0; }
   .site-nav .nav-cta { padding: 11px 14px; text-align: center; }
-  .split-heading, .details-grid, .booking-layout, .contact-layout, .reviews-grid { grid-template-columns: 1fr; gap: 36px; }
+  .split-heading, .details-grid, .booking-layout, .contact-layout, .reviews-grid, .insights-grid { grid-template-columns: 1fr; gap: 36px; }
   .review-list { grid-template-columns: 1fr; }
   .value-grid { grid-template-columns: 1fr; }
   .value-card, .value-card:not(:first-child) { padding: 25px 0; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -340,6 +356,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   .detail-copy { position: static; }
   .back-link { margin-bottom: 35px; }
   .detail-image { max-height: 500px; }
+  .insights-panels { grid-template-columns: 1fr; }
   .about-feature { grid-template-columns: 1fr; }
   .about-feature-copy { padding: 65px 24px; }
   .admin-metrics { grid-template-columns: repeat(2, 1fr); }
@@ -372,6 +389,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   .form-grid { grid-template-columns: 1fr; }
   .form-field.full { grid-column: auto; }
   .booking-form { padding: 24px; }
+  .weather-grid { grid-template-columns: repeat(2, 1fr); }
   .admin-metrics { grid-template-columns: 1fr; }
   .analytics-panel { grid-template-columns: 1fr; }
   .admin-toolbar { align-items: stretch; flex-direction: column; }

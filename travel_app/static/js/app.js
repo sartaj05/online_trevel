@@ -767,15 +767,19 @@ const lightbox = document.querySelector('#lightbox');
 const lightboxImage = document.querySelector('#lightbox-image');
 const lightboxClose = document.querySelector('#lightbox-close');
 const galleryItems = [...document.querySelectorAll('.gallery-item')];
+let lightboxTrigger;
 
 function closeLightbox() {
   if (!lightbox) return;
   lightbox.hidden = true;
   document.body.classList.remove('lightbox-open');
+  if (lightboxTrigger && document.contains(lightboxTrigger)) lightboxTrigger.focus();
+  lightboxTrigger = null;
 }
 
 function openLightbox(item) {
   if (!lightbox || !lightboxImage) return;
+  lightboxTrigger = item;
   lightboxImage.src = item.dataset.lightboxSrc;
   lightboxImage.alt = item.dataset.lightboxAlt;
   lightbox.hidden = false;

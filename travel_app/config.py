@@ -14,6 +14,17 @@ class BaseConfig:
     MAX_CONTENT_LENGTH = 64 * 1024
     ENVIRONMENT = "development"
     ADMIN_TOKEN = os.environ.get("ROAMLY_ADMIN_TOKEN")
+    PROVIDER_HTTP_TIMEOUT_SECONDS = float(os.environ.get("ROAMLY_PROVIDER_TIMEOUT_SECONDS", "5"))
+    PROVIDER_CACHE_TTL_SECONDS = int(os.environ.get("ROAMLY_PROVIDER_CACHE_TTL_SECONDS", "1800"))
+    WEATHER_PROVIDER_ENABLED = os.environ.get("ROAMLY_WEATHER_PROVIDER_ENABLED", "1") == "1"
+    OPENTRIPMAP_API_KEY = os.environ.get("OPENTRIPMAP_API_KEY")
+    OPENTRIPMAP_BASE_URL = os.environ.get(
+        "OPENTRIPMAP_BASE_URL", "https://api.opentripmap.com/0.1/en/places"
+    )
+    GOOGLE_PLACES_API_KEY = os.environ.get("GOOGLE_PLACES_API_KEY")
+    GOOGLE_PLACES_BASE_URL = os.environ.get(
+        "GOOGLE_PLACES_BASE_URL", "https://places.googleapis.com/v1"
+    )
 
 
 class DevelopmentConfig(BaseConfig):

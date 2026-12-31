@@ -204,6 +204,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .insights-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .weather-card, .attractions-card { min-height: 215px; padding: 24px; background: white; box-shadow: 0 12px 30px rgba(19,35,42,.05); }
 .weather-card > p:not(.eyebrow), .attractions-card > p:not(.eyebrow) { color: var(--muted); font-size: 13px; }
+.provider-freshness { display: block; margin: -5px 0 14px; color: var(--muted); font-size: 10px; letter-spacing: 0; text-transform: none; }
 .weather-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .weather-day { display: grid; gap: 7px; padding-top: 15px; border-top: 1px solid var(--line); }
 .weather-day strong { color: var(--green); font-size: 11px; }

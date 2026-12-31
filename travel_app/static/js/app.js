@@ -279,6 +279,13 @@ const weatherCard = document.querySelector('[data-weather-card]');
 const liveDestinationSlug = document.querySelector('[data-destination-slug]')?.dataset.destinationSlug;
 const weatherLabels = { 0: 'Clear skies', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast', 45: 'Misty', 48: 'Misty', 51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle', 61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 80: 'Rain showers', 81: 'Rain showers', 82: 'Heavy showers', 95: 'Thunderstorms' };
 
+function providerFreshness(payload) {
+  const status = document.createElement('small');
+  status.className = 'provider-freshness';
+  status.textContent = payload.stale ? 'Saved snapshot · provider temporarily unavailable' : payload.cached ? 'Updated from cache' : 'Live provider data';
+  return status;
+}
+
 function renderWeather(payload) {
   if (!weatherCard) return;
   weatherCard.replaceChildren();
@@ -301,8 +308,7 @@ function renderWeather(payload) {
     item.append(date, condition, temperature, rain);
     grid.appendChild(item);
   });
-  weatherCard.append(heading, grid);
-  if (payload.cached) weatherCard.dataset.cached = 'true';
+  weatherCard.append(heading, providerFreshness(payload), grid);
 }
 
 const attractionsCard = document.querySelector('[data-attractions-card]');
@@ -313,6 +319,7 @@ function renderAttractions(payload) {
   heading.className = 'eyebrow';
   heading.textContent = 'Nearby highlights';
   attractionsCard.appendChild(heading);
+  if (payload.configured) attractionsCard.appendChild(providerFreshness(payload));
   if (!payload.configured) {
     const message = document.createElement('p');
     message.textContent = 'Nearby places will appear when the optional attractions provider is enabled.';

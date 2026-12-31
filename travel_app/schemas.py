@@ -70,6 +70,7 @@ class WeatherOut(BaseModel):
     provider: str
     timezone: str
     cached: bool = False
+    stale: bool = False
     days: list[WeatherDayOut]
 
 
@@ -90,6 +91,7 @@ class AttractionsOut(BaseModel):
     provider: str
     configured: bool
     cached: bool = False
+    stale: bool = False
     items: list[AttractionOut]
 
 

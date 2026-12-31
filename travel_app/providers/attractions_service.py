@@ -2,7 +2,7 @@
 
 from dataclasses import asdict
 
-from ..db import read_provider_cache, write_provider_cache
+from ..db import read_latest_provider_cache, read_provider_cache, write_provider_cache
 from .http_client import ProviderHTTPError
 from .opentripmap import OpenTripMapClient
 
@@ -35,6 +35,11 @@ class AttractionsService:
         try:
             attractions = self.client.attractions(destination["latitude"], destination["longitude"])
         except ProviderHTTPError:
+            stale = read_latest_provider_cache(cache_key)
+            if stale is not None:
+                stale["cached"] = True
+                stale["stale"] = True
+                return stale
             return empty
         payload = {
             "destination": destination["name"],

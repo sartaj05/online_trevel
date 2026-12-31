@@ -2,7 +2,7 @@
 
 from dataclasses import asdict
 
-from ..db import read_provider_cache, write_provider_cache
+from ..db import read_latest_provider_cache, read_provider_cache, write_provider_cache
 from .http_client import ProviderHTTPError
 from .open_meteo import OpenMeteoClient
 
@@ -28,6 +28,11 @@ class WeatherService:
                 timezone=destination["timezone"] or "auto",
             )
         except ProviderHTTPError:
+            stale = read_latest_provider_cache(cache_key)
+            if stale is not None:
+                stale["cached"] = True
+                stale["stale"] = True
+                return stale
             return None
         payload = {
             "destination": destination["name"],

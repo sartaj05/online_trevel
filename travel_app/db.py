@@ -153,6 +153,21 @@ def read_provider_cache(cache_key, *, max_age_seconds):
         return None
 
 
+def read_latest_provider_cache(cache_key):
+    """Return the most recent cached payload, even when it is stale."""
+
+    row = get_db().execute(
+        "SELECT payload FROM provider_cache WHERE cache_key = ?",
+        (cache_key,),
+    ).fetchone()
+    if row is None:
+        return None
+    try:
+        return json.loads(row["payload"])
+    except json.JSONDecodeError:
+        return None
+
+
 def write_provider_cache(cache_key, provider, payload):
     """Persist a JSON-serializable provider payload for later fallback use."""
 

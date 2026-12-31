@@ -73,6 +73,26 @@ class WeatherOut(BaseModel):
     days: list[WeatherDayOut]
 
 
+class AttractionOut(BaseModel):
+    provider: str
+    external_id: str
+    name: str
+    description: str
+    latitude: float | None = None
+    longitude: float | None = None
+    rating: float | None = Field(default=None, ge=0, le=5)
+    image_url: str | None = None
+    source_url: str | None = None
+
+
+class AttractionsOut(BaseModel):
+    destination: str
+    provider: str
+    configured: bool
+    cached: bool = False
+    items: list[AttractionOut]
+
+
 class BookingRulesOut(BaseModel):
     min_departure: str
     max_departure: str

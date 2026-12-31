@@ -1,7 +1,9 @@
 """Native FastAPI v2 endpoints with typed OpenAPI contracts."""
 
 from datetime import date, timedelta
+import csv
 import hashlib
+import io
 import json
 import secrets
 
@@ -995,6 +997,27 @@ def list_audit_logs_v2(
         ))
     _set_pagination_headers(response, page, limit, total, pages)
     return AuditLogPage(items=items, page=page, per_page=limit, total=total, pages=pages)
+
+
+@router.get(
+    "/admin/audit.csv",
+    tags=["admin"],
+    summary="Export operational audit events",
+    dependencies=[Depends(require_admin_v2)],
+)
+def export_admin_audit_v2():
+    rows = get_db().execute(
+        "SELECT id, action, entity_type, entity_id, details, created_at FROM audit_logs ORDER BY created_at DESC, id DESC"
+    ).fetchall()
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(("id", "action", "entity_type", "entity_id", "details", "created_at"))
+    writer.writerows((row[key] for key in ("id", "action", "entity_type", "entity_id", "details", "created_at")) for row in rows)
+    return Response(
+        content=output.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=roamly-audit.csv", "Cache-Control": "no-store"},
+    )
 
 
 @router.get(

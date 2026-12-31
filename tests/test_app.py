@@ -275,6 +275,13 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(second.status_code, 200)
         self.assertEqual(first.get_json()["id"], second.get_json()["id"])
 
+    def test_admin_audit_csv_export_is_protected(self):
+        denied = self.client.get("/api/v2/admin/audit.csv")
+        allowed = self.client.get("/api/v2/admin/audit.csv", headers={"X-Admin-Token": "admin-secret"})
+        self.assertEqual(denied.status_code, 401)
+        self.assertEqual(allowed.status_code, 200)
+        self.assertIn("action", allowed.text.splitlines()[0])
+
     def test_native_community_and_admin_actions(self):
         subscribed = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})
         repeated_subscription = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})

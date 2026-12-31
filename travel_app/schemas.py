@@ -39,6 +39,28 @@ class DestinationPage(BaseModel):
     pages: int = Field(ge=0)
 
 
+class DestinationAdminIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    state: str = Field(min_length=2, max_length=120)
+    description: str = Field(min_length=20, max_length=1000)
+    price: int = Field(gt=0, le=10_000_000)
+    duration: str = Field(min_length=2, max_length=40)
+    category: str = Field(min_length=2, max_length=60)
+    image: str = Field(min_length=2, max_length=255, pattern=r"^[^/\\]+$")
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    timezone: str | None = Field(default="Asia/Kolkata", max_length=60)
+    external_place_id: str | None = Field(default=None, max_length=255)
+    data_source: str = Field(default="curated", min_length=2, max_length=40)
+
+
+class ProviderCacheStatsOut(BaseModel):
+    total_entries: int = Field(ge=0)
+    providers: dict[str, int]
+    oldest: str | None = None
+    newest: str | None = None
+
+
 class ReviewSummary(BaseModel):
     count: int = Field(ge=0)
     average: float = Field(ge=0, le=5)

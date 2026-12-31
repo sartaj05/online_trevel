@@ -10,7 +10,7 @@ from .db import close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ReviewOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationDetailOut, DestinationOut, DestinationPage, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -225,3 +225,56 @@ def get_booking_v2(booking_id: int):
     if booking is None:
         raise HTTPException(status_code=404, detail="Booking not found")
     return BookingOut.model_validate(dict(booking))
+
+
+@router.put(
+    "/admin/destinations/{slug}",
+    response_model=DestinationOut,
+    tags=["admin"],
+    summary="Create or update a curated destination",
+    dependencies=[Depends(require_admin_v2)],
+)
+def upsert_destination_v2(slug: str, payload: DestinationAdminIn):
+    normalized_slug = slug.strip().lower()
+    if not normalized_slug or any(character not in "abcdefghijklmnopqrstuvwxyz0123456789-" for character in normalized_slug):
+        raise HTTPException(status_code=422, detail="Destination slug may contain lowercase letters, numbers and hyphens only")
+    db = get_db()
+    db.execute(
+        """
+        INSERT INTO destinations
+            (slug, name, state, description, price, duration, category, image, latitude, longitude, timezone, external_place_id, data_source, last_synced_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(slug) DO UPDATE SET
+            name = excluded.name,
+            state = excluded.state,
+            description = excluded.description,
+            price = excluded.price,
+            duration = excluded.duration,
+            category = excluded.category,
+            image = excluded.image,
+            latitude = excluded.latitude,
+            longitude = excluded.longitude,
+            timezone = excluded.timezone,
+            external_place_id = excluded.external_place_id,
+            data_source = excluded.data_source,
+            last_synced_at = excluded.last_synced_at
+        """,
+        (
+            normalized_slug,
+            payload.name.strip(),
+            payload.state.strip(),
+            payload.description.strip(),
+            payload.price,
+            payload.duration.strip(),
+            payload.category.strip(),
+            payload.image,
+            payload.latitude,
+            payload.longitude,
+            payload.timezone,
+            payload.external_place_id,
+            payload.data_source.strip(),
+        ),
+    )
+    db.commit()
+    row = db.execute("SELECT * FROM destinations WHERE slug = ?", (normalized_slug,)).fetchone()
+    return DestinationOut.model_validate(dict(row))

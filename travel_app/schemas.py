@@ -368,6 +368,21 @@ class ContactStatusOut(BaseModel):
     status: str
 
 
+class AdminNewsletterOut(BaseModel):
+    id: int
+    email: str
+    active: bool
+    subscribed_at: str
+
+
+class AdminNewsletterPage(BaseModel):
+    items: list[AdminNewsletterOut]
+    page: int = Field(ge=1)
+    per_page: int = Field(ge=1, le=100)
+    total: int = Field(ge=0)
+    pages: int = Field(ge=0)
+
+
 class NewsletterActionIn(BaseModel):
     email: str = Field(min_length=5, max_length=254)
 

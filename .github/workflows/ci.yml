@@ -30,3 +30,13 @@ jobs:
 
       - name: Report coverage
         run: coverage report -m
+
+  container:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build production container
+        run: docker build --tag roamly:ci .

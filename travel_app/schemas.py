@@ -174,6 +174,13 @@ class DestinationSuggestionsOut(BaseModel):
     items: list[DestinationSuggestionOut]
 
 
+class DestinationSearchOut(BaseModel):
+    query: str
+    local: list[DestinationSuggestionOut]
+    external: list[PlaceSuggestionOut]
+    external_configured: bool
+
+
 class BookingRulesOut(BaseModel):
     min_departure: str
     max_departure: str

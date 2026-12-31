@@ -10,7 +10,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationAdminRecordIn, DestinationBulkIn, DestinationBulkOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -184,6 +184,28 @@ def destination_suggestions_v2(q: str = Query(default="", max_length=120), limit
             (limit,),
         ).fetchall()
     return DestinationSuggestionsOut(query=query, items=[dict(row) for row in rows])
+
+
+@router.get("/destination-search", response_model=DestinationSearchOut, summary="Search curated and external destinations")
+def destination_search_v2(
+    request: Request,
+    q: str = Query(min_length=2, max_length=120),
+    limit: int = Query(default=8, ge=1, le=20),
+):
+    query = q.strip()
+    local = destination_suggestions_v2(query, limit)
+    client = GooglePlacesClient(
+        api_key=request.app.config.get("GOOGLE_PLACES_API_KEY"),
+        base_url=request.app.config.get("GOOGLE_PLACES_BASE_URL"),
+        timeout=request.app.config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
+    )
+    external = client.search_text(query, page_size=min(limit, 10)) if client.api_key else ()
+    return DestinationSearchOut(
+        query=query,
+        local=local.items,
+        external=[item.__dict__ for item in external or ()],
+        external_configured=bool(client.api_key),
+    )
 
 
 @router.get("/destinations/{slug}/reviews", response_model=list[ReviewOut], tags=["reviews"], summary="List approved destination reviews")

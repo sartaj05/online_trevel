@@ -259,6 +259,15 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .form-field [aria-invalid="true"] { border-bottom-color: #a33f35; }
 .form-field input, .form-field select, .form-field textarea { display: block; width: 100%; margin-top: 8px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); outline: 0; background: transparent; color: var(--ink); resize: vertical; }
 .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-bottom-color: var(--green); }
+.destination-picker { position: relative; }
+.destination-picker.is-enhanced > select { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.destination-suggestions { position: absolute; z-index: 5; top: 70px; right: 0; left: 0; overflow: hidden; border: 1px solid var(--line); background: white; box-shadow: 0 18px 36px rgba(19,35,42,.12); }
+.destination-suggestion { display: grid; width: 100%; gap: 3px; padding: 13px 14px; border: 0; border-bottom: 1px solid var(--line); background: white; color: var(--ink); text-align: left; cursor: pointer; }
+.destination-suggestion:last-child { border-bottom: 0; }
+.destination-suggestion:hover, .destination-suggestion:focus-visible { background: #f4eee6; outline: 0; }
+.destination-suggestion strong { font-size: 13px; font-weight: 700; }
+.destination-suggestion span, .destination-suggestions-empty { color: var(--muted); font-size: 11px; letter-spacing: 0; text-transform: none; }
+.destination-suggestions-empty { margin: 0; padding: 14px; }
 .booking-form .button { margin-top: 30px; border: 0; cursor: pointer; }
 .button.is-loading { opacity: .65; cursor: wait; }
 .form-note { margin: 18px 0 0; color: var(--muted); font-size: 11px; }

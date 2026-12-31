@@ -164,6 +164,98 @@ bookingDestination?.addEventListener('change', updateBookingEstimate);
 bookingTravelers?.addEventListener('input', updateBookingEstimate);
 updateBookingEstimate();
 
+const destinationPicker = document.querySelector('[data-destination-picker]');
+const destinationSearchInput = document.querySelector('#destination-search-input');
+const destinationSuggestions = document.querySelector('#destination-suggestions');
+let destinationSearchTimer;
+
+function localDestinationSuggestions(query) {
+  const normalized = query.trim().toLowerCase();
+  return Array.from(bookingDestination?.options || [])
+    .filter((option) => option.value && (!normalized || option.textContent.toLowerCase().includes(normalized)))
+    .slice(0, 8)
+    .map((option) => ({
+      id: Number(option.value),
+      name: option.dataset.name || option.textContent.split(' · ')[0],
+      state: option.dataset.state || '',
+      price: Number(option.dataset.price || 0),
+    }));
+}
+
+function renderDestinationSuggestions(items) {
+  if (!destinationSuggestions || !destinationSearchInput) return;
+  destinationSuggestions.replaceChildren();
+  if (!items.length) {
+    const empty = document.createElement('p');
+    empty.className = 'destination-suggestions-empty';
+    empty.textContent = 'No destinations found. Try another place.';
+    destinationSuggestions.appendChild(empty);
+  } else {
+    items.forEach((item) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'destination-suggestion';
+      option.setAttribute('role', 'option');
+      option.dataset.destinationId = item.id;
+      const name = document.createElement('strong');
+      name.textContent = item.name;
+      const state = document.createElement('span');
+      state.textContent = `${item.state} · ₹${Number(item.price || 0).toLocaleString('en-IN')}`;
+      option.append(name, state);
+      destinationSuggestions.appendChild(option);
+    });
+  }
+  destinationSuggestions.hidden = false;
+  destinationSearchInput.setAttribute('aria-expanded', 'true');
+}
+
+function closeDestinationSuggestions() {
+  if (!destinationSuggestions || !destinationSearchInput) return;
+  destinationSuggestions.hidden = true;
+  destinationSearchInput.setAttribute('aria-expanded', 'false');
+}
+
+function selectDestination(id) {
+  if (!bookingDestination || !destinationSearchInput) return;
+  bookingDestination.value = String(id);
+  const option = bookingDestination.options[bookingDestination.selectedIndex];
+  destinationSearchInput.value = option?.dataset.name || option?.textContent || '';
+  closeDestinationSuggestions();
+  updateBookingEstimate();
+}
+
+async function loadDestinationSuggestions(query) {
+  try {
+    const response = await fetch(`/api/v2/destination-suggestions?q=${encodeURIComponent(query)}`);
+    if (!response.ok) throw new Error('suggestions unavailable');
+    const payload = await response.json();
+    renderDestinationSuggestions(payload.items || []);
+  } catch {
+    renderDestinationSuggestions(localDestinationSuggestions(query));
+  }
+}
+
+if (destinationPicker && destinationSearchInput && destinationSuggestions) {
+  destinationPicker.classList.add('is-enhanced');
+  const selectedOption = bookingDestination?.options[bookingDestination.selectedIndex];
+  if (selectedOption?.value) destinationSearchInput.value = selectedOption.dataset.name || selectedOption.textContent;
+  destinationSearchInput.addEventListener('input', () => {
+    window.clearTimeout(destinationSearchTimer);
+    destinationSearchTimer = window.setTimeout(() => loadDestinationSuggestions(destinationSearchInput.value), 120);
+  });
+  destinationSearchInput.addEventListener('focus', () => loadDestinationSuggestions(destinationSearchInput.value));
+  destinationSearchInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeDestinationSuggestions();
+  });
+  destinationSuggestions.addEventListener('click', (event) => {
+    const option = event.target.closest('[data-destination-id]');
+    if (option) selectDestination(option.dataset.destinationId);
+  });
+  document.addEventListener('click', (event) => {
+    if (!destinationPicker.contains(event.target)) closeDestinationSuggestions();
+  });
+}
+
 if (bookingDestination) {
   fetch('/api/v1/booking-rules')
     .then((response) => response.ok ? response.json() : Promise.reject(new Error('rules unavailable')))

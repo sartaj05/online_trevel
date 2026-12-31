@@ -584,6 +584,14 @@ class TravelAppTestCase(unittest.TestCase):
                 }
             )
 
+    def test_api_rate_limit_returns_retry_metadata(self):
+        self.app.config["RATE_LIMIT_PER_MINUTE"] = 1
+        self.assertEqual(self.client.get("/api/v2/meta").status_code, 200)
+        limited = self.client.get("/api/v2/meta")
+        self.assertEqual(limited.status_code, 429)
+        self.assertEqual(limited.headers["Retry-After"], "60")
+        self.assertEqual(limited.headers["X-RateLimit-Remaining"], "0")
+
     def test_admin_dashboard_requires_token(self):
         denied = self.client.get("/admin/bookings")
         allowed = self.client.get(

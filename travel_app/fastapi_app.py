@@ -110,7 +110,13 @@ def create_app(test_config=None):
                 return JSONResponse(
                     {"error": {"code": "rate_limited", "message": "Too many API requests"}, "request_id": request.state.request_id},
                     status_code=429,
-                    headers={"Retry-After": "60"},
+                    headers={
+                        "Retry-After": "60",
+                        "X-Request-ID": request.state.request_id,
+                        "X-RateLimit-Limit": str(rate_limit),
+                        "X-RateLimit-Remaining": "0",
+                        "Cache-Control": "no-store",
+                    },
                 )
         try:
             response = await call_next(request)

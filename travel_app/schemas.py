@@ -175,6 +175,15 @@ class AdminReviewReportPage(BaseModel):
     pages: int = Field(ge=0)
 
 
+class ReviewReportStatusIn(BaseModel):
+    status: str = Field(pattern="^(open|resolved|dismissed)$")
+
+
+class ReviewReportStatusOut(BaseModel):
+    id: int
+    status: str
+
+
 class ReviewPage(BaseModel):
     items: list[ReviewOut]
     page: int = Field(ge=1)

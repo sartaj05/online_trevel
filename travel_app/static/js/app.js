@@ -96,12 +96,13 @@ function filterDestinations() {
 
 const destinationFiltersKey = 'roamly-destination-filters';
 function persistDestinationFilters() {
-  sessionStorage.setItem(destinationFiltersKey, JSON.stringify({ search: searchInput?.value || '', category: categorySelect?.value || 'all' }));
+  sessionStorage.setItem(destinationFiltersKey, JSON.stringify({ search: searchInput?.value || '', category: categorySelect?.value || 'all', budget: budgetFilter?.value || '30000' }));
 }
 function syncFilterUrl() {
   const params = new URLSearchParams(window.location.search);
   if (searchInput?.value) params.set('q', searchInput.value); else params.delete('q');
   if (categorySelect?.value && categorySelect.value !== 'all') params.set('category', categorySelect.value); else params.delete('category');
+  if (budgetFilter?.value && budgetFilter.value !== '30000') params.set('budget', budgetFilter.value); else params.delete('budget');
   history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`.replace(/\?$/, ''));
 }
 searchInput?.addEventListener('input', () => { persistDestinationFilters(); syncFilterUrl(); filterDestinations(); });
@@ -111,16 +112,19 @@ document.querySelectorAll('[data-category-chip]').forEach((chip) => chip.addEven
   document.querySelectorAll('[data-category-chip]').forEach((item) => item.classList.toggle('is-active', item === chip));
   persistDestinationFilters(); syncFilterUrl(); filterDestinations();
 }));
-budgetFilter?.addEventListener('input', () => { if (budgetValue) budgetValue.textContent = Number(budgetFilter.value).toLocaleString('en-IN'); filterDestinations(); });
+budgetFilter?.addEventListener('input', () => { if (budgetValue) budgetValue.textContent = Number(budgetFilter.value).toLocaleString('en-IN'); persistDestinationFilters(); syncFilterUrl(); filterDestinations(); });
 sortSelect?.addEventListener('change', () => { window.location.href = `/destinations?sort=${encodeURIComponent(sortSelect.value)}`; });
 try {
   const savedFilters = JSON.parse(sessionStorage.getItem(destinationFiltersKey) || '{}');
   if (searchInput && savedFilters.search) searchInput.value = savedFilters.search;
   if (categorySelect && savedFilters.category) categorySelect.value = savedFilters.category;
+  if (budgetFilter && savedFilters.budget) budgetFilter.value = savedFilters.budget;
 } catch { /* Ignore unavailable session storage. */ }
 const urlFilters = new URLSearchParams(window.location.search);
 if (searchInput && urlFilters.get('q')) searchInput.value = urlFilters.get('q');
 if (categorySelect && urlFilters.get('category')) categorySelect.value = urlFilters.get('category');
+if (budgetFilter && urlFilters.get('budget')) budgetFilter.value = urlFilters.get('budget');
+if (budgetFilter && budgetValue) budgetValue.textContent = Number(budgetFilter.value).toLocaleString('en-IN');
 filterDestinations();
 document.querySelector('#clear-filters')?.addEventListener('click', () => {
   if (searchInput) searchInput.value = '';

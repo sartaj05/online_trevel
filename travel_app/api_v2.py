@@ -320,8 +320,18 @@ def booking_quote_v2(
 
 
 @router.post("/bookings", response_model=BookingOut, status_code=201, tags=["booking"], summary="Create a booking request")
-def create_booking_v2(payload: BookingCreateIn):
+def create_booking_v2(
+    payload: BookingCreateIn,
+    response: Response,
+    idempotency_key: str = Header(default="", alias="Idempotency-Key", max_length=120),
+):
     db = get_db()
+    idempotency_key = idempotency_key.strip() or None
+    if idempotency_key:
+        existing = db.execute("SELECT * FROM bookings WHERE idempotency_key = ?", (idempotency_key,)).fetchone()
+        if existing is not None:
+            response.status_code = 200
+            return BookingOut.model_validate(dict(existing))
     if payload.departure_date < date.today():
         raise HTTPException(status_code=422, detail="Departure date cannot be in the past")
     destination = db.execute(
@@ -337,7 +347,7 @@ def create_booking_v2(payload: BookingCreateIn):
     ).fetchone():
         raise HTTPException(status_code=409, detail="A similar pending request already exists for this destination and date")
     cursor = db.execute(
-        "INSERT INTO bookings (destination_id, full_name, email, phone, travelers, departure_date, notes, quoted_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO bookings (destination_id, full_name, email, phone, travelers, departure_date, notes, quoted_amount, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             payload.destination_id,
             payload.full_name.strip(),
@@ -347,6 +357,7 @@ def create_booking_v2(payload: BookingCreateIn):
             departure_date,
             payload.notes.strip(),
             destination["price"] * payload.travelers,
+            idempotency_key,
         ),
     )
     db.commit()

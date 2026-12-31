@@ -174,6 +174,45 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertTrue(float(metadata.headers["X-Process-Time-Ms"]) >= 0)
         self.assertEqual(metadata.headers["X-RateLimit-Limit"], "120")
 
+    def test_native_catalogue_and_booking_extensions(self):
+        categories = self.client.get("/api/v2/destination-categories")
+        filtered = self.client.get("/api/v2/destinations?min_price=18000&max_price=23000&sort=price_asc")
+        quote = self.client.get("/api/v2/booking-quote?destination_id=1&travelers=3")
+        detail = self.client.get("/api/v2/destinations/kashmir")
+        cached_detail = self.client.get(
+            "/api/v2/destinations/kashmir",
+            headers={"If-None-Match": detail.headers["ETag"]},
+        )
+        booking_payload = {
+            "destination_id": 1,
+            "full_name": "Aarav Sharma",
+            "email": "native@example.com",
+            "phone": "+91 98765 43210",
+            "travelers": 3,
+            "departure_date": (date.today() + timedelta(days=30)).isoformat(),
+            "notes": "Please keep the route relaxed.",
+        }
+        created = self.client.post(
+            "/api/v2/bookings",
+            headers={"Idempotency-Key": "native-trip-1"},
+            json=booking_payload,
+        )
+        repeated = self.client.post(
+            "/api/v2/bookings",
+            headers={"Idempotency-Key": "native-trip-1"},
+            json=booking_payload,
+        )
+        self.assertEqual(categories.status_code, 200)
+        self.assertIn("Mountains", categories.get_json()["items"])
+        self.assertEqual(filtered.status_code, 200)
+        self.assertTrue(all(18000 <= item["price"] <= 23000 for item in filtered.get_json()["items"]))
+        self.assertEqual(quote.get_json()["total"], 55500)
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(cached_detail.status_code, 304)
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(repeated.status_code, 200)
+        self.assertEqual(created.get_json()["id"], repeated.get_json()["id"])
+
     def test_provider_fallback_endpoints_are_safe_without_keys(self):
         suggestions = self.client.get("/api/v2/destination-suggestions?q=valley")
         attractions = self.client.get("/api/v2/destinations/kashmir/attractions")
@@ -218,6 +257,22 @@ class TravelAppTestCase(unittest.TestCase):
             "/api/v2/admin/provider-cache",
             headers={"X-Admin-Token": "admin-secret"},
         )
+        admin_summary = self.client.get(
+            "/api/v2/admin/summary",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
+        admin_bookings = self.client.get(
+            "/api/v2/admin/bookings",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
+        contact_messages = self.client.get(
+            "/api/v2/admin/contact-messages",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
+        audit_logs = self.client.get(
+            "/api/v2/admin/audit",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
         bulk = self.client.post(
             "/api/v2/admin/destinations/bulk",
             headers={"X-Admin-Token": "admin-secret"},
@@ -239,6 +294,13 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(listed.get_json()["total"], 1)
         self.assertEqual(cache_stats.status_code, 200)
         self.assertEqual(cache_stats.get_json()["total_entries"], 0)
+        self.assertEqual(admin_summary.status_code, 200)
+        self.assertEqual(admin_summary.get_json()["approved_reviews"], 0)
+        self.assertEqual(admin_bookings.status_code, 200)
+        self.assertEqual(admin_bookings.get_json()["total"], 0)
+        self.assertEqual(contact_messages.status_code, 200)
+        self.assertEqual(contact_messages.get_json()["total"], 0)
+        self.assertGreaterEqual(audit_logs.get_json()["total"], 1)
         self.assertEqual(bulk.status_code, 201)
         self.assertEqual(bulk.get_json()["processed"], 2)
         self.assertEqual(cache_clear.status_code, 200)

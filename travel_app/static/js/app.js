@@ -144,9 +144,28 @@ compareToggles.forEach((toggle) => toggle.addEventListener('change', () => {
   document.querySelector('#compare-bar')?.classList.toggle('is-visible', selected.length > 0);
 }));
 const comparePanel = document.querySelector('#compare-panel');
+const compareContent = document.querySelector('#compare-content');
+function createCompareItem(item) {
+  const article = document.createElement('article');
+  article.className = 'compare-item';
+  const state = document.createElement('p');
+  state.className = 'eyebrow';
+  state.textContent = item.dataset.compareState;
+  const title = document.createElement('h3');
+  title.textContent = item.dataset.compareName;
+  const price = document.createElement('strong');
+  price.textContent = `₹${Number(item.dataset.comparePrice).toLocaleString('en-IN')}`;
+  const duration = document.createElement('span');
+  duration.textContent = item.dataset.compareDuration;
+  const link = document.createElement('a');
+  link.href = `/destinations/${encodeURIComponent(item.dataset.compareId)}`;
+  link.textContent = 'View details →';
+  article.append(state, title, price, duration, link);
+  return article;
+}
 document.querySelector('#open-compare')?.addEventListener('click', () => {
   const selected = compareToggles.filter((item) => item.checked);
-  document.querySelector('#compare-content').innerHTML = selected.map((item) => `<article class="compare-item"><p class="eyebrow">${item.dataset.compareState}</p><h3>${item.dataset.compareName}</h3><strong>₹${Number(item.dataset.comparePrice).toLocaleString('en-IN')}</strong><span>${item.dataset.compareDuration}</span><a href="/destinations/${item.dataset.compareId}">View details →</a></article>`).join('');
+  compareContent?.replaceChildren(...selected.map(createCompareItem));
   comparePanel.hidden = false;
 });
 document.querySelector('#close-compare')?.addEventListener('click', () => { comparePanel.hidden = true; });

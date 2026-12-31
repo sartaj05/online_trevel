@@ -296,6 +296,29 @@ class DestinationStatsOut(BaseModel):
     max_price: int = Field(ge=0)
 
 
+class SavedTripOut(BaseModel):
+    id: int
+    destination_id: int
+    slug: str
+    name: str
+    state: str
+    category: str
+    price: int = Field(gt=0)
+    duration: str
+    image: str
+    created_at: str
+
+
+class SavedTripPage(BaseModel):
+    items: list[SavedTripOut]
+    total: int = Field(ge=0)
+
+
+class SavedTripActionOut(BaseModel):
+    destination_id: int
+    saved: bool
+
+
 class DestinationSearchOut(BaseModel):
     query: str
     local: list[DestinationSuggestionOut]

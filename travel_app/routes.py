@@ -392,6 +392,11 @@ def book():
     ), status_code
 
 
+@main.get("/booking-status")
+def booking_status():
+    return render_template("booking_status.html")
+
+
 @main.get("/booking/<int:booking_id>/success")
 def booking_success(booking_id):
     booking = get_db().execute(

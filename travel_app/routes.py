@@ -58,10 +58,12 @@ def _booking_cancellation_token(booking):
 
 @main.get("/")
 def home():
-    destinations = get_db().execute(
+    db = get_db()
+    destinations = db.execute(
         "SELECT * FROM destinations ORDER BY id LIMIT 3"
     ).fetchall()
-    return render_template("home.html", destinations=destinations)
+    destination_count = db.execute("SELECT COUNT(*) AS count FROM destinations").fetchone()["count"]
+    return render_template("home.html", destinations=destinations, destination_count=destination_count)
 
 
 @main.get("/destinations")

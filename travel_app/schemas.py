@@ -126,6 +126,12 @@ class ReviewOut(BaseModel):
     helpful_count: int = Field(ge=0)
 
 
+class ReviewCreateIn(BaseModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(min_length=10, max_length=1000)
+
+
 class ReviewPage(BaseModel):
     items: list[ReviewOut]
     page: int = Field(ge=1)

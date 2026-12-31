@@ -12,7 +12,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -255,6 +255,28 @@ def destination_search_v2(
         local=local.items,
         external=[item.__dict__ for item in external or ()],
         external_configured=bool(client.api_key),
+    )
+
+
+@router.post("/destinations/{slug}/reviews", response_model=ReviewOut, status_code=201, tags=["reviews"], summary="Create a destination review")
+def create_review_v2(slug: str, payload: ReviewCreateIn):
+    destination = get_db().execute("SELECT id FROM destinations WHERE slug = ?", (slug,)).fetchone()
+    if destination is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    db = get_db()
+    cursor = db.execute(
+        "INSERT INTO destination_reviews (destination_id, full_name, rating, comment) VALUES (?, ?, ?, ?)",
+        (destination["id"], payload.full_name.strip(), payload.rating, payload.comment.strip()),
+    )
+    db.commit()
+    row = db.execute("SELECT id, full_name, rating, comment, created_at FROM destination_reviews WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    return ReviewOut(
+        id=row["id"],
+        full_name=row["full_name"],
+        rating=row["rating"],
+        comment=row["comment"],
+        created_at=row["created_at"],
+        helpful_count=0,
     )
 
 

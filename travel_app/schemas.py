@@ -283,6 +283,19 @@ class DestinationCategoriesOut(BaseModel):
     items: list[str]
 
 
+class DestinationFiltersOut(BaseModel):
+    categories: list[str]
+    min_price: int = Field(ge=0)
+    max_price: int = Field(ge=0)
+
+
+class DestinationStatsOut(BaseModel):
+    total: int = Field(ge=0)
+    categories: dict[str, int] = Field(default_factory=dict)
+    min_price: int = Field(ge=0)
+    max_price: int = Field(ge=0)
+
+
 class DestinationSearchOut(BaseModel):
     query: str
     local: list[DestinationSuggestionOut]

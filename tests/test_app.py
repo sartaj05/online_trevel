@@ -213,6 +213,16 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(repeated.status_code, 200)
         self.assertEqual(created.get_json()["id"], repeated.get_json()["id"])
 
+    def test_destination_filter_metadata_and_stats(self):
+        filters = self.client.get("/api/v2/destinations/filters")
+        stats = self.client.get("/api/v2/destinations/stats")
+        self.assertEqual(filters.status_code, 200)
+        self.assertIn("Mountains", filters.get_json()["categories"])
+        self.assertLessEqual(filters.get_json()["min_price"], filters.get_json()["max_price"])
+        self.assertEqual(stats.status_code, 200)
+        self.assertEqual(stats.get_json()["total"], 8)
+        self.assertGreater(stats.get_json()["categories"]["Nature"], 0)
+
     def test_native_community_and_admin_actions(self):
         subscribed = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})
         repeated_subscription = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})

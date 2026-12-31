@@ -13,7 +13,7 @@ from .db import clear_provider_cache, close_db, get_db, prune_provider_cache
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -242,6 +242,32 @@ def destination_suggestions_v2(q: str = Query(default="", max_length=120), limit
 def destination_categories_v2():
     rows = get_db().execute("SELECT DISTINCT category FROM destinations WHERE category <> '' ORDER BY category").fetchall()
     return DestinationCategoriesOut(items=[row["category"] for row in rows])
+
+
+@router.get("/destinations/filters", response_model=DestinationFiltersOut, summary="Describe destination filters")
+def destination_filters_v2():
+    db = get_db()
+    categories = db.execute("SELECT DISTINCT category FROM destinations WHERE category <> '' ORDER BY category").fetchall()
+    prices = db.execute("SELECT COALESCE(MIN(price), 0) AS minimum, COALESCE(MAX(price), 0) AS maximum FROM destinations").fetchone()
+    return DestinationFiltersOut(
+        categories=[row["category"] for row in categories],
+        min_price=prices["minimum"],
+        max_price=prices["maximum"],
+    )
+
+
+@router.get("/destinations/stats", response_model=DestinationStatsOut, summary="Summarize the destination catalogue")
+def destination_stats_v2():
+    db = get_db()
+    total = db.execute("SELECT COUNT(*) AS count FROM destinations").fetchone()["count"]
+    category_rows = db.execute("SELECT category, COUNT(*) AS count FROM destinations GROUP BY category ORDER BY category").fetchall()
+    prices = db.execute("SELECT COALESCE(MIN(price), 0) AS minimum, COALESCE(MAX(price), 0) AS maximum FROM destinations").fetchone()
+    return DestinationStatsOut(
+        total=total,
+        categories={row["category"]: row["count"] for row in category_rows},
+        min_price=prices["minimum"],
+        max_price=prices["maximum"],
+    )
 
 
 @router.get("/destination-search", response_model=DestinationSearchOut, summary="Search curated and external destinations")

@@ -13,7 +13,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -633,6 +633,48 @@ def list_newsletter_subscribers_v2(
     pages = (total + limit - 1) // limit if total else 0
     return AdminNewsletterPage(
         items=[AdminNewsletterOut.model_validate(dict(row)) for row in rows],
+        page=page,
+        per_page=limit,
+        total=total,
+        pages=pages,
+    )
+
+
+@router.get(
+    "/admin/reviews",
+    response_model=AdminReviewPage,
+    tags=["admin"],
+    summary="List destination reviews for moderation",
+    dependencies=[Depends(require_admin_v2)],
+)
+def list_admin_reviews_v2(
+    q: str = Query(default="", max_length=120),
+    approved: int | None = Query(default=None, ge=0, le=1),
+    limit: int = Query(default=50, ge=1, le=100),
+    page: int = Query(default=1, ge=1),
+):
+    conditions = []
+    parameters = []
+    if q.strip():
+        value = f"%{q.strip()}%"
+        conditions.append("(r.full_name LIKE ? OR r.comment LIKE ? OR d.name LIKE ?)")
+        parameters.extend([value] * 3)
+    if approved is not None:
+        conditions.append("r.approved = ?")
+        parameters.append(approved)
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    db = get_db()
+    total = db.execute(
+        f"SELECT COUNT(*) AS count FROM destination_reviews r JOIN destinations d ON d.id = r.destination_id {where}",
+        parameters,
+    ).fetchone()["count"]
+    rows = db.execute(
+        f"SELECT r.id, r.full_name, d.name AS destination_name, r.rating, r.comment, r.approved, r.created_at, (SELECT COUNT(*) FROM review_votes v WHERE v.review_id = r.id) AS helpful_count FROM destination_reviews r JOIN destinations d ON d.id = r.destination_id {where} ORDER BY r.approved ASC, r.created_at DESC, r.id DESC LIMIT ? OFFSET ?",
+        (*parameters, limit, (page - 1) * limit),
+    ).fetchall()
+    pages = (total + limit - 1) // limit if total else 0
+    return AdminReviewPage(
+        items=[AdminReviewOut.model_validate(dict(row)) for row in rows],
         page=page,
         per_page=limit,
         total=total,

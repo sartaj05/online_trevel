@@ -383,6 +383,25 @@ class AdminNewsletterPage(BaseModel):
     pages: int = Field(ge=0)
 
 
+class AdminReviewOut(BaseModel):
+    id: int
+    full_name: str
+    destination_name: str
+    rating: int = Field(ge=1, le=5)
+    comment: str
+    approved: bool
+    created_at: str
+    helpful_count: int = Field(ge=0)
+
+
+class AdminReviewPage(BaseModel):
+    items: list[AdminReviewOut]
+    page: int = Field(ge=1)
+    per_page: int = Field(ge=1, le=100)
+    total: int = Field(ge=0)
+    pages: int = Field(ge=0)
+
+
 class NewsletterActionIn(BaseModel):
     email: str = Field(min_length=5, max_length=254)
 

@@ -16,6 +16,25 @@ function showToast(message) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
 }
 
+function readLocalStorage(key, fallback = '') {
+  try { return window.localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+}
+function writeLocalStorage(key, value) {
+  try { window.localStorage.setItem(key, value); } catch { /* Persistence is optional. */ }
+}
+function removeLocalStorage(key) {
+  try { window.localStorage.removeItem(key); } catch { /* Persistence is optional. */ }
+}
+function readSessionStorage(key, fallback = '') {
+  try { return window.sessionStorage.getItem(key) ?? fallback; } catch { return fallback; }
+}
+function writeSessionStorage(key, value) {
+  try { window.sessionStorage.setItem(key, value); } catch { /* Persistence is optional. */ }
+}
+function removeSessionStorage(key) {
+  try { window.sessionStorage.removeItem(key); } catch { /* Persistence is optional. */ }
+}
+
 document.querySelectorAll('img').forEach((image) => {
   image.addEventListener('error', () => {
     image.classList.add('image-fallback');
@@ -28,7 +47,7 @@ window.addEventListener('scroll', () => { backToTop?.classList.toggle('is-visibl
 backToTop?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
 const themeToggle = document.querySelector('#theme-toggle');
-const savedTheme = localStorage.getItem('roamly-theme');
+const savedTheme = readLocalStorage('roamly-theme');
 if (savedTheme === 'dark') document.documentElement.dataset.theme = 'dark';
 if (themeToggle) {
   const syncThemeButton = () => {
@@ -41,7 +60,7 @@ if (themeToggle) {
   themeToggle.addEventListener('click', () => {
     const dark = document.documentElement.dataset.theme === 'dark';
     document.documentElement.dataset.theme = dark ? 'light' : 'dark';
-    localStorage.setItem('roamly-theme', dark ? 'light' : 'dark');
+    writeLocalStorage('roamly-theme', dark ? 'light' : 'dark');
     syncThemeButton();
   });
 }
@@ -96,7 +115,7 @@ function filterDestinations() {
 
 const destinationFiltersKey = 'roamly-destination-filters';
 function persistDestinationFilters() {
-  sessionStorage.setItem(destinationFiltersKey, JSON.stringify({ search: searchInput?.value || '', category: categorySelect?.value || 'all', budget: budgetFilter?.value || '30000' }));
+  writeSessionStorage(destinationFiltersKey, JSON.stringify({ search: searchInput?.value || '', category: categorySelect?.value || 'all', budget: budgetFilter?.value || '30000' }));
 }
 function syncFilterUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -115,7 +134,7 @@ document.querySelectorAll('[data-category-chip]').forEach((chip) => chip.addEven
 budgetFilter?.addEventListener('input', () => { if (budgetValue) budgetValue.textContent = Number(budgetFilter.value).toLocaleString('en-IN'); persistDestinationFilters(); syncFilterUrl(); filterDestinations(); });
 sortSelect?.addEventListener('change', () => { window.location.href = `/destinations?sort=${encodeURIComponent(sortSelect.value)}`; });
 try {
-  const savedFilters = JSON.parse(sessionStorage.getItem(destinationFiltersKey) || '{}');
+  const savedFilters = JSON.parse(readSessionStorage(destinationFiltersKey, '{}'));
   if (searchInput && savedFilters.search) searchInput.value = savedFilters.search;
   if (categorySelect && savedFilters.category) categorySelect.value = savedFilters.category;
   if (budgetFilter && savedFilters.budget) budgetFilter.value = savedFilters.budget;
@@ -131,7 +150,7 @@ document.querySelector('#clear-filters')?.addEventListener('click', () => {
   if (categorySelect) categorySelect.value = 'all';
   if (budgetFilter) budgetFilter.value = '30000';
   if (budgetValue) budgetValue.textContent = '30,000';
-  sessionStorage.removeItem(destinationFiltersKey);
+  removeSessionStorage(destinationFiltersKey);
   syncFilterUrl();
   filterDestinations();
 });
@@ -490,15 +509,15 @@ if (bookingForm) {
     phoneInput.value = `${prefix}${digits.replace(/(\d{5})(\d{0,5})/, '$1 $2')}`.trim();
   });
   try {
-    const draft = JSON.parse(localStorage.getItem(bookingDraftKey) || '{}');
+    const draft = JSON.parse(readLocalStorage(bookingDraftKey, '{}'));
     Object.entries(draft).forEach(([name, value]) => { if (bookingForm.elements[name] && !bookingForm.elements[name].value) bookingForm.elements[name].value = value; });
   } catch { /* Ignore malformed draft data. */ }
   bookingForm.addEventListener('input', () => {
     const draft = {};
     ['destination_id', 'full_name', 'email', 'phone', 'travelers', 'departure_date', 'notes'].forEach((name) => { if (bookingForm.elements[name]) draft[name] = bookingForm.elements[name].value; });
-    localStorage.setItem(bookingDraftKey, JSON.stringify(draft));
+    writeLocalStorage(bookingDraftKey, JSON.stringify(draft));
   });
-  bookingForm.addEventListener('submit', (event) => { if (!event.defaultPrevented) localStorage.removeItem(bookingDraftKey); });
+  bookingForm.addEventListener('submit', (event) => { if (!event.defaultPrevented) removeLocalStorage(bookingDraftKey); });
 }
 bookingForm?.addEventListener('submit', (event) => {
   bookingForm.querySelectorAll('.client-form-error').forEach((error) => error.remove());
@@ -612,7 +631,7 @@ const favoritesKey = 'roamly-favorites';
 
 function readFavorites() {
   try {
-    return JSON.parse(localStorage.getItem(favoritesKey) || '[]');
+    return JSON.parse(readLocalStorage(favoritesKey, '[]'));
   } catch {
     return [];
   }
@@ -634,7 +653,7 @@ if (favoriteButtons.length) {
       favorites = favorites.includes(id)
         ? favorites.filter((favorite) => favorite !== id)
         : [...favorites, id];
-      localStorage.setItem(favoritesKey, JSON.stringify(favorites));
+      writeLocalStorage(favoritesKey, JSON.stringify(favorites));
       favoriteButtons.forEach((item) => syncFavoriteButton(item, favorites));
       showToast(favorites.includes(id) ? 'Trip saved for later.' : 'Trip removed from saved trips.');
     });
@@ -706,7 +725,7 @@ if (savedGrid) {
     });
 }
 document.querySelector('#clear-saved')?.addEventListener('click', () => {
-  localStorage.removeItem(favoritesKey);
+  removeLocalStorage(favoritesKey);
   window.location.reload();
 });
 

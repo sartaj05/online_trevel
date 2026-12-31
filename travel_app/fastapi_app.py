@@ -113,8 +113,13 @@ def create_app(test_config=None):
             response.headers["X-RateLimit-Limit"] = str(rate_limit)
             response.headers["X-RateLimit-Remaining"] = str(max(0, rate_limit - count))
         if request.url.path.startswith("/api/"):
-            response.headers["X-API-Version"] = "v1" if "/v1/" in request.url.path else "legacy"
-            if request.url.path.startswith("/api/v1/") and not request.url.path.startswith("/api/v1/admin") and request.method == "GET":
+            if request.url.path.startswith("/api/v2/"):
+                response.headers["X-API-Version"] = "v2"
+            elif request.url.path.startswith("/api/v1/"):
+                response.headers["X-API-Version"] = "v1"
+            else:
+                response.headers["X-API-Version"] = "legacy"
+            if request.url.path.startswith(("/api/v1/", "/api/v2/")) and "/admin/" not in request.url.path and request.method == "GET":
                 response.headers.setdefault("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
         if request.url.path.startswith("/static/"):
             response.headers.setdefault("Cache-Control", "public, max-age=86400")

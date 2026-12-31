@@ -367,6 +367,15 @@ class BookingOut(BaseModel):
     status: str
 
 
+class BookingStatusIn(BaseModel):
+    status: str = Field(pattern="^(pending|confirmed|cancelled|completed)$")
+
+
+class BookingStatusOut(BaseModel):
+    id: int
+    status: str
+
+
 class AdminBookingOut(BookingOut):
     destination_name: str
     destination_state: str

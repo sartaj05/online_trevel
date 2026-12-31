@@ -13,7 +13,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -477,6 +477,32 @@ def get_booking_v2(booking_id: int):
     if booking is None:
         raise HTTPException(status_code=404, detail="Booking not found")
     return BookingOut.model_validate(dict(booking))
+
+
+@router.post(
+    "/admin/bookings/{booking_id}/status",
+    response_model=BookingStatusOut,
+    tags=["admin"],
+    summary="Update booking status",
+    dependencies=[Depends(require_admin_v2)],
+)
+def update_booking_status_v2(booking_id: int, payload: BookingStatusIn):
+    transitions = {
+        "pending": {"pending", "confirmed", "cancelled"},
+        "confirmed": {"confirmed", "completed", "cancelled"},
+        "cancelled": {"cancelled"},
+        "completed": {"completed"},
+    }
+    db = get_db()
+    booking = db.execute("SELECT id, status FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    if booking is None:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    if payload.status not in transitions.get(booking["status"], set()):
+        raise HTTPException(status_code=409, detail=f"Cannot move booking from {booking['status']} to {payload.status}")
+    db.execute("UPDATE bookings SET status = ? WHERE id = ?", (payload.status, booking_id))
+    _write_admin_audit("booking.status_changed", "booking", booking_id, {"from": booking["status"], "to": payload.status})
+    db.commit()
+    return BookingStatusOut(id=booking_id, status=payload.status)
 
 
 @router.get(

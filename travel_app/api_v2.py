@@ -12,7 +12,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -410,6 +410,48 @@ def get_booking_v2(booking_id: int):
     if booking is None:
         raise HTTPException(status_code=404, detail="Booking not found")
     return BookingOut.model_validate(dict(booking))
+
+
+@router.get(
+    "/admin/bookings",
+    response_model=AdminBookingPage,
+    tags=["admin"],
+    summary="List booking requests",
+    dependencies=[Depends(require_admin_v2)],
+)
+def list_admin_bookings_v2(
+    q: str = Query(default="", max_length=120),
+    status: str = Query(default="", pattern="^(|pending|confirmed|cancelled|completed)$"),
+    limit: int = Query(default=50, ge=1, le=100),
+    page: int = Query(default=1, ge=1),
+):
+    conditions = []
+    parameters = []
+    if q.strip():
+        value = f"%{q.strip()}%"
+        conditions.append("(b.full_name LIKE ? OR b.email LIKE ? OR b.phone LIKE ? OR d.name LIKE ?)")
+        parameters.extend([value] * 4)
+    if status:
+        conditions.append("b.status = ?")
+        parameters.append(status)
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    db = get_db()
+    total = db.execute(
+        f"SELECT COUNT(*) AS count FROM bookings b JOIN destinations d ON d.id = b.destination_id {where}",
+        parameters,
+    ).fetchone()["count"]
+    rows = db.execute(
+        f"SELECT b.*, d.name AS destination_name, d.state AS destination_state FROM bookings b JOIN destinations d ON d.id = b.destination_id {where} ORDER BY b.created_at DESC, b.id DESC LIMIT ? OFFSET ?",
+        (*parameters, limit, (page - 1) * limit),
+    ).fetchall()
+    pages = (total + limit - 1) // limit if total else 0
+    return AdminBookingPage(
+        items=[AdminBookingOut.model_validate(dict(row)) for row in rows],
+        page=page,
+        per_page=limit,
+        total=total,
+        pages=pages,
+    )
 
 
 @router.put(

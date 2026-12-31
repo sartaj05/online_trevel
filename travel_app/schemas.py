@@ -328,6 +328,19 @@ class BookingOut(BaseModel):
     status: str
 
 
+class AdminBookingOut(BookingOut):
+    destination_name: str
+    destination_state: str
+
+
+class AdminBookingPage(BaseModel):
+    items: list[AdminBookingOut]
+    page: int = Field(ge=1)
+    per_page: int = Field(ge=1, le=100)
+    total: int = Field(ge=0)
+    pages: int = Field(ge=0)
+
+
 class HealthOut(BaseModel):
     status: str
     service: str = "roamly"

@@ -168,6 +168,7 @@ const destinationPicker = document.querySelector('[data-destination-picker]');
 const destinationSearchInput = document.querySelector('#destination-search-input');
 const destinationSuggestions = document.querySelector('#destination-suggestions');
 let destinationSearchTimer;
+let activeDestinationIndex = -1;
 
 function localDestinationSuggestions(query) {
   const normalized = query.trim().toLowerCase();
@@ -184,6 +185,7 @@ function localDestinationSuggestions(query) {
 
 function renderDestinationSuggestions(items) {
   if (!destinationSuggestions || !destinationSearchInput) return;
+  activeDestinationIndex = -1;
   destinationSuggestions.replaceChildren();
   if (!items.length) {
     const empty = document.createElement('p');
@@ -207,6 +209,19 @@ function renderDestinationSuggestions(items) {
   }
   destinationSuggestions.hidden = false;
   destinationSearchInput.setAttribute('aria-expanded', 'true');
+}
+
+function setActiveDestinationSuggestion(index) {
+  if (!destinationSuggestions) return;
+  const options = Array.from(destinationSuggestions.querySelectorAll('[data-destination-id]'));
+  if (!options.length) return;
+  activeDestinationIndex = (index + options.length) % options.length;
+  options.forEach((option, optionIndex) => {
+    const active = optionIndex === activeDestinationIndex;
+    option.classList.toggle('is-active', active);
+    option.setAttribute('aria-selected', String(active));
+  });
+  options[activeDestinationIndex].scrollIntoView({ block: 'nearest' });
 }
 
 function closeDestinationSuggestions() {
@@ -245,7 +260,25 @@ if (destinationPicker && destinationSearchInput && destinationSuggestions) {
   });
   destinationSearchInput.addEventListener('focus', () => loadDestinationSuggestions(destinationSearchInput.value));
   destinationSearchInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeDestinationSuggestions();
+    if (event.key === 'Escape') {
+      activeDestinationIndex = -1;
+      closeDestinationSuggestions();
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveDestinationSuggestion(activeDestinationIndex + 1);
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveDestinationSuggestion(activeDestinationIndex - 1);
+    }
+    if (event.key === 'Enter' && activeDestinationIndex >= 0) {
+      const option = destinationSuggestions.querySelectorAll('[data-destination-id]')[activeDestinationIndex];
+      if (option) {
+        event.preventDefault();
+        selectDestination(option.dataset.destinationId);
+      }
+    }
   });
   destinationSuggestions.addEventListener('click', (event) => {
     const option = event.target.closest('[data-destination-id]');

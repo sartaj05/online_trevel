@@ -282,7 +282,7 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .destination-suggestions { position: absolute; z-index: 5; top: 70px; right: 0; left: 0; overflow: hidden; border: 1px solid var(--line); background: white; box-shadow: 0 18px 36px rgba(19,35,42,.12); }
 .destination-suggestion { display: grid; width: 100%; gap: 3px; padding: 13px 14px; border: 0; border-bottom: 1px solid var(--line); background: white; color: var(--ink); text-align: left; cursor: pointer; }
 .destination-suggestion:last-child { border-bottom: 0; }
-.destination-suggestion:hover, .destination-suggestion:focus-visible { background: #f4eee6; outline: 0; }
+.destination-suggestion:hover, .destination-suggestion:focus-visible, .destination-suggestion.is-active { background: #f4eee6; outline: 0; }
 .destination-suggestion strong { font-size: 13px; font-weight: 700; }
 .destination-suggestion span, .destination-suggestions-empty { color: var(--muted); font-size: 11px; letter-spacing: 0; text-transform: none; }
 .destination-suggestions-empty { margin: 0; padding: 14px; }

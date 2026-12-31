@@ -712,12 +712,8 @@ function createSavedDestinationCard(destination) {
 if (savedGrid) {
   const savedEmpty = document.querySelector('#saved-empty');
   const savedStatus = document.querySelector('#saved-status');
-  const savedIds = readFavorites();
-  fetch('/api/v1/destinations?limit=50')
-    .then((response) => response.json())
-    .then((destinations) => {
+  const renderSavedTrips = (saved) => {
       savedGrid.querySelectorAll('.saved-skeleton').forEach((skeleton) => skeleton.remove());
-      const saved = destinations.filter((destination) => savedIds.includes(destination.slug));
       savedGrid.setAttribute('aria-busy', 'false');
       if (!saved.length) {
         savedEmpty.hidden = false;
@@ -728,13 +724,22 @@ if (savedGrid) {
       savedEmpty.remove();
       savedGrid.replaceChildren(...saved.map(createSavedDestinationCard));
       if (savedStatus) savedStatus.textContent = `${saved.length} saved trip${saved.length === 1 ? '' : 's'} loaded.`;
-    })
+  };
+  fetch('/api/v2/saved-trips')
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error('saved trips unavailable')))
+    .then((payload) => renderSavedTrips(payload.items || []))
     .catch(() => {
-      savedGrid.querySelectorAll('.saved-skeleton').forEach((skeleton) => skeleton.remove());
-      savedGrid.setAttribute('aria-busy', 'false');
-      savedEmpty.hidden = false;
-      savedEmpty.textContent = 'Saved trips are temporarily unavailable.';
-      if (savedStatus) savedStatus.textContent = 'Saved trips are temporarily unavailable.';
+      const savedIds = readFavorites();
+      fetch('/api/v1/destinations?limit=50')
+        .then((response) => response.json())
+        .then((destinations) => renderSavedTrips(destinations.filter((destination) => savedIds.includes(destination.slug))))
+        .catch(() => {
+          savedGrid.querySelectorAll('.saved-skeleton').forEach((skeleton) => skeleton.remove());
+          savedGrid.setAttribute('aria-busy', 'false');
+          savedEmpty.hidden = false;
+          savedEmpty.textContent = 'Saved trips are temporarily unavailable.';
+          if (savedStatus) savedStatus.textContent = 'Saved trips are temporarily unavailable.';
+        });
     });
 }
 document.querySelector('#clear-saved')?.addEventListener('click', () => {

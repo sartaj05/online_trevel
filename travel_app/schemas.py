@@ -398,6 +398,25 @@ class CancellationOut(BaseModel):
     status: str
 
 
+class AdminCancellationOut(BaseModel):
+    id: int
+    booking_id: int
+    full_name: str
+    email: str
+    destination_name: str
+    reason: str
+    status: str
+    created_at: str
+
+
+class AdminCancellationPage(BaseModel):
+    items: list[AdminCancellationOut]
+    page: int = Field(ge=1)
+    per_page: int = Field(ge=1, le=100)
+    total: int = Field(ge=0)
+    pages: int = Field(ge=0)
+
+
 class BookingOut(BaseModel):
     id: int
     destination_id: int

@@ -1,6 +1,7 @@
 """Native FastAPI v2 endpoints with typed OpenAPI contracts."""
 
 from datetime import date, timedelta
+import hashlib
 
 import hmac
 
@@ -101,7 +102,7 @@ def list_destinations_v2(
 
 
 @router.get("/destinations/{slug}", response_model=DestinationDetailOut, summary="Get a destination")
-def get_destination_v2(slug: str):
+def get_destination_v2(slug: str, request: Request, response: Response):
     db = get_db()
     destination = db.execute("SELECT * FROM destinations WHERE slug = ?", (slug,)).fetchone()
     if destination is None:
@@ -112,6 +113,13 @@ def get_destination_v2(slug: str):
         "SELECT COUNT(*) AS count, COALESCE(ROUND(AVG(rating), 1), 0) AS average FROM destination_reviews WHERE destination_id = ? AND approved = 1",
         (destination["id"],),
     ).fetchone()
+    etag = hashlib.sha256(
+        f"{destination['id']}:{destination['last_synced_at']}:{summary['count']}:{summary['average']}".encode("utf-8")
+    ).hexdigest()
+    quoted_etag = f'"{etag}"'
+    response.headers["ETag"] = quoted_etag
+    if request.headers.get("if-none-match", "").strip() == quoted_etag:
+        return Response(status_code=304, headers={"ETag": quoted_etag})
     payload = dict(destination)
     payload["reviews"] = ReviewSummary(count=summary["count"], average=summary["average"])
     return DestinationDetailOut.model_validate(payload)

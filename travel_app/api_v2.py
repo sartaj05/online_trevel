@@ -317,3 +317,23 @@ def list_admin_destinations_v2(
         total=total,
         pages=pages,
     )
+
+
+@router.get(
+    "/admin/provider-cache",
+    response_model=ProviderCacheStatsOut,
+    tags=["admin"],
+    summary="Inspect provider cache health",
+    dependencies=[Depends(require_admin_v2)],
+)
+def provider_cache_stats_v2():
+    db = get_db()
+    total = db.execute("SELECT COUNT(*) AS count FROM provider_cache").fetchone()["count"]
+    provider_rows = db.execute("SELECT provider, COUNT(*) AS count FROM provider_cache GROUP BY provider ORDER BY provider").fetchall()
+    bounds = db.execute("SELECT MIN(fetched_at) AS oldest, MAX(fetched_at) AS newest FROM provider_cache").fetchone()
+    return ProviderCacheStatsOut(
+        total_entries=total,
+        providers={row["provider"]: row["count"] for row in provider_rows},
+        oldest=bounds["oldest"],
+        newest=bounds["newest"],
+    )

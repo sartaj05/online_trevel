@@ -275,6 +275,43 @@ function updateBookingNotesCount() {
 bookingNotes?.addEventListener('input', updateBookingNotesCount);
 updateBookingNotesCount();
 
+const weatherCard = document.querySelector('[data-weather-card]');
+const liveDestinationSlug = document.querySelector('[data-destination-slug]')?.dataset.destinationSlug;
+const weatherLabels = { 0: 'Clear skies', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast', 45: 'Misty', 48: 'Misty', 51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle', 61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 80: 'Rain showers', 81: 'Rain showers', 82: 'Heavy showers', 95: 'Thunderstorms' };
+
+function renderWeather(payload) {
+  if (!weatherCard) return;
+  weatherCard.replaceChildren();
+  const heading = document.createElement('p');
+  heading.className = 'eyebrow';
+  heading.textContent = `Destination weather · ${payload.timezone}`;
+  const grid = document.createElement('div');
+  grid.className = 'weather-grid';
+  (payload.days || []).slice(0, 5).forEach((day) => {
+    const item = document.createElement('article');
+    item.className = 'weather-day';
+    const date = document.createElement('strong');
+    date.textContent = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${day.date}T12:00:00`));
+    const condition = document.createElement('span');
+    condition.textContent = weatherLabels[day.weather_code] || 'Changing conditions';
+    const temperature = document.createElement('b');
+    temperature.textContent = `${Math.round(day.maximum_celsius ?? 0)}° / ${Math.round(day.minimum_celsius ?? 0)}°`;
+    const rain = document.createElement('small');
+    rain.textContent = `${day.precipitation_probability ?? 0}% rain chance`;
+    item.append(date, condition, temperature, rain);
+    grid.appendChild(item);
+  });
+  weatherCard.append(heading, grid);
+  if (payload.cached) weatherCard.dataset.cached = 'true';
+}
+
+if (weatherCard && liveDestinationSlug) {
+  fetch(`/api/v2/destinations/${encodeURIComponent(liveDestinationSlug)}/weather`)
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error('weather unavailable')))
+    .then(renderWeather)
+    .catch(() => { weatherCard.innerHTML = '<p class="eyebrow">Destination weather</p><p>Live forecast is temporarily unavailable. Your trip request still works normally.</p>'; });
+}
+
 const contactMessage = document.querySelector('#contact-message');
 const contactMessageCount = document.querySelector('#contact-message-count');
 function updateContactMessageCount() {

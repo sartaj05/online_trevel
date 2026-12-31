@@ -77,6 +77,23 @@ class ProviderCacheStatsOut(BaseModel):
     newest: str | None = None
 
 
+class AuditLogOut(BaseModel):
+    id: int
+    action: str
+    entity_type: str
+    entity_id: int | None = None
+    details: dict[str, object] = Field(default_factory=dict)
+    created_at: str
+
+
+class AuditLogPage(BaseModel):
+    items: list[AuditLogOut]
+    page: int = Field(ge=1)
+    per_page: int = Field(ge=1, le=100)
+    total: int = Field(ge=0)
+    pages: int = Field(ge=0)
+
+
 class CacheClearOut(BaseModel):
     status: str
     removed_entries: int = Field(ge=0)

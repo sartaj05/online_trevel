@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 import hashlib
+import json
 
 import hmac
 
@@ -11,7 +12,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -503,6 +504,52 @@ def provider_cache_stats_v2():
         oldest=bounds["oldest"],
         newest=bounds["newest"],
     )
+
+
+@router.get(
+    "/admin/audit",
+    response_model=AuditLogPage,
+    tags=["admin"],
+    summary="List operational audit events",
+    dependencies=[Depends(require_admin_v2)],
+)
+def list_audit_logs_v2(
+    action: str = Query(default="", max_length=80),
+    entity_type: str = Query(default="", max_length=40),
+    limit: int = Query(default=50, ge=1, le=100),
+    page: int = Query(default=1, ge=1),
+):
+    conditions = []
+    parameters = []
+    if action.strip():
+        conditions.append("action = ?")
+        parameters.append(action.strip())
+    if entity_type.strip():
+        conditions.append("entity_type = ?")
+        parameters.append(entity_type.strip())
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    db = get_db()
+    total = db.execute(f"SELECT COUNT(*) AS count FROM audit_logs {where}", parameters).fetchone()["count"]
+    rows = db.execute(
+        f"SELECT * FROM audit_logs {where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+        (*parameters, limit, (page - 1) * limit),
+    ).fetchall()
+    pages = (total + limit - 1) // limit if total else 0
+    items = []
+    for row in rows:
+        try:
+            details = json.loads(row["details"])
+        except (TypeError, json.JSONDecodeError):
+            details = {}
+        items.append(AuditLogOut(
+            id=row["id"],
+            action=row["action"],
+            entity_type=row["entity_type"],
+            entity_id=row["entity_id"],
+            details=details if isinstance(details, dict) else {},
+            created_at=row["created_at"],
+        ))
+    return AuditLogPage(items=items, page=page, per_page=limit, total=total, pages=pages)
 
 
 @router.post(

@@ -8,8 +8,9 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from .db import close_db, get_db
 from .providers.attractions_service import AttractionsService
+from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, ReviewOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, PlaceSearchOut, ReviewOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -111,6 +112,22 @@ def get_destination_attractions_v2(request: Request, slug: str):
         cache_ttl=request.app.config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
     ).get_attractions(destination)
     return AttractionsOut.model_validate(payload)
+
+
+@router.get("/places/search", response_model=PlaceSearchOut, summary="Search external places")
+def search_places_v2(request: Request, q: str = Query(min_length=2, max_length=120)):
+    client = GooglePlacesClient(
+        api_key=request.app.config.get("GOOGLE_PLACES_API_KEY"),
+        base_url=request.app.config.get("GOOGLE_PLACES_BASE_URL"),
+        timeout=request.app.config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
+    )
+    items = client.search_text(q.strip()) if client.api_key else None
+    return PlaceSearchOut(
+        query=q.strip(),
+        provider=client.provider_name,
+        configured=bool(client.api_key),
+        items=[item.__dict__ for item in items or ()],
+    )
 
 
 @router.get("/destinations/{slug}/reviews", response_model=list[ReviewOut], tags=["reviews"], summary="List approved destination reviews")

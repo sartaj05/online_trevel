@@ -45,6 +45,8 @@ The application keeps its curated destination catalogue locally and enriches des
 
 All external responses are cached in SQLite and the UI falls back to the local catalogue when a provider is unavailable. See [docs/API.md](docs/API.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the endpoint and configuration details.
 
+Administrators can manage the catalogue without editing seed code through the protected v2 endpoints. Send `X-Admin-Token` to `PUT /api/v2/admin/destinations/{slug}` and use `GET /api/v2/admin/destinations` to review managed records.
+
 For the application structure, environment variables, API routes and admin configuration, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/API.md](docs/API.md).
 
 To enable the protected booking dashboard locally:

@@ -131,23 +131,26 @@ def get_destination_insights_v2(request: Request, slug: str):
     destination = get_db().execute("SELECT * FROM destinations WHERE slug = ?", (slug,)).fetchone()
     if destination is None:
         raise HTTPException(status_code=404, detail="Destination not found")
-    config = request.app.config
-    weather_payload = WeatherService(
-        enabled=config.get("WEATHER_PROVIDER_ENABLED", True),
-        timeout=config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
-        cache_ttl=config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
-    ).get_forecast(destination)
-    attractions_payload = AttractionsService(
-        api_key=config.get("OPENTRIPMAP_API_KEY"),
-        base_url=config.get("OPENTRIPMAP_BASE_URL"),
-        timeout=config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
-        cache_ttl=config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
-    ).get_attractions(destination)
-    return DestinationInsightsOut(
-        destination=destination["name"],
-        weather=WeatherOut.model_validate(weather_payload) if weather_payload else None,
-        attractions=AttractionsOut.model_validate(attractions_payload),
-    )
+    try:
+        config = request.app.config
+        weather_payload = WeatherService(
+            enabled=config.get("WEATHER_PROVIDER_ENABLED", True),
+            timeout=config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
+            cache_ttl=config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
+        ).get_forecast(destination)
+        attractions_payload = AttractionsService(
+            api_key=config.get("OPENTRIPMAP_API_KEY"),
+            base_url=config.get("OPENTRIPMAP_BASE_URL"),
+            timeout=config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
+            cache_ttl=config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
+        ).get_attractions(destination)
+        return DestinationInsightsOut(
+            destination=destination["name"],
+            weather=WeatherOut.model_validate(weather_payload) if weather_payload else None,
+            attractions=AttractionsOut.model_validate(attractions_payload),
+        )
+    finally:
+        close_db()
 
 
 @router.get("/places/search", response_model=PlaceSearchOut, summary="Search external places")

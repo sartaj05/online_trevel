@@ -31,10 +31,14 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 - `GET /api/v2/destinations/{slug}/attractions` returns optional nearby OpenTripMap places.
 - `GET /api/v2/destination-suggestions?q=valley` returns local fallback suggestions for the booking picker.
 - `GET /api/v2/places/search?q=Shillong` searches Google Places from the backend when configured.
+- `GET /api/v2/destinations/{slug}/insights` combines weather and nearby attractions for one UI request.
 - `GET /api/v2/booking-rules` returns booking constraints.
 - `POST /api/v2/contact` validates and stores a contact message.
 - `POST /api/v2/bookings/{id}/cancellation` creates a cancellation request.
 - `GET /api/v2/admin/bookings/{id}` uses the `X-Admin-Token` header.
+- `PUT /api/v2/admin/destinations/{slug}` creates or updates a curated destination.
+- `GET /api/v2/admin/destinations` lists managed destinations with optional `q` and `source` filters.
+- `GET /api/v2/admin/provider-cache` reports cached provider response counts and timestamps.
 
 Provider responses are deliberately optional. Without external keys, destination suggestions and package data continue to come from SQLite; attractions report `configured: false`, and weather returns a documented `503` response when disabled or unavailable.
 

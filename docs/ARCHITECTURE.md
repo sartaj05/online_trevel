@@ -21,6 +21,7 @@ Browser
 - `travel_app/db.py` owns SQLite connection lifecycle and seed data.
 - `travel_app/providers/` normalizes Open-Meteo, OpenTripMap and Google Places responses.
 - `provider_cache` stores external JSON responses so provider outages do not break the catalogue.
+- Protected v2 admin endpoints manage destination records without changing Python seed data.
 - `travel_app/schema.sql` is the database contract for destinations and booking requests.
 - `travel_app/templates/` contains the shared layout and page views.
 - `travel_app/static/` contains CSS, JavaScript and image assets.

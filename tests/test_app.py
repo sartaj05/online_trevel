@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import os
 import re
 import tempfile
@@ -8,7 +9,7 @@ from datetime import date, timedelta
 import httpx
 
 from travel_app import create_app
-from travel_app.db import get_db
+from travel_app.db import close_db, get_db
 
 
 class ResponseAdapter:
@@ -69,6 +70,8 @@ class TravelAppTestCase(unittest.TestCase):
         self.client = SyncASGIClient(self.app)
 
     def tearDown(self):
+        close_db()
+        gc.collect()
         os.close(self.db_fd)
         os.unlink(self.db_path)
 

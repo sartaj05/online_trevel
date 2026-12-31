@@ -113,11 +113,23 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE INDEX IF NOT EXISTS idx_destinations_category
     ON destinations(category);
 
+CREATE INDEX IF NOT EXISTS idx_destinations_data_source
+    ON destinations(data_source);
+
 CREATE INDEX IF NOT EXISTS idx_provider_cache_provider
     ON provider_cache(provider);
 
 CREATE INDEX IF NOT EXISTS idx_bookings_duplicate_lookup
     ON bookings(destination_id, email, departure_date, status);
+
+CREATE INDEX IF NOT EXISTS idx_reviews_destination_approved_created
+    ON destination_reviews(destination_id, approved, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_bookings_status_created
+    ON bookings(status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_contact_status_created
+    ON contact_messages(status, created_at DESC);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_open_cancellation_per_booking
     ON booking_cancellations(booking_id) WHERE status = 'requested';

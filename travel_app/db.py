@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-CURRENT_SCHEMA_VERSION = 3
+CURRENT_SCHEMA_VERSION = 4
 _db_context = ContextVar("roamly_db", default=None)
 _database_path_context = ContextVar("roamly_database_path", default=None)
 
@@ -245,7 +245,11 @@ def _ensure_schema_compatibility():
         """
     )
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_destinations_coordinates ON destinations(latitude, longitude)")
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_destinations_data_source ON destinations(data_source)")
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_provider_cache_provider ON provider_cache(provider)")
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_reviews_destination_approved_created ON destination_reviews(destination_id, approved, created_at DESC)")
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_bookings_status_created ON bookings(status, created_at DESC)")
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_contact_status_created ON contact_messages(status, created_at DESC)")
     get_db().commit()
 
     columns = {

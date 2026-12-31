@@ -305,13 +305,6 @@ function renderWeather(payload) {
   if (payload.cached) weatherCard.dataset.cached = 'true';
 }
 
-if (weatherCard && liveDestinationSlug) {
-  fetch(`/api/v2/destinations/${encodeURIComponent(liveDestinationSlug)}/weather`)
-    .then((response) => response.ok ? response.json() : Promise.reject(new Error('weather unavailable')))
-    .then(renderWeather)
-    .catch(() => { weatherCard.innerHTML = '<p class="eyebrow">Destination weather</p><p>Live forecast is temporarily unavailable. Your trip request still works normally.</p>'; });
-}
-
 const attractionsCard = document.querySelector('[data-attractions-card]');
 function renderAttractions(payload) {
   if (!attractionsCard) return;
@@ -355,11 +348,23 @@ function renderAttractions(payload) {
   attractionsCard.appendChild(list);
 }
 
-if (attractionsCard && liveDestinationSlug) {
-  fetch(`/api/v2/destinations/${encodeURIComponent(liveDestinationSlug)}/attractions`)
-    .then((response) => response.ok ? response.json() : Promise.reject(new Error('attractions unavailable')))
-    .then(renderAttractions)
-    .catch(() => { attractionsCard.innerHTML = '<p class="eyebrow">Nearby highlights</p><p>Nearby places are temporarily unavailable.</p>'; });
+function renderInsights(payload) {
+  if (payload.weather) {
+    renderWeather(payload.weather);
+  } else if (weatherCard) {
+    weatherCard.innerHTML = '<p class="eyebrow">Destination weather</p><p>Live forecast is temporarily unavailable. Your trip request still works normally.</p>';
+  }
+  renderAttractions(payload.attractions || { configured: false, items: [] });
+}
+
+if ((weatherCard || attractionsCard) && liveDestinationSlug) {
+  fetch(`/api/v2/destinations/${encodeURIComponent(liveDestinationSlug)}/insights`)
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error('insights unavailable')))
+    .then(renderInsights)
+    .catch(() => {
+      if (weatherCard) weatherCard.innerHTML = '<p class="eyebrow">Destination weather</p><p>Live insights are temporarily unavailable. Your trip request still works normally.</p>';
+      if (attractionsCard) attractionsCard.innerHTML = '<p class="eyebrow">Nearby highlights</p><p>Live insights are temporarily unavailable.</p>';
+    });
 }
 
 const contactMessage = document.querySelector('#contact-message');

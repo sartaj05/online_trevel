@@ -50,10 +50,15 @@ def list_destinations_v2(
     response: Response,
     q: str = Query(default="", max_length=120),
     category: str = Query(default="", max_length=60),
+    min_price: int | None = Query(default=None, ge=0, le=10_000_000),
+    max_price: int | None = Query(default=None, ge=0, le=10_000_000),
+    sort: str = Query(default="featured", pattern="^(featured|price_asc|price_desc|name)$"),
     limit: int = Query(default=20, ge=1, le=50),
     page: int = Query(default=1, ge=1),
 ):
     del request
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise HTTPException(status_code=422, detail="min_price cannot exceed max_price")
     conditions = []
     parameters = []
     if q.strip():
@@ -63,11 +68,22 @@ def list_destinations_v2(
     if category.strip():
         conditions.append("LOWER(category) = LOWER(?)")
         parameters.append(category.strip())
+    if min_price is not None:
+        conditions.append("price >= ?")
+        parameters.append(min_price)
+    if max_price is not None:
+        conditions.append("price <= ?")
+        parameters.append(max_price)
     where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    order_clause = {
+        "price_asc": "price ASC, id ASC",
+        "price_desc": "price DESC, id ASC",
+        "name": "name ASC, id ASC",
+    }.get(sort, "id ASC")
     db = get_db()
     total = db.execute(f"SELECT COUNT(*) AS count FROM destinations {where}", parameters).fetchone()["count"]
     rows = db.execute(
-        f"SELECT * FROM destinations {where} ORDER BY id LIMIT ? OFFSET ?",
+        f"SELECT * FROM destinations {where} ORDER BY {order_clause} LIMIT ? OFFSET ?",
         (*parameters, limit, (page - 1) * limit),
     ).fetchall()
     pages = (total + limit - 1) // limit if total else 0

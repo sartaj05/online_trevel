@@ -144,6 +144,7 @@ class TravelAppTestCase(unittest.TestCase):
     def test_native_fastapi_v2_contracts(self):
         destinations = self.client.get("/api/v2/destinations?limit=2")
         detail = self.client.get("/api/v2/destinations/kashmir")
+        search = self.client.get("/api/v2/destination-search?q=valley")
         rules = self.client.get("/api/v2/booking-rules")
         metadata = self.client.get("/api/v2/meta")
         live = self.client.get("/health/live")
@@ -156,7 +157,13 @@ class TravelAppTestCase(unittest.TestCase):
         denied_admin = self.client.get("/api/v2/admin/bookings/1")
         self.assertEqual(destinations.status_code, 200)
         self.assertEqual(len(destinations.get_json()["items"]), 2)
+        self.assertEqual(destinations.headers["X-Total-Count"], "8")
+        self.assertEqual(destinations.headers["X-Page"], "1")
+        self.assertEqual(destinations.headers["X-Per-Page"], "2")
         self.assertEqual(detail.get_json()["slug"], "kashmir")
+        self.assertEqual(search.status_code, 200)
+        self.assertGreaterEqual(len(search.get_json()["local"]), 1)
+        self.assertFalse(search.get_json()["external_configured"])
         self.assertEqual(rules.get_json()["currency"], "INR")
         self.assertEqual(metadata.get_json()["api_version"], "v2")
         self.assertEqual(live.status_code, 200)
@@ -211,6 +218,18 @@ class TravelAppTestCase(unittest.TestCase):
             "/api/v2/admin/provider-cache",
             headers={"X-Admin-Token": "admin-secret"},
         )
+        bulk = self.client.post(
+            "/api/v2/admin/destinations/bulk",
+            headers={"X-Admin-Token": "admin-secret"},
+            json={"items": [
+                {"slug": "test-valley", **payload},
+                {"slug": "second-valley", **{**payload, "name": "Second Test Valley"}},
+            ]},
+        )
+        cache_clear = self.client.post(
+            "/api/v2/admin/provider-cache/clear",
+            headers={"X-Admin-Token": "admin-secret"},
+        )
         self.app.config["WEATHER_PROVIDER_ENABLED"] = False
         insights = self.client.get("/api/v2/destinations/test-valley/insights")
         self.assertEqual(denied.status_code, 401)
@@ -220,6 +239,10 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(listed.get_json()["total"], 1)
         self.assertEqual(cache_stats.status_code, 200)
         self.assertEqual(cache_stats.get_json()["total_entries"], 0)
+        self.assertEqual(bulk.status_code, 201)
+        self.assertEqual(bulk.get_json()["processed"], 2)
+        self.assertEqual(cache_clear.status_code, 200)
+        self.assertEqual(cache_clear.get_json()["removed_entries"], 0)
         self.assertEqual(insights.status_code, 200)
         self.assertIsNone(insights.get_json()["weather"])
         self.assertFalse(insights.get_json()["attractions"]["configured"])

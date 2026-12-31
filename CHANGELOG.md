@@ -8,6 +8,7 @@
 - Added Docker health checks, database schema tracking, backup CLI support, Ruff linting, coverage reporting and responsive QA documentation.
 - Added 30 incremental API-backed travel updates: destination coordinates, provider-neutral models, Open-Meteo weather, OpenTripMap attractions, Google Places search, SQLite response caching, stale-cache fallback, searchable booking destinations, live destination insight cards, provider health reporting and contract tests.
 - Added 10 catalogue and UX updates: protected destination upsert/list APIs, provider-cache statistics, aggregated insights, one-request detail loading, freshness labels, keyboard-complete destination search, retryable live panels and expanded contract coverage.
+- Added 10 platform and experience updates: provider-cache invalidation, bulk catalogue upserts, merged local/external search, pagination headers, destination SEO metadata, service-worker lifecycle cleanup, installable PWA metadata, accessible combobox announcements, compact mobile actions and regression documentation.
 
 ## 0.2.0
 

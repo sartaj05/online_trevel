@@ -25,11 +25,13 @@ Invoke-RestMethod "http://127.0.0.1:5000/api/v1/destinations?category=Nature"
 The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`:
 
 - `GET /api/v2/destinations` returns a typed paginated response.
+  It also returns `X-Total-Count`, `X-Page`, `X-Per-Page` and `X-Total-Pages` headers for clients that paginate without parsing the body.
 - `GET /api/v2/destinations/{slug}` returns destination details and review summary.
 - `GET /api/v2/destinations/{slug}/reviews` returns approved reviews.
 - `GET /api/v2/destinations/{slug}/weather` returns a cached Open-Meteo forecast.
 - `GET /api/v2/destinations/{slug}/attractions` returns optional nearby OpenTripMap places.
 - `GET /api/v2/destination-suggestions?q=valley` returns local fallback suggestions for the booking picker.
+- `GET /api/v2/destination-search?q=valley` merges local catalogue matches with Google Places matches when a key is configured.
 - `GET /api/v2/places/search?q=Shillong` searches Google Places from the backend when configured.
 - `GET /api/v2/destinations/{slug}/insights` combines weather and nearby attractions for one UI request.
 - `GET /api/v2/booking-rules` returns booking constraints.
@@ -39,10 +41,16 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 - `PUT /api/v2/admin/destinations/{slug}` creates or updates a curated destination.
 - `GET /api/v2/admin/destinations` lists managed destinations with optional `q` and `source` filters.
 - `GET /api/v2/admin/provider-cache` reports cached provider response counts and timestamps.
+- `POST /api/v2/admin/provider-cache/clear?provider=weather` invalidates all provider cache entries, or only one provider when supplied.
+- `POST /api/v2/admin/destinations/bulk` creates or updates up to 100 managed destinations in one authenticated request.
 
 Provider responses are deliberately optional. Without external keys, destination suggestions and package data continue to come from SQLite; attractions report `configured: false`, and weather returns a documented `503` response when disabled or unavailable.
 
 All API responses include `X-Request-ID`, `X-Process-Time-Ms`, and rate-limit headers. Configure allowed browser origins with `ROAMLY_CORS_ORIGINS`, using comma-separated origins. The default API quota is 120 requests per minute per client/path and can be changed with `ROAMLY_RATE_LIMIT_PER_MINUTE`.
+
+## Offline and installable UI
+
+The frontend publishes `/static/manifest.webmanifest` and a versioned service worker. Static assets are cached for repeat visits, obsolete caches are removed during activation, and navigation falls back to the offline page when the network is unavailable. The service worker is enabled on HTTPS deployments and local development hosts.
 
 ## Admin booking status
 

@@ -13,7 +13,7 @@ from .db import clear_provider_cache, close_db, get_db, prune_provider_cache
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, SavedTripActionOut, SavedTripOut, SavedTripPage, WeatherOut
 
 def close_native_db():
     try:
@@ -268,6 +268,51 @@ def destination_stats_v2():
         min_price=prices["minimum"],
         max_price=prices["maximum"],
     )
+
+
+def _visitor_token(request: Request):
+    return request.session.setdefault("visitor_token", secrets.token_urlsafe(24))
+
+
+@router.get("/saved-trips", response_model=SavedTripPage, tags=["saved trips"], summary="List saved trips for this browser")
+def list_saved_trips_v2(request: Request):
+    token = _visitor_token(request)
+    rows = get_db().execute(
+        """
+        SELECT s.id, d.id AS destination_id, d.slug, d.name, d.state, d.category,
+               d.price, d.duration, d.image, s.created_at
+        FROM saved_trips s
+        JOIN destinations d ON d.id = s.destination_id
+        WHERE s.visitor_token = ?
+        ORDER BY s.created_at DESC, s.id DESC
+        """,
+        (token,),
+    ).fetchall()
+    return SavedTripPage(items=[SavedTripOut.model_validate(dict(row)) for row in rows], total=len(rows))
+
+
+@router.post("/saved-trips/{destination_id}", response_model=SavedTripActionOut, status_code=201, tags=["saved trips"], summary="Save a destination")
+def save_trip_v2(request: Request, destination_id: int):
+    db = get_db()
+    if db.execute("SELECT 1 FROM destinations WHERE id = ?", (destination_id,)).fetchone() is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    db.execute(
+        "INSERT OR IGNORE INTO saved_trips (visitor_token, destination_id) VALUES (?, ?)",
+        (_visitor_token(request), destination_id),
+    )
+    db.commit()
+    return SavedTripActionOut(destination_id=destination_id, saved=True)
+
+
+@router.delete("/saved-trips/{destination_id}", response_model=SavedTripActionOut, tags=["saved trips"], summary="Remove a saved destination")
+def remove_saved_trip_v2(request: Request, destination_id: int):
+    db = get_db()
+    db.execute(
+        "DELETE FROM saved_trips WHERE visitor_token = ? AND destination_id = ?",
+        (_visitor_token(request), destination_id),
+    )
+    db.commit()
+    return SavedTripActionOut(destination_id=destination_id, saved=False)
 
 
 @router.get("/destination-search", response_model=DestinationSearchOut, summary="Search curated and external destinations")

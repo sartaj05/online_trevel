@@ -244,7 +244,7 @@ def destination_categories_v2():
     return DestinationCategoriesOut(items=[row["category"] for row in rows])
 
 
-@router.get("/destinations/filters", response_model=DestinationFiltersOut, summary="Describe destination filters")
+@router.get("/destination-filters", response_model=DestinationFiltersOut, summary="Describe destination filters")
 def destination_filters_v2():
     db = get_db()
     categories = db.execute("SELECT DISTINCT category FROM destinations WHERE category <> '' ORDER BY category").fetchall()
@@ -256,7 +256,7 @@ def destination_filters_v2():
     )
 
 
-@router.get("/destinations/stats", response_model=DestinationStatsOut, summary="Summarize the destination catalogue")
+@router.get("/destination-stats", response_model=DestinationStatsOut, summary="Summarize the destination catalogue")
 def destination_stats_v2():
     db = get_db()
     total = db.execute("SELECT COUNT(*) AS count FROM destinations").fetchone()["count"]

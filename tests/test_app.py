@@ -217,8 +217,8 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(created.get_json()["id"], repeated.get_json()["id"])
 
     def test_destination_filter_metadata_and_stats(self):
-        filters = self.client.get("/api/v2/destinations/filters")
-        stats = self.client.get("/api/v2/destinations/stats")
+        filters = self.client.get("/api/v2/destination-filters")
+        stats = self.client.get("/api/v2/destination-stats")
         self.assertEqual(filters.status_code, 200)
         self.assertIn("Mountains", filters.get_json()["categories"])
         self.assertLessEqual(filters.get_json()["min_price"], filters.get_json()["max_price"])

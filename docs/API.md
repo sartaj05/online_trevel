@@ -26,8 +26,9 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 
 - `GET /api/v2/destinations` returns a typed paginated response.
   It also returns `X-Total-Count`, `X-Page`, `X-Per-Page` and `X-Total-Pages` headers for clients that paginate without parsing the body.
+  Supported filters are `q`, `category`, `min_price`, `max_price`, `sort`, `limit` and `page`.
 - `GET /api/v2/destinations/{slug}` returns destination details and review summary.
-- `GET /api/v2/destinations/{slug}/reviews` returns approved reviews.
+- `GET /api/v2/destinations/{slug}/reviews` returns paginated approved reviews with the same pagination headers.
 - `GET /api/v2/destinations/{slug}/weather` returns a cached Open-Meteo forecast.
 - `GET /api/v2/destinations/{slug}/attractions` returns optional nearby OpenTripMap places.
 - `GET /api/v2/destination-suggestions?q=valley` returns local fallback suggestions for the booking picker.
@@ -35,6 +36,8 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 - `GET /api/v2/places/search?q=Shillong` searches Google Places from the backend when configured.
 - `GET /api/v2/destinations/{slug}/insights` combines weather and nearby attractions for one UI request.
 - `GET /api/v2/booking-rules` returns booking constraints.
+- `GET /api/v2/booking-quote?destination_id=1&travelers=2` calculates a server-side starting estimate.
+- `POST /api/v2/bookings` creates a validated booking request. Send an `Idempotency-Key` header to make retries safe.
 - `POST /api/v2/contact` validates and stores a contact message.
 - `POST /api/v2/bookings/{id}/cancellation` creates a cancellation request.
 - `GET /api/v2/admin/bookings/{id}` uses the `X-Admin-Token` header.
@@ -43,6 +46,10 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 - `GET /api/v2/admin/provider-cache` reports cached provider response counts and timestamps.
 - `POST /api/v2/admin/provider-cache/clear?provider=weather` invalidates all provider cache entries, or only one provider when supplied.
 - `POST /api/v2/admin/destinations/bulk` creates or updates up to 100 managed destinations in one authenticated request.
+- `GET /api/v2/admin/summary` returns dashboard metrics in one request.
+- `GET /api/v2/admin/bookings` lists searchable, status-filtered booking requests.
+- `GET /api/v2/admin/contact-messages` lists searchable contact messages.
+- `GET /api/v2/admin/audit` lists filtered operational audit events.
 
 Provider responses are deliberately optional. Without external keys, destination suggestions and package data continue to come from SQLite; attractions report `configured: false`, and weather returns a documented `503` response when disabled or unavailable.
 

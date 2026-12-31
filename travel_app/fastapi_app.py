@@ -61,6 +61,14 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
+    if app.config.get("ENVIRONMENT") == "production":
+        secret_key = str(app.config.get("SECRET_KEY") or "")
+        admin_token = str(app.config.get("ADMIN_TOKEN") or "")
+        if len(secret_key) < 32:
+            raise RuntimeError("Production requires SECRET_KEY with at least 32 characters")
+        if len(admin_token) < 16:
+            raise RuntimeError("Production requires ROAMLY_ADMIN_TOKEN with at least 16 characters")
+
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     app.state.templates = build_template_environment(os.path.join(os.path.dirname(__file__), "templates"))
     app.state.rate_limits = {}

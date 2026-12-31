@@ -524,6 +524,17 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertTrue(response.headers["X-Request-ID"])
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
 
+    def test_production_configuration_fails_without_required_secrets(self):
+        with self.assertRaises(RuntimeError):
+            create_app(
+                {
+                    "ENVIRONMENT": "production",
+                    "SECRET_KEY": "too-short",
+                    "ADMIN_TOKEN": "also-short",
+                    "DATABASE": self.db_path,
+                }
+            )
+
     def test_admin_dashboard_requires_token(self):
         denied = self.client.get("/admin/bookings")
         allowed = self.client.get(

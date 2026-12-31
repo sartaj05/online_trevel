@@ -31,6 +31,14 @@ class DevelopmentConfig(BaseConfig):
     DEBUG = True
 
 
+class ProductionConfig(BaseConfig):
+    DEBUG = False
+    ENVIRONMENT = "production"
+    SECRET_KEY = os.environ.get("SECRET_KEY", "")
+    SESSION_COOKIE_SECURE = True
+    ADMIN_TOKEN = os.environ.get("ROAMLY_ADMIN_TOKEN", "")
+
+
 class TestingConfig(BaseConfig):
     TESTING = True
     ENVIRONMENT = "testing"
@@ -38,5 +46,6 @@ class TestingConfig(BaseConfig):
 
 CONFIGS = {
     "development": DevelopmentConfig,
+    "production": ProductionConfig,
     "testing": TestingConfig,
 }

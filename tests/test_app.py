@@ -55,6 +55,9 @@ class SyncASGIClient:
     def put(self, url, **kwargs):
         return self.request("PUT", url, **kwargs)
 
+    def delete(self, url, **kwargs):
+        return self.request("DELETE", url, **kwargs)
+
 
 class TravelAppTestCase(unittest.TestCase):
     def setUp(self):
@@ -222,6 +225,22 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(stats.status_code, 200)
         self.assertEqual(stats.get_json()["total"], 8)
         self.assertGreater(stats.get_json()["categories"]["Nature"], 0)
+
+    def test_saved_trips_are_scoped_to_the_browser_session(self):
+        empty = self.client.get("/api/v2/saved-trips")
+        saved = self.client.post("/api/v2/saved-trips/1")
+        repeated = self.client.post("/api/v2/saved-trips/1")
+        listed = self.client.get("/api/v2/saved-trips")
+        removed = self.client.delete("/api/v2/saved-trips/1")
+        final = self.client.get("/api/v2/saved-trips")
+        self.assertEqual(empty.get_json()["total"], 0)
+        self.assertEqual(saved.status_code, 201)
+        self.assertTrue(saved.get_json()["saved"])
+        self.assertEqual(repeated.status_code, 201)
+        self.assertEqual(listed.get_json()["total"], 1)
+        self.assertEqual(listed.get_json()["items"][0]["slug"], "kashmir")
+        self.assertFalse(removed.get_json()["saved"])
+        self.assertEqual(final.get_json()["total"], 0)
 
     def test_native_community_and_admin_actions(self):
         subscribed = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})

@@ -24,6 +24,13 @@ def close_native_db():
 router = APIRouter(prefix="/api/v2", tags=["destinations"], dependencies=[Depends(close_native_db)])
 
 
+def _write_admin_audit(action, entity_type, entity_id=None, details=None):
+    get_db().execute(
+        "INSERT INTO audit_logs (action, entity_type, entity_id, details) VALUES (?, ?, ?, ?)",
+        (action, entity_type, entity_id, json.dumps(details or {}, sort_keys=True)),
+    )
+
+
 @router.get("/meta", response_model=APIMetaOut, tags=["system"], summary="Describe the API")
 def api_meta(request: Request):
     config = request.app.config
@@ -444,6 +451,8 @@ def upsert_destination_v2(slug: str, payload: DestinationAdminIn):
     )
     db.commit()
     row = db.execute("SELECT * FROM destinations WHERE slug = ?", (normalized_slug,)).fetchone()
+    _write_admin_audit("destination.upserted", "destination", row["id"], {"slug": normalized_slug, "data_source": payload.data_source.strip()})
+    db.commit()
     return DestinationOut.model_validate(dict(row))
 
 
@@ -560,7 +569,10 @@ def list_audit_logs_v2(
     dependencies=[Depends(require_admin_v2)],
 )
 def clear_provider_cache_v2(provider: str = Query(default="", max_length=40)):
-    removed = clear_provider_cache(provider.strip() or None)
+    normalized_provider = provider.strip() or None
+    removed = clear_provider_cache(normalized_provider)
+    _write_admin_audit("provider_cache.cleared", "provider_cache", details={"provider": normalized_provider, "removed_entries": removed})
+    get_db().commit()
     return CacheClearOut(status="cleared", removed_entries=removed)
 
 

@@ -1,5 +1,8 @@
 """Typed request and response contracts for the native FastAPI API."""
 
+from datetime import date
+import re
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -207,6 +210,32 @@ class BookingQuoteOut(BaseModel):
     unit_price: int = Field(gt=0)
     total: int = Field(gt=0)
     currency: str = "INR"
+
+
+class BookingCreateIn(BaseModel):
+    destination_id: int = Field(ge=1)
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=5, max_length=254)
+    phone: str = Field(min_length=7, max_length=20)
+    travelers: int = Field(ge=1, le=20)
+    departure_date: date
+    notes: str = Field(default="", max_length=1000)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value):
+        value = value.strip().lower()
+        if "@" not in value or "." not in value.rsplit("@", 1)[-1]:
+            raise ValueError("enter a valid email address")
+        return value
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, value):
+        value = value.strip()
+        if not re.fullmatch(r"[+()\-\s\d]{7,20}", value):
+            raise ValueError("enter a valid phone number")
+        return value
 
 
 class ContactIn(BaseModel):

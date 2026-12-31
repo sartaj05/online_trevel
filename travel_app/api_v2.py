@@ -10,7 +10,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -294,6 +294,41 @@ def booking_quote_v2(
         unit_price=destination["price"],
         total=destination["price"] * travelers,
     )
+
+
+@router.post("/bookings", response_model=BookingOut, status_code=201, tags=["booking"], summary="Create a booking request")
+def create_booking_v2(payload: BookingCreateIn):
+    db = get_db()
+    if payload.departure_date < date.today():
+        raise HTTPException(status_code=422, detail="Departure date cannot be in the past")
+    destination = db.execute(
+        "SELECT id, price FROM destinations WHERE id = ?",
+        (payload.destination_id,),
+    ).fetchone()
+    if destination is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    departure_date = payload.departure_date.isoformat()
+    if db.execute(
+        "SELECT 1 FROM bookings WHERE destination_id = ? AND email = ? AND departure_date = ? AND status = 'pending' LIMIT 1",
+        (payload.destination_id, payload.email, departure_date),
+    ).fetchone():
+        raise HTTPException(status_code=409, detail="A similar pending request already exists for this destination and date")
+    cursor = db.execute(
+        "INSERT INTO bookings (destination_id, full_name, email, phone, travelers, departure_date, notes, quoted_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            payload.destination_id,
+            payload.full_name.strip(),
+            payload.email,
+            payload.phone,
+            payload.travelers,
+            departure_date,
+            payload.notes.strip(),
+            destination["price"] * payload.travelers,
+        ),
+    )
+    db.commit()
+    row = db.execute("SELECT * FROM bookings WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    return BookingOut.model_validate(dict(row))
 
 
 @router.post("/contact", response_model=ContactOut, status_code=201, tags=["contact"], summary="Create a contact message")

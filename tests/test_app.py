@@ -523,6 +523,7 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(response.get_json()["database"], "ok")
         self.assertTrue(response.headers["X-Request-ID"])
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
 
     def test_production_configuration_fails_without_required_secrets(self):
         with self.assertRaises(RuntimeError):

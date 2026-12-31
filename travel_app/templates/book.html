@@ -11,6 +11,7 @@
                 <span id="destination-picker-label">Destination</span>
                 <input id="destination-search-input" type="search" placeholder="Search destinations" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="destination-suggestions" aria-expanded="false" aria-labelledby="destination-picker-label">
                 <div id="destination-suggestions" class="destination-suggestions" role="listbox" hidden></div>
+                <div id="destination-suggestion-status" class="sr-only" aria-live="polite"></div>
                 <select id="booking-destination" name="destination_id" required aria-label="Choose a destination"><option value="">Choose a destination</option>{% for destination in destinations %}<option value="{{ destination['id'] }}" data-price="{{ destination['price'] }}" data-name="{{ destination['name'] }}" data-state="{{ destination['state'] }}" {% if request.args.get('destination')|int == destination['id'] or request.form.get('destination_id')|int == destination['id'] %}selected{% endif %}>{{ destination['name'] }} · {{ destination['state'] }}</option>{% endfor %}</select>
                 <small id="booking-estimate" class="booking-estimate" aria-live="polite">Select a destination to see an estimated starting total.</small>
             </div>

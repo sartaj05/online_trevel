@@ -168,6 +168,7 @@ updateBookingEstimate();
 const destinationPicker = document.querySelector('[data-destination-picker]');
 const destinationSearchInput = document.querySelector('#destination-search-input');
 const destinationSuggestions = document.querySelector('#destination-suggestions');
+const destinationSuggestionStatus = document.querySelector('#destination-suggestion-status');
 let destinationSearchTimer;
 let activeDestinationIndex = -1;
 
@@ -193,6 +194,7 @@ function renderDestinationSuggestions(items) {
     empty.className = 'destination-suggestions-empty';
     empty.textContent = 'No destinations found. Try another place.';
     destinationSuggestions.appendChild(empty);
+    if (destinationSuggestionStatus) destinationSuggestionStatus.textContent = 'No destinations found.';
   } else {
     items.forEach((item) => {
       const option = document.createElement('button');
@@ -207,6 +209,9 @@ function renderDestinationSuggestions(items) {
       option.append(name, state);
       destinationSuggestions.appendChild(option);
     });
+    if (destinationSuggestionStatus) {
+      destinationSuggestionStatus.textContent = `${items.length} destination${items.length === 1 ? '' : 's'} available. Use the arrow keys to choose one.`;
+    }
   }
   destinationSuggestions.hidden = false;
   destinationSearchInput.setAttribute('aria-expanded', 'true');
@@ -236,6 +241,7 @@ function selectDestination(id) {
   bookingDestination.value = String(id);
   const option = bookingDestination.options[bookingDestination.selectedIndex];
   destinationSearchInput.value = option?.dataset.name || option?.textContent || '';
+  if (destinationSuggestionStatus && option) destinationSuggestionStatus.textContent = `Selected ${option.dataset.name || option.textContent}.`;
   closeDestinationSuggestions();
   updateBookingEstimate();
 }

@@ -93,6 +93,21 @@ DESTINATIONS = [
 ]
 
 
+# Curated map anchors keep the app useful when external providers are disabled.
+# They are intentionally separate from the editorial seed rows so future syncs
+# can update provider metadata without replacing the local package catalogue.
+DESTINATION_COORDINATES = {
+    "kashmir": (34.0837, 74.7973, "Asia/Kolkata"),
+    "yumthang-valley": (27.8456, 88.7350, "Asia/Kolkata"),
+    "nubra-valley": (35.6000, 77.5000, "Asia/Kolkata"),
+    "khajjiar": (32.5530, 76.0580, "Asia/Kolkata"),
+    "shillong": (25.5788, 91.8933, "Asia/Kolkata"),
+    "valley-of-flowers": (30.7280, 79.6050, "Asia/Kolkata"),
+    "gurudongmar-lake": (28.0360, 88.7070, "Asia/Kolkata"),
+    "dudhsagar-falls": (15.3144, 74.3140, "Asia/Kolkata"),
+}
+
+
 def get_db():
     """Return the request-scoped SQLite connection."""
 
@@ -197,6 +212,14 @@ def seed_destinations():
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """,
         DESTINATIONS,
+    )
+    db.executemany(
+        """
+        UPDATE destinations
+        SET latitude = ?, longitude = ?, timezone = ?, data_source = COALESCE(data_source, 'curated')
+        WHERE slug = ?
+        """,
+        [(latitude, longitude, timezone, slug) for slug, (latitude, longitude, timezone) in DESTINATION_COORDINATES.items()],
     )
     db.commit()
 

@@ -29,6 +29,9 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
   Supported filters are `q`, `category`, `min_price`, `max_price`, `sort`, `limit` and `page`.
 - `GET /api/v2/destinations/{slug}` returns destination details and review summary.
 - `GET /api/v2/destinations/{slug}/reviews` returns paginated approved reviews with the same pagination headers.
+- `POST /api/v2/destinations/{slug}/reviews` creates a validated traveller review.
+- `POST /api/v2/reviews/{id}/helpful` records an idempotent helpful vote per browser session.
+- `POST /api/v2/reviews/{id}/report` records a validated moderation report.
 - `GET /api/v2/destinations/{slug}/weather` returns a cached Open-Meteo forecast.
 - `GET /api/v2/destinations/{slug}/attractions` returns optional nearby OpenTripMap places.
 - `GET /api/v2/destination-suggestions?q=valley` returns local fallback suggestions for the booking picker.
@@ -39,6 +42,8 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 - `GET /api/v2/booking-quote?destination_id=1&travelers=2` calculates a server-side starting estimate.
 - `POST /api/v2/bookings` creates a validated booking request. Send an `Idempotency-Key` header to make retries safe.
 - `POST /api/v2/contact` validates and stores a contact message.
+- `POST /api/v2/newsletter/subscribe` subscribes or reactivates an email address.
+- `POST /api/v2/newsletter/unsubscribe` deactivates an email address.
 - `POST /api/v2/bookings/{id}/cancellation` creates a cancellation request.
 - `GET /api/v2/admin/bookings/{id}` uses the `X-Admin-Token` header.
 - `PUT /api/v2/admin/destinations/{slug}` creates or updates a curated destination.
@@ -48,7 +53,9 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 - `POST /api/v2/admin/destinations/bulk` creates or updates up to 100 managed destinations in one authenticated request.
 - `GET /api/v2/admin/summary` returns dashboard metrics in one request.
 - `GET /api/v2/admin/bookings` lists searchable, status-filtered booking requests.
+- `POST /api/v2/admin/bookings/{id}/status` applies allowed booking state transitions.
 - `GET /api/v2/admin/contact-messages` lists searchable contact messages.
+- `POST /api/v2/admin/contact-messages/{id}/read` marks a contact message as read.
 - `GET /api/v2/admin/audit` lists filtered operational audit events.
 
 Provider responses are deliberately optional. Without external keys, destination suggestions and package data continue to come from SQLite; attractions report `configured: false`, and weather returns a documented `503` response when disabled or unavailable.

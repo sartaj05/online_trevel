@@ -959,3 +959,54 @@ document.querySelector('#share-destination')?.addEventListener('click', async (e
     showToast('Sharing was cancelled or unavailable.');
   }
 });
+
+const recommendationsSection = document.querySelector('.recommendations-section[data-recommendations-slug]');
+const recommendationsGrid = document.querySelector('#destination-recommendations');
+
+function createRecommendationCard(destination) {
+  const link = document.createElement('a');
+  link.className = 'destination-card';
+  link.href = `/destinations/${encodeURIComponent(destination.slug)}`;
+  const imageWrap = document.createElement('div');
+  imageWrap.className = 'card-image-wrap';
+  const image = document.createElement('img');
+  image.src = `/static/images/${encodeURIComponent(destination.image)}`;
+  image.alt = destination.name;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  const category = document.createElement('span');
+  category.className = 'card-category';
+  category.textContent = destination.category;
+  imageWrap.append(image, category);
+  const body = document.createElement('div');
+  body.className = 'card-body';
+  const details = document.createElement('div');
+  const title = document.createElement('h3');
+  title.textContent = destination.name;
+  const meta = document.createElement('p');
+  meta.textContent = `${destination.state} · ${destination.duration}`;
+  const reason = document.createElement('small');
+  reason.className = 'recommendation-reason';
+  reason.textContent = destination.reason;
+  details.append(title, meta, reason);
+  const arrow = document.createElement('span');
+  arrow.className = 'card-arrow';
+  arrow.textContent = '↗';
+  body.append(details, arrow);
+  link.append(imageWrap, body);
+  return link;
+}
+
+if (recommendationsSection && recommendationsGrid) {
+  fetch(`/api/v2/destination-recommendations?slug=${encodeURIComponent(recommendationsSection.dataset.recommendationsSlug)}`)
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error('recommendations unavailable')))
+    .then((payload) => {
+      recommendationsGrid.setAttribute('aria-busy', 'false');
+      const items = payload.items || [];
+      recommendationsGrid.replaceChildren(...(items.length ? items.map(createRecommendationCard) : [Object.assign(document.createElement('p'), { className: 'empty-state', textContent: 'No similar places are available yet.' })]));
+    })
+    .catch(() => {
+      recommendationsGrid.setAttribute('aria-busy', 'false');
+      recommendationsGrid.replaceChildren(Object.assign(document.createElement('p'), { className: 'empty-state', textContent: 'Recommendations are temporarily unavailable.' }));
+    });
+}

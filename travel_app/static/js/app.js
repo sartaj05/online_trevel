@@ -836,8 +836,46 @@ loadAnalytics?.addEventListener('click', async () => {
     analyticsPanel.hidden = false;
     const statuses = Object.entries(data.bookings_by_status || {});
     const maxStatus = Math.max(1, ...statuses.map(([, count]) => count));
-    const bars = statuses.map(([status, count]) => `<div class="analytics-bar"><span>${status}</span><i style="--bar-size:${Math.round((count / maxStatus) * 100)}%"></i><strong>${count}</strong></div>`).join('');
-    analyticsPanel.innerHTML = `<div><span>Messages</span><strong>${data.contact_messages}</strong></div><div><span>Subscribers</span><strong>${data.newsletter_subscribers}</strong></div><div><span>Reviews</span><strong>${data.approved_reviews}</strong></div><div><span>Top destination</span><strong>${data.top_destinations[0]?.name || '—'}</strong></div><div class="analytics-status-chart"><span>Booking pipeline</span>${bars || '<small>No bookings yet</small>'}</div>`;
+    const metric = (label, value) => {
+      const wrapper = document.createElement('div');
+      const name = document.createElement('span');
+      name.textContent = label;
+      const amount = document.createElement('strong');
+      amount.textContent = value;
+      wrapper.append(name, amount);
+      return wrapper;
+    };
+    const chart = document.createElement('div');
+    chart.className = 'analytics-status-chart';
+    const chartLabel = document.createElement('span');
+    chartLabel.textContent = 'Booking pipeline';
+    chart.appendChild(chartLabel);
+    if (!statuses.length) {
+      const empty = document.createElement('small');
+      empty.textContent = 'No bookings yet';
+      chart.appendChild(empty);
+    } else {
+      statuses.forEach(([status, count]) => {
+        const bar = document.createElement('div');
+        bar.className = 'analytics-bar';
+        const name = document.createElement('span');
+        name.textContent = status;
+        const fill = document.createElement('i');
+        fill.style.setProperty('--bar-size', `${Math.round((count / maxStatus) * 100)}%`);
+        const amount = document.createElement('strong');
+        amount.textContent = count;
+        bar.append(name, fill, amount);
+        chart.appendChild(bar);
+      });
+    }
+    const topDestination = data.top_destinations[0]?.name || '—';
+    analyticsPanel.replaceChildren(
+      metric('Messages', data.contact_messages),
+      metric('Subscribers', data.newsletter_subscribers),
+      metric('Reviews', data.approved_reviews),
+      metric('Top destination', topDestination),
+      chart,
+    );
   } finally {
     loadAnalytics.disabled = false;
     loadAnalytics.textContent = 'Load analytics';

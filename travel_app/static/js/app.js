@@ -1052,3 +1052,35 @@ bookingLookupForm?.addEventListener('submit', async (event) => {
     if (button) { button.disabled = false; button.classList.remove('is-loading'); }
   }
 });
+
+const contactForm = document.querySelector('#contact-form');
+contactForm?.addEventListener('submit', async (event) => {
+  if (!window.fetch) return;
+  event.preventDefault();
+  const fields = contactForm.elements;
+  const button = contactForm.querySelector('button[type="submit"]');
+  const feedback = document.querySelector('#contact-feedback');
+  if (button) { button.disabled = true; button.classList.add('is-loading'); }
+  if (feedback) feedback.textContent = 'Sending your note…';
+  const requestKey = window.crypto?.randomUUID?.() || `contact-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  try {
+    const response = await fetch('/api/v2/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': requestKey },
+      body: JSON.stringify({
+        full_name: fields.full_name.value.trim(),
+        email: fields.email.value.trim(),
+        subject: fields.subject.value.trim(),
+        message: fields.message.value.trim(),
+      }),
+    });
+    if (!response.ok) throw new Error('contact failed');
+    contactForm.reset();
+    if (feedback) feedback.textContent = 'Thanks — your message has been received.';
+    showToast('Message received.');
+  } catch {
+    if (feedback) feedback.textContent = 'We could not send that message. Please try again.';
+  } finally {
+    if (button) { button.disabled = false; button.classList.remove('is-loading'); }
+  }
+});

@@ -11,6 +11,8 @@
     <meta property="og:image" content="{% block meta_image %}{% endblock %}">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="canonical" href="{{ request.url }}">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <meta name="theme-color" content="#13252b">
     <title>{% block title %}Roamly — travel with intention{% endblock %}</title>
     {% block head_extra %}{% endblock %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">

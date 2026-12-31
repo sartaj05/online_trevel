@@ -1,7 +1,8 @@
 const navToggle = document.querySelector('.nav-toggle');
 const siteNav = document.querySelector('#site-nav');
 
-if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+const localServiceWorkerHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || localServiceWorkerHost)) {
   navigator.serviceWorker.register('/static/sw.js').catch(() => { /* Offline enhancement is optional. */ });
 }
 

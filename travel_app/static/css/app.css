@@ -404,6 +404,13 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
   .booking-summary div { border-right: 0; border-bottom: 1px solid var(--line); }
 }
 
+@media (max-width: 420px) {
+  .booking-steps { gap: 10px; justify-content: space-between; }
+  .booking-steps span { min-width: 0; font-size: 10px; }
+  .detail-actions { align-items: stretch; }
+  .detail-actions .button, .detail-actions .favorite-toggle { justify-content: center; width: 100%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }

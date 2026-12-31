@@ -185,6 +185,17 @@ def write_provider_cache(cache_key, provider, payload):
     get_db().commit()
 
 
+def clear_provider_cache(provider=None):
+    """Delete cached provider responses, optionally limited to one provider."""
+
+    if provider:
+        cursor = get_db().execute("DELETE FROM provider_cache WHERE provider = ?", (provider,))
+    else:
+        cursor = get_db().execute("DELETE FROM provider_cache")
+    get_db().commit()
+    return cursor.rowcount
+
+
 def init_db(database_path=None):
     """Create tables and seed destinations on first run."""
 

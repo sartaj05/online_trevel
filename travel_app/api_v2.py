@@ -6,11 +6,11 @@ import hmac
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
-from .db import close_db, get_db
+from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -364,3 +364,15 @@ def provider_cache_stats_v2():
         oldest=bounds["oldest"],
         newest=bounds["newest"],
     )
+
+
+@router.post(
+    "/admin/provider-cache/clear",
+    response_model=CacheClearOut,
+    tags=["admin"],
+    summary="Clear provider response cache",
+    dependencies=[Depends(require_admin_v2)],
+)
+def clear_provider_cache_v2(provider: str = Query(default="", max_length=40)):
+    removed = clear_provider_cache(provider.strip() or None)
+    return CacheClearOut(status="cleared", removed_entries=removed)

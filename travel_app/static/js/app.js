@@ -611,11 +611,16 @@ if (reviewsSection && !reviewsSection.querySelector('.review-helpful')) {
         const reason = window.prompt('Tell us what needs attention (5–300 characters):');
         if (!reason || reason.trim().length < 5) return;
         report.disabled = true;
-        const response = await fetch(`/api/v1/reviews/${review.id}/report`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: reason.trim() }),
-        });
-        report.textContent = response.ok ? 'Reported' : 'Try again';
-        report.disabled = false;
+        try {
+          const response = await fetch(`/api/v2/reviews/${review.id}/report`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: reason.trim() }),
+          });
+          report.textContent = response.ok ? 'Reported' : 'Try again';
+        } catch {
+          report.textContent = 'Try again';
+        } finally {
+          report.disabled = false;
+        }
       });
       button.addEventListener('click', () => {
         button.disabled = true;

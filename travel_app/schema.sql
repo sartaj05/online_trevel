@@ -94,6 +94,15 @@ CREATE TABLE IF NOT EXISTS review_reports (
     FOREIGN KEY (review_id) REFERENCES destination_reviews(id)
 );
 
+CREATE TABLE IF NOT EXISTS saved_trips (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    visitor_token TEXT NOT NULL,
+    destination_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(visitor_token, destination_id),
+    FOREIGN KEY (destination_id) REFERENCES destinations(id)
+);
+
 CREATE TABLE IF NOT EXISTS provider_cache (
     cache_key TEXT PRIMARY KEY,
     provider TEXT NOT NULL,
@@ -130,6 +139,9 @@ CREATE INDEX IF NOT EXISTS idx_bookings_status_created
 
 CREATE INDEX IF NOT EXISTS idx_contact_status_created
     ON contact_messages(status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_saved_trips_visitor_created
+    ON saved_trips(visitor_token, created_at DESC);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_open_cancellation_per_booking
     ON booking_cancellations(booking_id) WHERE status = 'requested';

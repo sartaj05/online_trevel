@@ -815,9 +815,14 @@ document.addEventListener('keydown', (event) => {
 document.querySelector('#copy-reference')?.addEventListener('click', async (event) => {
   const reference = document.querySelector('#booking-reference')?.textContent;
   if (!reference) return;
-  await navigator.clipboard.writeText(reference);
-  event.currentTarget.textContent = 'Copied ✓';
-  setTimeout(() => { event.currentTarget.textContent = 'Copy reference'; }, 1800);
+  try {
+    if (!navigator.clipboard) throw new Error('clipboard unavailable');
+    await navigator.clipboard.writeText(reference);
+    event.currentTarget.textContent = 'Copied ✓';
+    setTimeout(() => { event.currentTarget.textContent = 'Copy reference'; }, 1800);
+  } catch {
+    showToast('Could not copy the booking reference.');
+  }
 });
 
 document.querySelector('#share-destination')?.addEventListener('click', async (event) => {

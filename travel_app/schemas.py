@@ -200,6 +200,15 @@ class BookingRulesOut(BaseModel):
     currency: str = "INR"
 
 
+class BookingQuoteOut(BaseModel):
+    destination_id: int
+    destination: str
+    travelers: int = Field(ge=1, le=20)
+    unit_price: int = Field(gt=0)
+    total: int = Field(gt=0)
+    currency: str = "INR"
+
+
 class ContactIn(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     email: str = Field(min_length=5, max_length=254)

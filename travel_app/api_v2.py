@@ -10,7 +10,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingQuoteOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -273,6 +273,26 @@ def booking_rules_v2():
         min_departure=date.today().isoformat(),
         max_departure=(date.today() + timedelta(days=365)).isoformat(),
         max_travelers=20,
+    )
+
+
+@router.get("/booking-quote", response_model=BookingQuoteOut, tags=["booking"], summary="Calculate a booking estimate")
+def booking_quote_v2(
+    destination_id: int = Query(ge=1),
+    travelers: int = Query(default=1, ge=1, le=20),
+):
+    destination = get_db().execute(
+        "SELECT id, name, price FROM destinations WHERE id = ?",
+        (destination_id,),
+    ).fetchone()
+    if destination is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    return BookingQuoteOut(
+        destination_id=destination["id"],
+        destination=destination["name"],
+        travelers=travelers,
+        unit_price=destination["price"],
+        total=destination["price"] * travelers,
     )
 
 

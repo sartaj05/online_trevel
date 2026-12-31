@@ -74,4 +74,6 @@ docker compose up --build -d
 
 The service listens on `http://localhost:8000` and stores SQLite data in the persistent `roamly-instance` volume. Put the container behind an HTTPS reverse proxy before sharing it publicly, set `ROAMLY_SECURE_COOKIES=1`, and keep provider keys server-side. The container health check uses `/health/ready`.
 
+Create a consistent SQLite backup before maintenance with `python scripts/backup_db.py --database instance/travel.sqlite3 --output backups`.
+
 For a managed platform, deploy the included `Dockerfile`, expose the platform-provided `PORT`, and configure the same environment variables in the platform secret manager. Do not commit `.env` files or provider credentials.

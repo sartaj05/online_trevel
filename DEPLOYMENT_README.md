@@ -1,0 +1,275 @@
+# Roamly Public Deployment Guide
+
+This guide explains how to move Roamly from the repository to a public HTTPS deployment. It is written for a small production or portfolio launch and can be adapted to any hosting provider that supports Docker containers.
+
+## Current deployment shape
+
+```text
+Browser
+  -> HTTPS / custom domain
+  -> Hosting provider or reverse proxy
+  -> Roamly Docker container
+  -> FastAPI + Uvicorn
+  -> SQLite database in /app/instance
+```
+
+The repository already includes:
+
+- `Dockerfile` for the production container
+- `compose.yaml` for a persistent local/VPS deployment
+- `.env.production.example` for required configuration
+- `/health/live` for process liveness
+- `/health/ready` for database readiness
+- `/health/providers` for optional provider configuration
+- `scripts/smoke.py` for post-deployment checks
+- `scripts/backup_db.py` for consistent SQLite backups
+
+## 1. Choose a hosting provider
+
+Use a provider that supports all of the following:
+
+- Dockerfile-based deployment
+- Custom domains and managed HTTPS certificates
+- Environment secrets
+- Persistent storage mounted at `/app/instance`
+- Health checks
+- Application logs and restart policies
+
+Before deploying, record these values:
+
+```text
+Provider: ______________________________
+Service name: __________________________
+Public URL: ____________________________
+Database storage location: /app/instance
+Deployment date: _______________________
+```
+
+For a portfolio/demo launch, SQLite with persistent storage is acceptable. For multiple application instances, high traffic, or business-critical bookings, migrate the data layer to PostgreSQL before launch.
+
+## 2. Configure the domain name
+
+1. Register or choose a domain.
+2. Add the DNS record requested by the hosting provider, usually an `A` or `CNAME` record.
+3. Add the same hostnames to `ROAMLY_ALLOWED_HOSTS`.
+4. Wait for DNS propagation.
+5. Open the domain in a browser and confirm that it redirects or serves over HTTPS.
+
+Example:
+
+```env
+ROAMLY_ALLOWED_HOSTS=roamly.example,www.roamly.example
+```
+
+Do not use `*` for `ROAMLY_ALLOWED_HOSTS` in production. The application intentionally rejects wildcard trusted hosts when `ROAMLY_ENV=production`.
+
+## 3. Create production secrets
+
+Never commit real secrets to Git, paste them into frontend JavaScript, or store them in `.env.example` files.
+
+Required values:
+
+```env
+ROAMLY_ENV=production
+SECRET_KEY=<random value with at least 32 characters>
+ROAMLY_ADMIN_TOKEN=<private value with at least 16 characters>
+ROAMLY_ALLOWED_HOSTS=your-domain.example,www.your-domain.example
+ROAMLY_SECURE_COOKIES=1
+```
+
+PowerShell example for generating values:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+python -c "import secrets; print(secrets.token_urlsafe(24))"
+```
+
+Optional provider settings:
+
+```env
+ROAMLY_WEATHER_PROVIDER_ENABLED=1
+ROAMLY_PROVIDER_TIMEOUT_SECONDS=5
+ROAMLY_PROVIDER_CACHE_TTL_SECONDS=1800
+OPENTRIPMAP_API_KEY=<server-side key only>
+GOOGLE_PLACES_API_KEY=<server-side key only>
+```
+
+Add these values through the hosting provider's secret/environment settings. Do not commit the real `.env` file.
+
+## 4. Enable HTTPS
+
+Use the hosting provider's managed TLS certificate when available. If using your own VPS or reverse proxy:
+
+- Terminate TLS at the reverse proxy.
+- Forward requests to the container on its internal port.
+- Redirect HTTP to HTTPS.
+- Keep `ROAMLY_SECURE_COOKIES=1`.
+- Verify that `/health/ready` works through the HTTPS domain.
+
+The application already sends security headers including CSP, frame protection, content-type protection, referrer policy, and cross-origin restrictions.
+
+## 5. Configure the database and email workflow
+
+### Database
+
+The default database is SQLite at:
+
+```text
+/app/instance/travel.sqlite3
+```
+
+The directory must be a persistent volume. Without persistent storage, bookings, reviews, contact messages, saved trips, and provider cache can disappear when the container is recreated.
+
+Use SQLite for a small single-instance portfolio deployment. Plan a PostgreSQL migration when you need concurrent workers, horizontal scaling, managed database backups, or stronger operational guarantees.
+
+### Email
+
+The current application stores booking and contact requests in the database. It does not yet send transactional email automatically.
+
+Before using it as a real business workflow, add a server-side email integration for:
+
+- Booking request confirmation
+- Admin notification for a new booking
+- Contact-message notification
+- Cancellation request notification
+- Newsletter subscription confirmation, if required
+
+Keep SMTP credentials or email-provider API keys in the deployment secret manager. Never expose them to browser JavaScript.
+
+## 6. Deploy with Docker Compose
+
+For a local machine or VPS with Docker Compose:
+
+```powershell
+Copy-Item .env.production.example .env
+# Edit .env and replace every placeholder with real deployment values.
+
+docker compose up --build -d
+docker compose ps
+docker compose logs --tail=100 roamly
+```
+
+The Compose file:
+
+- Runs Roamly in production mode
+- Publishes port `8000` by default
+- Requires production secrets
+- Mounts a named volume at `/app/instance`
+- Restarts the service after failure
+- Uses `/health/ready` as the container health check
+
+## Managed platform deployment
+
+For a managed Docker platform:
+
+1. Connect the Git repository.
+2. Select Dockerfile/container deployment.
+3. Use the platform-provided `PORT` environment variable.
+4. Set the variables from `.env.production.example` in the platform secret manager.
+5. Configure a persistent disk mounted at `/app/instance`.
+6. Set the health-check path to `/health/ready`.
+7. Attach the custom domain and enable HTTPS.
+8. Run the smoke test against the public URL.
+
+The container command already supports a platform `PORT` value:
+
+```text
+uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}
+```
+
+## Post-deployment verification
+
+Run this from a machine that can reach the public URL:
+
+```powershell
+python scripts/smoke.py --base-url https://your-domain.example
+```
+
+Then manually verify:
+
+- Homepage loads over HTTPS.
+- `/docs` opens only if public API documentation is acceptable for your launch.
+- Destination search and filters work.
+- A booking request creates a reference.
+- Booking status lookup works with the reference and matching email.
+- Contact form submits successfully.
+- Newsletter subscription returns feedback.
+- Saved trips survive a page refresh.
+- Admin endpoints reject requests without `X-Admin-Token`.
+- `/health/ready` reports `status=ok` and `database=ok`.
+
+## Backups and recovery
+
+Create a consistent SQLite backup before maintenance:
+
+```powershell
+python scripts/backup_db.py --database instance/travel.sqlite3 --output backups
+```
+
+For Compose, run the backup inside the container or mount/copy the persistent volume to a secure backup location. Store backups outside the application container, encrypt them where appropriate, and periodically test restoring one.
+
+Minimum backup policy:
+
+- Daily automated backup
+- One retained weekly backup
+- At least one backup outside the primary host
+- Restore test at least once per month
+- Never commit backup files to Git
+
+## Monitoring and operations
+
+Monitor these signals:
+
+- HTTP 5xx rate
+- Response latency
+- Container restarts
+- Disk usage for `/app/instance`
+- Failed readiness checks
+- Rate-limit responses (`429`)
+- Provider failures from `/health/providers`
+- Booking and contact-message counts in the admin dashboard
+
+Keep the request ID from response headers when investigating a failure:
+
+```text
+X-Request-ID: <request identifier>
+```
+
+## Rollback checklist
+
+If a deployment fails:
+
+1. Check the container logs.
+2. Check `/health/ready`.
+3. Confirm all required environment variables are present.
+4. Roll back to the previous image or Git commit.
+5. Keep the persistent database volume intact.
+6. Run the smoke test again.
+7. Restore the latest verified database backup only if data corruption occurred.
+
+Do not delete the persistent database volume as a first troubleshooting step.
+
+## Interview explanation
+
+Use this short explanation in a two-year-experience interview:
+
+> Roamly is a production-oriented FastAPI travel platform. I built typed v2 APIs, server-side validation, booking and cancellation workflows, provider integrations with caching and fallbacks, admin operations, responsive frontend interactions, security headers, rate limiting, Docker deployment, health checks, CI validation, smoke tests, and SQLite backup tooling. The application is ready to deploy publicly once hosting, domain, secrets, email, and production database decisions are configured.
+
+## Final go-live checklist
+
+- [ ] Hosting provider selected
+- [ ] Persistent storage configured at `/app/instance`
+- [ ] Domain DNS configured
+- [ ] HTTPS active
+- [ ] `ROAMLY_ENV=production`
+- [ ] Strong `SECRET_KEY` configured
+- [ ] Private `ROAMLY_ADMIN_TOKEN` configured
+- [ ] Explicit `ROAMLY_ALLOWED_HOSTS` configured
+- [ ] `ROAMLY_SECURE_COOKIES=1`
+- [ ] Provider keys stored as server-side secrets, if used
+- [ ] Email notification plan completed
+- [ ] Database backup schedule configured
+- [ ] Monitoring and logs configured
+- [ ] Smoke test passed against the public URL
+- [ ] Booking, contact, newsletter, and admin workflows manually verified
+

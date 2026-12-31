@@ -6,11 +6,13 @@ Roamly is a modern FastAPI + SQLite refresh of the original static travel websit
 
 - FastAPI application factory with automatic OpenAPI documentation.
 - SQLite schema with seeded destinations and persisted booking requests.
+- Hybrid provider layer: curated SQLite fallback plus optional live weather, place search and nearby-attraction APIs.
 - Shared Jinja layout for navigation, footer, flash messages and accessibility helpers.
 - Responsive destinations catalogue with client-side search and category filtering.
 - Server-side validation for booking requests, including date, email, phone and traveller limits.
 - JSON endpoints at `/api/destinations` and `/health` for future frontend/API integration.
 - Automated tests for the home page, API, invalid submissions and successful persistence.
+- Searchable booking destination picker with graceful local fallback when external providers are disabled.
 
 ## Run locally
 
@@ -32,6 +34,16 @@ python -m unittest discover -s tests -v
 ```
 
 The SQLite database is created automatically in `instance/travel.sqlite3` on first start. Set a production `SECRET_KEY` environment variable before deploying.
+
+## Optional live providers
+
+The application keeps its curated destination catalogue locally and enriches destination pages through FastAPI when providers are configured. Provider keys stay on the server and are never sent to browser JavaScript.
+
+- Open-Meteo provides destination forecasts when `ROAMLY_WEATHER_PROVIDER_ENABLED=1`.
+- OpenTripMap adds nearby attractions when `OPENTRIPMAP_API_KEY` is set.
+- Google Places adds external place search when `GOOGLE_PLACES_API_KEY` is set.
+
+All external responses are cached in SQLite and the UI falls back to the local catalogue when a provider is unavailable. See [docs/API.md](docs/API.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the endpoint and configuration details.
 
 For the application structure, environment variables, API routes and admin configuration, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/API.md](docs/API.md).
 

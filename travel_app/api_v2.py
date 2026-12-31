@@ -107,6 +107,7 @@ def get_destination_weather_v2(request: Request, slug: str):
         cache_ttl=request.app.config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
     ).get_forecast(destination)
     if payload is None:
+        close_db()
         raise HTTPException(status_code=503, detail="Weather provider unavailable")
     return WeatherOut.model_validate(payload)
 

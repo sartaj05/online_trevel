@@ -5,7 +5,8 @@
 ```text
 Browser
   -> FastAPI application factory (app.py)
-  -> FastAPI-compatible route registry (travel_app/routes.py)
+  -> page routes or typed v2 API
+  -> provider service layer (optional external APIs + SQLite cache)
   -> SQLite request-scoped connection (travel_app/db.py)
   -> Jinja templates + static assets
 ```
@@ -18,6 +19,8 @@ Browser
 - `travel_app/schemas.py` defines request/response models used by the v2 API and OpenAPI.
 - `travel_app/routes.py` owns page routes, JSON endpoints and booking validation.
 - `travel_app/db.py` owns SQLite connection lifecycle and seed data.
+- `travel_app/providers/` normalizes Open-Meteo, OpenTripMap and Google Places responses.
+- `provider_cache` stores external JSON responses so provider outages do not break the catalogue.
 - `travel_app/schema.sql` is the database contract for destinations and booking requests.
 - `travel_app/templates/` contains the shared layout and page views.
 - `travel_app/static/` contains CSS, JavaScript and image assets.
@@ -32,6 +35,11 @@ Browser
 | `ROAMLY_ADMIN_TOKEN` | Required to enable the protected admin booking dashboard/API. |
 | `ROAMLY_CORS_ORIGINS` | Optional comma-separated browser origins allowed by CORS. |
 | `ROAMLY_RATE_LIMIT_PER_MINUTE` | Optional API quota per client/path; defaults to `120`. |
+| `ROAMLY_PROVIDER_TIMEOUT_SECONDS` | External provider timeout; defaults to `5`. |
+| `ROAMLY_PROVIDER_CACHE_TTL_SECONDS` | Freshness window for provider cache; defaults to `1800`. |
+| `ROAMLY_WEATHER_PROVIDER_ENABLED` | Enables Open-Meteo weather; defaults to `1`. |
+| `OPENTRIPMAP_API_KEY` | Optional server-only key for nearby attractions. |
+| `GOOGLE_PLACES_API_KEY` | Optional server-only key for external place search. |
 
 The SQLite database defaults to `instance/travel.sqlite3` and is initialized automatically when Uvicorn starts the app. FastAPI's interactive documentation is available at `/docs`.
 
@@ -40,4 +48,5 @@ The SQLite database defaults to `instance/travel.sqlite3` and is initialized aut
 - `GET /api/destinations` — list destinations; supports `q`, `category`, `limit` and `page` query parameters.
 - `POST /api/admin/bookings/<id>/status` — update a booking status with the `X-Admin-Token` header.
 - `GET /health` — verifies that the application and database are available.
+- `GET /health/providers` — reports whether optional provider credentials are configured.
 - `GET /robots.txt` and `GET /sitemap.xml` — crawler support.

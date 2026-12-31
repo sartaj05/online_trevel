@@ -51,6 +51,22 @@ class DestinationDetailOut(DestinationOut):
     reviews: ReviewSummary
 
 
+class WeatherDayOut(BaseModel):
+    date: str
+    weather_code: int | None = None
+    minimum_celsius: float | None = None
+    maximum_celsius: float | None = None
+    precipitation_probability: int | None = Field(default=None, ge=0, le=100)
+
+
+class WeatherOut(BaseModel):
+    destination: str
+    provider: str
+    timezone: str
+    cached: bool = False
+    days: list[WeatherDayOut]
+
+
 class BookingRulesOut(BaseModel):
     min_departure: str
     max_departure: str

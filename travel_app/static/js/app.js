@@ -753,7 +753,7 @@ downloadBookings?.addEventListener('click', async () => {
 });
 
 loadAnalytics?.addEventListener('click', async () => {
-  const response = await adminRequest('/api/admin/analytics');
+  const response = await adminRequest('/api/v2/admin/summary');
   if (!response.ok) { adminFeedback.textContent = 'Analytics unavailable. Check the admin token.'; return; }
   const data = await response.json();
   analyticsPanel.hidden = false;

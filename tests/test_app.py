@@ -267,6 +267,14 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(found.get_json()["destination"], "Snow Valley, Kashmir")
         self.assertEqual(denied.status_code, 404)
 
+    def test_contact_api_is_idempotent_with_a_request_key(self):
+        payload = {"full_name": "Aarav Sharma", "email": "contact-key@example.com", "message": "Please suggest a calm route through the mountains."}
+        first = self.client.post("/api/v2/contact", headers={"Idempotency-Key": "contact-1"}, json=payload)
+        second = self.client.post("/api/v2/contact", headers={"Idempotency-Key": "contact-1"}, json=payload)
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(first.get_json()["id"], second.get_json()["id"])
+
     def test_native_community_and_admin_actions(self):
         subscribed = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})
         repeated_subscription = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})

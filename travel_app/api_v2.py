@@ -543,11 +543,21 @@ def create_booking_v2(
 
 
 @router.post("/contact", response_model=ContactOut, status_code=201, tags=["contact"], summary="Create a contact message")
-def create_contact_v2(payload: ContactIn):
+def create_contact_v2(
+    payload: ContactIn,
+    response: Response,
+    idempotency_key: str = Header(default="", alias="Idempotency-Key", max_length=120),
+):
     db = get_db()
+    idempotency_key = idempotency_key.strip() or None
+    if idempotency_key:
+        existing = db.execute("SELECT id FROM contact_messages WHERE idempotency_key = ?", (idempotency_key,)).fetchone()
+        if existing is not None:
+            response.status_code = 200
+            return ContactOut(id=existing["id"], status="received")
     cursor = db.execute(
-        "INSERT INTO contact_messages (full_name, email, subject, message) VALUES (?, ?, ?, ?)",
-        (payload.full_name.strip(), payload.email, payload.subject.strip() or "General enquiry", payload.message.strip()),
+        "INSERT INTO contact_messages (full_name, email, subject, message, idempotency_key) VALUES (?, ?, ?, ?, ?)",
+        (payload.full_name.strip(), payload.email, payload.subject.strip() or "General enquiry", payload.message.strip(), idempotency_key),
     )
     db.commit()
     return ContactOut(id=cursor.lastrowid, status="received")

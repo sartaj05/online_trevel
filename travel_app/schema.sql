@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS contact_messages (
     email TEXT NOT NULL,
     subject TEXT NOT NULL,
     message TEXT NOT NULL,
+    idempotency_key TEXT UNIQUE,
     status TEXT NOT NULL DEFAULT 'new',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

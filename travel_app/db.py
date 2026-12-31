@@ -291,6 +291,13 @@ def _ensure_schema_compatibility():
         get_db().execute("ALTER TABLE bookings ADD COLUMN idempotency_key TEXT")
         get_db().execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_bookings_idempotency ON bookings(idempotency_key)")
         get_db().commit()
+    contact_columns = {
+        row["name"] for row in get_db().execute("PRAGMA table_info(contact_messages)").fetchall()
+    }
+    if "idempotency_key" not in contact_columns:
+        get_db().execute("ALTER TABLE contact_messages ADD COLUMN idempotency_key TEXT")
+        get_db().execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_contact_idempotency ON contact_messages(idempotency_key)")
+        get_db().commit()
 
 
 def seed_destinations():

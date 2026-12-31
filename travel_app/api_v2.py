@@ -115,6 +115,13 @@ def list_destinations_v2(
     response.headers["X-Page"] = str(page)
     response.headers["X-Per-Page"] = str(limit)
     response.headers["X-Total-Pages"] = str(pages)
+    pagination_links = []
+    if page > 1:
+        pagination_links.append(f'<{request.url.include_query_params(page=page - 1)}>; rel="prev"')
+    if page < pages:
+        pagination_links.append(f'<{request.url.include_query_params(page=page + 1)}>; rel="next"')
+    if pagination_links:
+        response.headers["Link"] = ", ".join(pagination_links)
     return DestinationPage(
         items=[DestinationOut.model_validate(dict(row)) for row in rows],
         page=page,

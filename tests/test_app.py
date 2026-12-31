@@ -538,6 +538,11 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(response.headers["X-Total-Count"], "1")
         self.assertEqual(response.headers["X-Page"], "1")
 
+        paged = self.client.get("/api/v2/destinations?limit=2&page=2")
+        self.assertEqual(paged.status_code, 200)
+        self.assertIn('rel="prev"', paged.headers["Link"])
+        self.assertIn('rel="next"', paged.headers["Link"])
+
     def test_csrf_token_is_required(self):
         response = self.client.post("/book", data={"email": "not-an-email"})
         self.assertEqual(response.status_code, 400)

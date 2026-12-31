@@ -93,6 +93,14 @@ class ReviewOut(BaseModel):
     helpful_count: int = Field(ge=0)
 
 
+class ReviewPage(BaseModel):
+    items: list[ReviewOut]
+    page: int = Field(ge=1)
+    per_page: int = Field(ge=1, le=50)
+    total: int = Field(ge=0)
+    pages: int = Field(ge=0)
+
+
 class DestinationDetailOut(DestinationOut):
     reviews: ReviewSummary
 

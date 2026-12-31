@@ -10,7 +10,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewPage, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -235,16 +235,36 @@ def destination_search_v2(
     )
 
 
-@router.get("/destinations/{slug}/reviews", response_model=list[ReviewOut], tags=["reviews"], summary="List approved destination reviews")
-def list_reviews_v2(slug: str, limit: int = Query(default=20, ge=1, le=50)):
+@router.get("/destinations/{slug}/reviews", response_model=ReviewPage, tags=["reviews"], summary="List approved destination reviews")
+def list_reviews_v2(
+    slug: str,
+    response: Response,
+    limit: int = Query(default=20, ge=1, le=50),
+    page: int = Query(default=1, ge=1),
+):
     destination = get_db().execute("SELECT id FROM destinations WHERE slug = ?", (slug,)).fetchone()
     if destination is None:
         raise HTTPException(status_code=404, detail="Destination not found")
+    total = get_db().execute(
+        "SELECT COUNT(*) AS count FROM destination_reviews WHERE destination_id = ? AND approved = 1",
+        (destination["id"],),
+    ).fetchone()["count"]
     rows = get_db().execute(
-        "SELECT r.id, r.full_name, r.rating, r.comment, r.created_at, (SELECT COUNT(*) FROM review_votes v WHERE v.review_id = r.id) AS helpful_count FROM destination_reviews r WHERE r.destination_id = ? AND r.approved = 1 ORDER BY r.created_at DESC, r.id DESC LIMIT ?",
-        (destination["id"], limit),
+        "SELECT r.id, r.full_name, r.rating, r.comment, r.created_at, (SELECT COUNT(*) FROM review_votes v WHERE v.review_id = r.id) AS helpful_count FROM destination_reviews r WHERE r.destination_id = ? AND r.approved = 1 ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?",
+        (destination["id"], limit, (page - 1) * limit),
     ).fetchall()
-    return [ReviewOut.model_validate(dict(row)) for row in rows]
+    pages = (total + limit - 1) // limit if total else 0
+    response.headers["X-Total-Count"] = str(total)
+    response.headers["X-Page"] = str(page)
+    response.headers["X-Per-Page"] = str(limit)
+    response.headers["X-Total-Pages"] = str(pages)
+    return ReviewPage(
+        items=[ReviewOut.model_validate(dict(row)) for row in rows],
+        page=page,
+        per_page=limit,
+        total=total,
+        pages=pages,
+    )
 
 
 @router.get("/booking-rules", response_model=BookingRulesOut, tags=["booking"], summary="Get booking constraints")

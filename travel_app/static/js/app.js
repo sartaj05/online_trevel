@@ -1010,3 +1010,45 @@ if (recommendationsSection && recommendationsGrid) {
       recommendationsGrid.replaceChildren(Object.assign(document.createElement('p'), { className: 'empty-state', textContent: 'Recommendations are temporarily unavailable.' }));
     });
 }
+
+const bookingLookupForm = document.querySelector('#booking-lookup-form');
+const bookingLookupFeedback = document.querySelector('#booking-lookup-feedback');
+const bookingLookupResult = document.querySelector('#booking-lookup-result');
+bookingLookupForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const reference = bookingLookupForm.elements.reference.value.trim().toUpperCase();
+  const email = bookingLookupForm.elements.email.value.trim().toLowerCase();
+  if (!/^TRV-\d{5,}$/.test(reference) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    if (bookingLookupFeedback) bookingLookupFeedback.textContent = 'Enter a valid reference and email address.';
+    return;
+  }
+  const button = bookingLookupForm.querySelector('button[type="submit"]');
+  if (button) { button.disabled = true; button.classList.add('is-loading'); }
+  if (bookingLookupFeedback) bookingLookupFeedback.textContent = 'Checking your request…';
+  try {
+    const response = await fetch('/api/v2/booking-lookup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reference, email }),
+    });
+    if (!response.ok) throw new Error('not found');
+    const booking = await response.json();
+    if (bookingLookupResult) {
+      bookingLookupResult.hidden = false;
+      bookingLookupResult.replaceChildren();
+      const heading = document.createElement('h2');
+      heading.textContent = booking.destination;
+      const details = document.createElement('p');
+      details.textContent = `${booking.reference} · ${booking.status} · ${booking.departure_date} · ${booking.travelers} traveller${booking.travelers === 1 ? '' : 's'}`;
+      const amount = document.createElement('strong');
+      amount.textContent = `Estimated total: ₹${Number(booking.quoted_amount).toLocaleString('en-IN')}`;
+      bookingLookupResult.append(heading, details, amount);
+    }
+    if (bookingLookupFeedback) bookingLookupFeedback.textContent = 'Request found.';
+  } catch {
+    if (bookingLookupResult) bookingLookupResult.hidden = true;
+    if (bookingLookupFeedback) bookingLookupFeedback.textContent = 'No request matched that reference and email.';
+  } finally {
+    if (button) { button.disabled = false; button.classList.remove('is-loading'); }
+  }
+});

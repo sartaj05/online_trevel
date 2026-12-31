@@ -7,7 +7,13 @@ CREATE TABLE IF NOT EXISTS destinations (
     price INTEGER NOT NULL CHECK(price > 0),
     duration TEXT NOT NULL,
     category TEXT NOT NULL,
-    image TEXT NOT NULL
+    image TEXT NOT NULL,
+    latitude REAL,
+    longitude REAL,
+    timezone TEXT,
+    external_place_id TEXT,
+    data_source TEXT NOT NULL DEFAULT 'curated',
+    last_synced_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -88,6 +94,13 @@ CREATE TABLE IF NOT EXISTS review_reports (
     FOREIGN KEY (review_id) REFERENCES destination_reviews(id)
 );
 
+CREATE TABLE IF NOT EXISTS provider_cache (
+    cache_key TEXT PRIMARY KEY,
+    provider TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    fetched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS audit_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     action TEXT NOT NULL,
@@ -99,6 +112,12 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 
 CREATE INDEX IF NOT EXISTS idx_destinations_category
     ON destinations(category);
+
+CREATE INDEX IF NOT EXISTS idx_destinations_coordinates
+    ON destinations(latitude, longitude);
+
+CREATE INDEX IF NOT EXISTS idx_provider_cache_provider
+    ON provider_cache(provider);
 
 CREATE INDEX IF NOT EXISTS idx_bookings_duplicate_lookup
     ON bookings(destination_id, email, departure_date, status);

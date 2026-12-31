@@ -4,7 +4,7 @@ from contextvars import ContextVar
 from pathlib import Path
 import sqlite3
 
-CURRENT_SCHEMA_VERSION = 2
+CURRENT_SCHEMA_VERSION = 3
 _db_context = ContextVar("roamly_db", default=None)
 _database_path_context = ContextVar("roamly_database_path", default=None)
 
@@ -141,6 +141,33 @@ def _record_schema_version():
 
 def _ensure_schema_compatibility():
     """Apply additive changes to databases created by earlier app versions."""
+
+    destination_columns = {
+        row["name"] for row in get_db().execute("PRAGMA table_info(destinations)").fetchall()
+    }
+    for name, definition in (
+        ("latitude", "REAL"),
+        ("longitude", "REAL"),
+        ("timezone", "TEXT"),
+        ("external_place_id", "TEXT"),
+        ("data_source", "TEXT NOT NULL DEFAULT 'curated'"),
+        ("last_synced_at", "TEXT"),
+    ):
+        if name not in destination_columns:
+            get_db().execute(f"ALTER TABLE destinations ADD COLUMN {name} {definition}")
+    get_db().execute(
+        """
+        CREATE TABLE IF NOT EXISTS provider_cache (
+            cache_key TEXT PRIMARY KEY,
+            provider TEXT NOT NULL,
+            payload TEXT NOT NULL,
+            fetched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """
+    )
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_destinations_coordinates ON destinations(latitude, longitude)")
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_provider_cache_provider ON provider_cache(provider)")
+    get_db().commit()
 
     columns = {
         row["name"] for row in get_db().execute("PRAGMA table_info(bookings)").fetchall()

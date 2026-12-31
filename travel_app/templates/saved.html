@@ -2,5 +2,5 @@
 {% block title %}Saved trips — Roamly{% endblock %}
 {% block content %}
 <section class="page-hero content-wrap"><p class="eyebrow">Your shortlist</p><h1>Places you<br><em>want to remember.</em></h1><p>Saved trips stay in this browser, so you can come back to the ideas that keep calling you.</p></section>
-<section class="section content-wrap"><div class="saved-toolbar"><p class="eyebrow">Saved locally in this browser</p><button id="clear-saved" class="clear-filters" type="button">Clear saved trips</button></div><div id="saved-grid" class="destination-grid destination-grid-large" aria-live="polite"><div class="saved-skeleton"></div><div class="saved-skeleton"></div><p id="saved-empty" class="empty-state" hidden>Loading your saved trips…</p></div></section>
+<section class="section content-wrap"><div class="saved-toolbar"><p class="eyebrow">Saved locally in this browser</p><button id="clear-saved" class="clear-filters" type="button">Clear saved trips</button></div><p id="saved-status" class="sr-only" role="status" aria-live="polite">Loading saved trips.</p><div id="saved-grid" class="destination-grid destination-grid-large" aria-busy="true"><div class="saved-skeleton"></div><div class="saved-skeleton"></div><p id="saved-empty" class="empty-state" hidden>Loading your saved trips…</p></div></section>
 {% endblock %}

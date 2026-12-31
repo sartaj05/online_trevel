@@ -10,7 +10,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationAdminIn, DestinationAdminRecordIn, DestinationBulkIn, DestinationBulkOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -376,3 +376,17 @@ def provider_cache_stats_v2():
 def clear_provider_cache_v2(provider: str = Query(default="", max_length=40)):
     removed = clear_provider_cache(provider.strip() or None)
     return CacheClearOut(status="cleared", removed_entries=removed)
+
+
+@router.post(
+    "/admin/destinations/bulk",
+    response_model=DestinationBulkOut,
+    status_code=201,
+    tags=["admin"],
+    summary="Create or update destinations in bulk",
+    dependencies=[Depends(require_admin_v2)],
+)
+def bulk_upsert_destinations_v2(payload: DestinationBulkIn):
+    for item in payload.items:
+        upsert_destination_v2(item.slug, DestinationAdminIn.model_validate(item.model_dump(exclude={"slug"})))
+    return DestinationBulkOut(status="processed", processed=len(payload.items))

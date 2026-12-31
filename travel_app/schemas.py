@@ -54,6 +54,19 @@ class DestinationAdminIn(BaseModel):
     data_source: str = Field(default="curated", min_length=2, max_length=40)
 
 
+class DestinationAdminRecordIn(DestinationAdminIn):
+    slug: str = Field(min_length=1, max_length=80, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+class DestinationBulkIn(BaseModel):
+    items: list[DestinationAdminRecordIn] = Field(min_length=1, max_length=100)
+
+
+class DestinationBulkOut(BaseModel):
+    status: str
+    processed: int = Field(ge=0)
+
+
 class ProviderCacheStatsOut(BaseModel):
     total_entries: int = Field(ge=0)
     providers: dict[str, int]

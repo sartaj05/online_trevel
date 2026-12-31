@@ -7,8 +7,9 @@ import hmac
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
 from .db import close_db, get_db
+from .providers.attractions_service import AttractionsService
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, ReviewOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AttractionsOut, BookingOut, BookingRulesOut, CancellationIn, CancellationOut, ContactIn, ContactOut, DestinationDetailOut, DestinationOut, DestinationPage, NewsletterActionIn, ReviewOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -96,6 +97,20 @@ def get_destination_weather_v2(request: Request, slug: str):
     if payload is None:
         raise HTTPException(status_code=503, detail="Weather provider unavailable")
     return WeatherOut.model_validate(payload)
+
+
+@router.get("/destinations/{slug}/attractions", response_model=AttractionsOut, summary="List nearby attractions")
+def get_destination_attractions_v2(request: Request, slug: str):
+    destination = get_db().execute("SELECT * FROM destinations WHERE slug = ?", (slug,)).fetchone()
+    if destination is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    payload = AttractionsService(
+        api_key=request.app.config.get("OPENTRIPMAP_API_KEY"),
+        base_url=request.app.config.get("OPENTRIPMAP_BASE_URL"),
+        timeout=request.app.config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
+        cache_ttl=request.app.config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
+    ).get_attractions(destination)
+    return AttractionsOut.model_validate(payload)
 
 
 @router.get("/destinations/{slug}/reviews", response_model=list[ReviewOut], tags=["reviews"], summary="List approved destination reviews")

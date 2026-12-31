@@ -1,5 +1,32 @@
 {% extends "base.html" %}
 {% block title %}{{ destination['name'] }} — Roamly{% endblock %}
+{% block meta_title %}{{ destination['name'] }} — Roamly{% endblock %}
+{% block meta_description %}{{ destination['description']|truncate(160, True, '…') }}{% endblock %}
+{% block og_description %}{{ destination['description']|truncate(160, True, '…') }}{% endblock %}
+{% block og_type %}place{% endblock %}
+{% block meta_image %}{{ url_for('static', filename='images/' + destination['image'], _external=True) }}{% endblock %}
+{% block head_extra %}
+<script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "TouristDestination",
+    "name": {{ destination['name']|tojson }},
+    "description": {{ destination['description']|tojson }},
+    "url": {{ url_for('main.destination_detail', slug=destination['slug'], _external=True)|tojson }},
+    "image": [{{ url_for('static', filename='images/' + destination['image'], _external=True)|tojson }}],
+    "address": {
+        "@type": "PostalAddress",
+        "addressRegion": {{ destination['state']|tojson }},
+        "addressCountry": "IN"
+    }{% if destination['latitude'] is not none and destination['longitude'] is not none %},
+    "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": {{ destination['latitude']|tojson }},
+        "longitude": {{ destination['longitude']|tojson }}
+    }{% endif %}
+}
+</script>
+{% endblock %}
 {% block content %}
 <section class="detail-hero content-wrap">
     <div class="detail-copy"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a><span>/</span><a href="{{ url_for('main.destinations') }}">Destinations</a><span>/</span><span aria-current="page">{{ destination['name'] }}</span></nav><a class="back-link" href="{{ url_for('main.destinations') }}">← All destinations</a><p class="eyebrow">{{ destination['category'] }} · {{ destination['state'] }}</p><h1>{{ destination['name'] }}</h1><p class="detail-lede">{{ destination['description'] }}</p><div class="detail-actions"><a class="button button-dark" href="{{ url_for('main.book', destination=destination['id']) }}">Plan this trip <span>↗</span></a><button class="favorite-toggle" type="button" data-favorite-id="{{ destination['slug'] }}" aria-pressed="false"><span aria-hidden="true">♡</span> Save trip</button><button id="share-destination" class="button button-outline" type="button">Share <span>↗</span></button></div><div class="detail-booking-note"><strong>Flexible planning</strong><span>Start with a request and shape the pace with our team.</span>{% if destination['latitude'] is not none and destination['longitude'] is not none %}<a class="map-link" href="https://www.openstreetmap.org/?mlat={{ destination['latitude'] }}&mlon={{ destination['longitude'] }}#map=12/{{ destination['latitude'] }}/{{ destination['longitude'] }}" target="_blank" rel="noreferrer">View this area on a map ↗</a>{% endif %}</div></div>

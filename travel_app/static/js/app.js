@@ -1102,3 +1102,29 @@ contactForm?.addEventListener('submit', async (event) => {
     if (button) { button.disabled = false; button.classList.remove('is-loading'); }
   }
 });
+
+const newsletterForm = document.querySelector('#newsletter-form');
+newsletterForm?.addEventListener('submit', async (event) => {
+  if (!window.fetch) return;
+  event.preventDefault();
+  const email = newsletterForm.elements.email.value.trim();
+  const feedback = document.querySelector('#newsletter-feedback');
+  const button = newsletterForm.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  if (feedback) feedback.textContent = 'Joining…';
+  try {
+    const response = await fetchWithTimeout('/api/v2/newsletter/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    if (!response.ok) throw new Error('subscribe failed');
+    const payload = await response.json();
+    if (feedback) feedback.textContent = payload.status === 'already_subscribed' ? 'You are already on the list.' : 'You are on the list.';
+    newsletterForm.reset();
+  } catch {
+    if (feedback) feedback.textContent = 'We could not save that subscription. Try again.';
+  } finally {
+    if (button) button.disabled = false;
+  }
+});

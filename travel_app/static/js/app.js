@@ -150,15 +150,29 @@ document.querySelector('#close-compare')?.addEventListener('click', () => { comp
 const bookingDestination = document.querySelector('#booking-destination');
 const bookingTravelers = document.querySelector('#booking-travelers');
 const bookingEstimate = document.querySelector('#booking-estimate');
+let bookingQuoteController;
 
-function updateBookingEstimate() {
+async function updateBookingEstimate() {
   if (!bookingDestination || !bookingTravelers || !bookingEstimate) return;
   const selected = bookingDestination.options[bookingDestination.selectedIndex];
   const price = Number(selected?.dataset.price || 0);
   const travelers = Number(bookingTravelers.value || 0);
-  bookingEstimate.textContent = price && travelers
-    ? `Estimated starting total: ₹${(price * travelers).toLocaleString('en-IN')} for ${travelers} traveller${travelers === 1 ? '' : 's'}.`
-    : 'Select a destination to see an estimated starting total.';
+  if (!price || !travelers || !selected?.value) {
+    bookingEstimate.textContent = 'Select a destination to see an estimated starting total.';
+    return;
+  }
+  bookingQuoteController?.abort();
+  bookingQuoteController = new AbortController();
+  bookingEstimate.textContent = 'Calculating the latest estimate…';
+  try {
+    const response = await fetch(`/api/v2/booking-quote?destination_id=${encodeURIComponent(selected.value)}&travelers=${encodeURIComponent(travelers)}`, { signal: bookingQuoteController.signal });
+    if (!response.ok) throw new Error('quote unavailable');
+    const quote = await response.json();
+    bookingEstimate.textContent = `Estimated starting total: ₹${Number(quote.total).toLocaleString('en-IN')} for ${quote.travelers} traveller${quote.travelers === 1 ? '' : 's'}.`;
+  } catch (error) {
+    if (error.name === 'AbortError') return;
+    bookingEstimate.textContent = `Estimated starting total: ₹${(price * travelers).toLocaleString('en-IN')} for ${travelers} traveller${travelers === 1 ? '' : 's'}.`;
+  }
 }
 
 bookingDestination?.addEventListener('change', updateBookingEstimate);

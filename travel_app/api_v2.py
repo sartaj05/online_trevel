@@ -13,7 +13,7 @@ from .db import clear_provider_cache, close_db, get_db
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewSummary, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CancellationIn, CancellationOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationSearchOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewSummary, WeatherOut
 
 def close_native_db():
     try:
@@ -766,6 +766,23 @@ def list_contact_messages_v2(
         total=total,
         pages=pages,
     )
+
+
+@router.post(
+    "/admin/contact-messages/{message_id}/read",
+    response_model=ContactStatusOut,
+    tags=["admin"],
+    summary="Mark a contact message as read",
+    dependencies=[Depends(require_admin_v2)],
+)
+def mark_contact_message_read_v2(message_id: int):
+    db = get_db()
+    cursor = db.execute("UPDATE contact_messages SET status = 'read' WHERE id = ?", (message_id,))
+    if cursor.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Contact message not found")
+    _write_admin_audit("contact.read", "contact_message", message_id)
+    db.commit()
+    return ContactStatusOut(id=message_id, status="read")
 
 
 @router.post(

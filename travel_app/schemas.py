@@ -326,6 +326,11 @@ class ContactMessagePage(BaseModel):
     pages: int = Field(ge=0)
 
 
+class ContactStatusOut(BaseModel):
+    id: int
+    status: str
+
+
 class NewsletterActionIn(BaseModel):
     email: str = Field(min_length=5, max_length=254)
 

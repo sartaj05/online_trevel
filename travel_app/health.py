@@ -5,7 +5,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .db import close_db, get_db
-from .schemas import HealthOut
+from .schemas import HealthOut, ProviderHealthOut
 
 def close_health_db():
     try:
@@ -29,3 +29,13 @@ def ready(request: Request):
     except sqlite3.Error as exc:
         raise HTTPException(status_code=503, detail="Database unavailable") from exc
     return HealthOut(status="ok", version=request.app.config["APP_VERSION"], database="ok")
+
+
+@router.get("/health/providers", response_model=ProviderHealthOut, summary="Check provider configuration")
+def provider_health(request: Request):
+    config = request.app.config
+    return ProviderHealthOut(
+        weather="configured" if config.get("WEATHER_PROVIDER_ENABLED") else "disabled",
+        attractions="configured" if config.get("OPENTRIPMAP_API_KEY") else "disabled",
+        places="configured" if config.get("GOOGLE_PLACES_API_KEY") else "disabled",
+    )

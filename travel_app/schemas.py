@@ -200,6 +200,12 @@ class HealthOut(BaseModel):
     database: str | None = None
 
 
+class ProviderHealthOut(BaseModel):
+    weather: str
+    attractions: str
+    places: str
+
+
 class APIMetaOut(BaseModel):
     name: str
     version: str

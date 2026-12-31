@@ -57,7 +57,6 @@ def list_destinations_v2(
     limit: int = Query(default=20, ge=1, le=50),
     page: int = Query(default=1, ge=1),
 ):
-    del request
     if min_price is not None and max_price is not None and min_price > max_price:
         raise HTTPException(status_code=422, detail="min_price cannot exceed max_price")
     conditions = []
@@ -83,6 +82,14 @@ def list_destinations_v2(
     }.get(sort, "id ASC")
     db = get_db()
     total = db.execute(f"SELECT COUNT(*) AS count FROM destinations {where}", parameters).fetchone()["count"]
+    newest = db.execute("SELECT COALESCE(MAX(last_synced_at), '') AS newest FROM destinations").fetchone()["newest"]
+    etag = hashlib.sha256(
+        f"{q.strip()}|{category.strip()}|{min_price}|{max_price}|{sort}|{limit}|{page}|{total}|{newest}".encode("utf-8")
+    ).hexdigest()
+    quoted_etag = f'"{etag}"'
+    response.headers["ETag"] = quoted_etag
+    if request.headers.get("if-none-match", "").strip() == quoted_etag:
+        return Response(status_code=304, headers={"ETag": quoted_etag})
     rows = db.execute(
         f"SELECT * FROM destinations {where} ORDER BY {order_clause} LIMIT ? OFFSET ?",
         (*parameters, limit, (page - 1) * limit),

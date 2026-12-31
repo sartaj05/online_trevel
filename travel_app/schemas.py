@@ -319,6 +319,22 @@ class SavedTripActionOut(BaseModel):
     saved: bool
 
 
+class DestinationRecommendationOut(BaseModel):
+    slug: str
+    name: str
+    state: str
+    category: str
+    price: int = Field(gt=0)
+    duration: str
+    image: str
+    reason: str
+
+
+class DestinationRecommendationsOut(BaseModel):
+    destination: str
+    items: list[DestinationRecommendationOut]
+
+
 class DestinationSearchOut(BaseModel):
     query: str
     local: list[DestinationSuggestionOut]

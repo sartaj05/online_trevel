@@ -242,6 +242,13 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertFalse(removed.get_json()["saved"])
         self.assertEqual(final.get_json()["total"], 0)
 
+    def test_destination_recommendations_return_similar_options(self):
+        response = self.client.get("/api/v2/destination-recommendations?slug=kashmir&limit=3")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["destination"], "Snow Valley, Kashmir")
+        self.assertLessEqual(len(response.get_json()["items"]), 3)
+        self.assertNotIn("kashmir", [item["slug"] for item in response.get_json()["items"]])
+
     def test_native_community_and_admin_actions(self):
         subscribed = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})
         repeated_subscription = self.client.post("/api/v2/newsletter/subscribe", json={"email": "native-notes@example.com"})

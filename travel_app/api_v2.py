@@ -383,6 +383,22 @@ def unsubscribe_newsletter_v2(payload: NewsletterActionIn):
     return ActionOut(status="unsubscribed" if cursor.rowcount else "not_found")
 
 
+@router.post("/newsletter/subscribe", response_model=ActionOut, tags=["newsletter"], summary="Subscribe to travel notes")
+def subscribe_newsletter_v2(payload: NewsletterActionIn):
+    db = get_db()
+    existing = db.execute("SELECT active FROM newsletter_subscribers WHERE email = ?", (payload.email,)).fetchone()
+    if existing is None:
+        db.execute("INSERT INTO newsletter_subscribers (email) VALUES (?)", (payload.email,))
+        status = "subscribed"
+    elif existing["active"]:
+        status = "already_subscribed"
+    else:
+        db.execute("UPDATE newsletter_subscribers SET active = 1 WHERE email = ?", (payload.email,))
+        status = "subscribed"
+    db.commit()
+    return ActionOut(status=status)
+
+
 @router.post("/bookings/{booking_id}/cancellation", response_model=CancellationOut, status_code=201, tags=["booking"], summary="Request a booking cancellation")
 def request_cancellation_v2(booking_id: int, payload: CancellationIn):
     db = get_db()

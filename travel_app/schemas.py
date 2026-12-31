@@ -137,6 +137,16 @@ class ReviewHelpfulOut(BaseModel):
     helpful_count: int = Field(ge=0)
 
 
+class ReviewReportIn(BaseModel):
+    reason: str = Field(min_length=5, max_length=300)
+
+
+class ReviewReportOut(BaseModel):
+    review_id: int
+    status: str
+    created: bool
+
+
 class ReviewPage(BaseModel):
     items: list[ReviewOut]
     page: int = Field(ge=1)

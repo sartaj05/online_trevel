@@ -93,6 +93,23 @@ class AttractionsOut(BaseModel):
     items: list[AttractionOut]
 
 
+class PlaceSuggestionOut(BaseModel):
+    provider: str
+    external_id: str
+    name: str
+    address: str
+    latitude: float | None = None
+    longitude: float | None = None
+    map_url: str | None = None
+
+
+class PlaceSearchOut(BaseModel):
+    query: str
+    provider: str
+    configured: bool
+    items: list[PlaceSuggestionOut]
+
+
 class BookingRulesOut(BaseModel):
     min_departure: str
     max_departure: str

@@ -42,6 +42,13 @@ Browser
 | `ROAMLY_NEWS_PROVIDER_BASE_URL` | News provider endpoint; defaults to the public GDELT DOC API. |
 | `ROAMLY_NEWS_PROVIDER_TIMESPAN_DAYS` | Recent-news window; defaults to `7` days. |
 | `ROAMLY_NEWS_PROVIDER_MAX_RECORDS` | Maximum headlines per lookup; defaults to `6`. |
+| `ROAMLY_EMAIL_ENABLED` | Enables SMTP booking/contact notifications; defaults to `0`. |
+| `ROAMLY_SMTP_HOST` / `ROAMLY_SMTP_PORT` | SMTP server and port. |
+| `ROAMLY_SMTP_USERNAME` / `ROAMLY_SMTP_PASSWORD` | Server-side SMTP credentials. |
+| `ROAMLY_SMTP_STARTTLS` | Uses STARTTLS when set to `1`; set to `0` for an SSL SMTP service. |
+| `ROAMLY_EMAIL_FROM` | Verified sender address. |
+| `ROAMLY_EMAIL_TO` | Admin recipient for new booking/contact notifications. |
+| `ROAMLY_EMAIL_TIMEOUT_SECONDS` | SMTP connection timeout; defaults to `10`. |
 | `ROAMLY_WEATHER_PROVIDER_ENABLED` | Enables Open-Meteo weather; defaults to `1`. |
 | `OPENTRIPMAP_API_KEY` | Optional server-only key for nearby attractions. |
 | `GOOGLE_PLACES_API_KEY` | Optional server-only key for external place search. |

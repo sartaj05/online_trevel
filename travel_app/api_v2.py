@@ -12,6 +12,7 @@ import hmac
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 
 from .db import clear_provider_cache, close_db, get_db, prune_provider_cache
+from .email_service import notify_booking_created, notify_contact_received
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.news_service import NewsService
@@ -538,6 +539,7 @@ def booking_lookup_v2(payload: BookingLookupIn):
 
 @router.post("/bookings", response_model=BookingOut, status_code=201, tags=["booking"], summary="Create a booking request")
 def create_booking_v2(
+    request: Request,
     payload: BookingCreateIn,
     response: Response,
     idempotency_key: str = Header(default="", alias="Idempotency-Key", max_length=120),
@@ -578,12 +580,17 @@ def create_booking_v2(
         ),
     )
     db.commit()
-    row = db.execute("SELECT * FROM bookings WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    row = db.execute(
+        "SELECT b.*, d.name AS destination_name FROM bookings b JOIN destinations d ON d.id = b.destination_id WHERE b.id = ?",
+        (cursor.lastrowid,),
+    ).fetchone()
+    notify_booking_created(request.app.config, row)
     return BookingOut.model_validate(dict(row))
 
 
 @router.post("/contact", response_model=ContactOut, status_code=201, tags=["contact"], summary="Create a contact message")
 def create_contact_v2(
+    request: Request,
     payload: ContactIn,
     response: Response,
     idempotency_key: str = Header(default="", alias="Idempotency-Key", max_length=120),
@@ -600,6 +607,8 @@ def create_contact_v2(
         (payload.full_name.strip(), payload.email, payload.subject.strip() or "General enquiry", payload.message.strip(), idempotency_key),
     )
     db.commit()
+    contact_message = db.execute("SELECT * FROM contact_messages WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    notify_contact_received(request.app.config, contact_message)
     return ContactOut(id=cursor.lastrowid, status="received")
 
 

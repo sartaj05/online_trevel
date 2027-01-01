@@ -23,6 +23,15 @@ class BaseConfig:
     )
     NEWS_PROVIDER_TIMESPAN_DAYS = int(os.environ.get("ROAMLY_NEWS_PROVIDER_TIMESPAN_DAYS", "7"))
     NEWS_PROVIDER_MAX_RECORDS = int(os.environ.get("ROAMLY_NEWS_PROVIDER_MAX_RECORDS", "6"))
+    EMAIL_ENABLED = os.environ.get("ROAMLY_EMAIL_ENABLED", "0") == "1"
+    SMTP_HOST = os.environ.get("ROAMLY_SMTP_HOST", "")
+    SMTP_PORT = int(os.environ.get("ROAMLY_SMTP_PORT", "587"))
+    SMTP_USERNAME = os.environ.get("ROAMLY_SMTP_USERNAME", "")
+    SMTP_PASSWORD = os.environ.get("ROAMLY_SMTP_PASSWORD", "")
+    SMTP_STARTTLS = os.environ.get("ROAMLY_SMTP_STARTTLS", "1") == "1"
+    EMAIL_FROM = os.environ.get("ROAMLY_EMAIL_FROM", "")
+    EMAIL_TO = os.environ.get("ROAMLY_EMAIL_TO", "")
+    EMAIL_TIMEOUT_SECONDS = float(os.environ.get("ROAMLY_EMAIL_TIMEOUT_SECONDS", "10"))
     WEATHER_PROVIDER_ENABLED = os.environ.get("ROAMLY_WEATHER_PROVIDER_ENABLED", "1") == "1"
     OPENTRIPMAP_API_KEY = os.environ.get("OPENTRIPMAP_API_KEY")
     OPENTRIPMAP_BASE_URL = os.environ.get(

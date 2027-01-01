@@ -124,13 +124,13 @@ Use SQLite for a small single-instance portfolio deployment. Plan a PostgreSQL m
 
 ### Email
 
-The current application stores booking and contact requests in the database. It does not yet send transactional email automatically.
+The application can send booking and contact notifications through a provider-neutral SMTP configuration. Set `ROAMLY_EMAIL_ENABLED=1` and provide the SMTP values in the deployment secret manager before launch.
 
-Before using it as a real business workflow, add a server-side email integration for:
+Before using it as a real business workflow, verify the server-side email integration for:
 
 - Booking request confirmation
 - Admin notification for a new booking
-- Contact-message notification
+- Contact-message notification and acknowledgement
 - Cancellation request notification
 - Newsletter subscription confirmation, if required
 

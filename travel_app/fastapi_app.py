@@ -72,6 +72,12 @@ def create_app(test_config=None):
             raise RuntimeError("Production requires ROAMLY_ADMIN_TOKEN with at least 16 characters")
         if "*" in app.config.get("ALLOWED_HOSTS", []):
             raise RuntimeError("Production requires ROAMLY_ALLOWED_HOSTS without a wildcard")
+        if app.config.get("EMAIL_ENABLED"):
+            missing_email = [
+                name for name in ("SMTP_HOST", "EMAIL_FROM", "EMAIL_TO") if not app.config.get(name)
+            ]
+            if missing_email:
+                raise RuntimeError(f"Production email configuration is incomplete: {', '.join(missing_email)}")
 
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     app.state.templates = build_template_environment(os.path.join(os.path.dirname(__file__), "templates"))

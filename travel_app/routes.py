@@ -12,6 +12,7 @@ from datetime import date, timedelta
 
 from .compat import FastAPIRouter, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from .db import get_db
+from .email_service import notify_booking_created, notify_contact_received
 
 main = FastAPIRouter()
 
@@ -186,11 +187,14 @@ def contact():
             for error in errors:
                 flash(error, "error")
             return render_template("contact.html"), 400
-        get_db().execute(
+        db = get_db()
+        cursor = db.execute(
             "INSERT INTO contact_messages (full_name, email, subject, message) VALUES (?, ?, ?, ?)",
             (full_name, email, subject[:120], message),
         )
-        get_db().commit()
+        db.commit()
+        contact_message = db.execute("SELECT * FROM contact_messages WHERE id = ?", (cursor.lastrowid,)).fetchone()
+        notify_contact_received(current_app.config, contact_message)
         flash("Thanks — your message has been received.", "success")
         return redirect(url_for("main.contact"))
     return render_template("contact.html")
@@ -205,11 +209,14 @@ def contact_api():
     message = str(payload.get("message", "")).strip()
     if len(full_name) < 2 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or not 20 <= len(message) <= 2000:
         return jsonify({"error": "full_name, valid email, and a 20-2,000 character message are required"}), 400
-    cursor = get_db().execute(
+    db = get_db()
+    cursor = db.execute(
         "INSERT INTO contact_messages (full_name, email, subject, message) VALUES (?, ?, ?, ?)",
         (full_name, email, subject[:120], message),
     )
-    get_db().commit()
+    db.commit()
+    contact_message = db.execute("SELECT * FROM contact_messages WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    notify_contact_received(current_app.config, contact_message)
     return jsonify({"id": cursor.lastrowid, "status": "received"}), 201
 
 
@@ -378,6 +385,11 @@ def book():
                 (destination_id, full_name, email, phone, travelers, departure_date, notes, quoted_amount, idempotency_key),
             )
             db.commit()
+            booking = db.execute(
+                "SELECT b.*, d.name AS destination_name FROM bookings b JOIN destinations d ON d.id = b.destination_id WHERE b.id = ?",
+                (cursor.lastrowid,),
+            ).fetchone()
+            notify_booking_created(current_app.config, booking)
             return redirect(url_for("main.booking_success", booking_id=cursor.lastrowid))
 
         for error in errors:

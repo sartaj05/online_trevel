@@ -113,7 +113,15 @@ python scripts/smoke.py --base-url https://your-domain.example
 
 ## 6. Persistence, updates, and rollback
 
-For a SQLite launch, keep `instance/travel.sqlite3` on persistent disk and run `scripts/backup_db.py` before every release. For PostgreSQL, use `pg_dump` and `pg_restore` instead. Deploy a tagged commit, install dependencies, run the verification script, restart the service, and keep the previous commit available for rollback.
+For a SQLite launch, keep `instance/travel.sqlite3` on persistent disk and schedule `scripts/backup_db.py` daily. It creates a consistent, integrity-checked backup and a SHA-256 sidecar, then retains the newest seven backups by default. Test a backup without changing the live database, then restore only with an explicit confirmation:
+
+```powershell
+python scripts/backup_db.py --database instance/travel.sqlite3 --output backups --retention-count 7
+python scripts/restore_db.py --backup backups\travel-<timestamp>.sqlite3 --database instance\restore-test.sqlite3 --check-only
+python scripts/restore_db.py --backup backups\travel-<timestamp>.sqlite3 --database instance\travel.sqlite3 --confirm
+```
+
+For PostgreSQL, use `pg_dump` and `pg_restore` instead. Deploy a tagged commit, install dependencies, run the verification script, restart the service, and keep the previous commit available for rollback.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/verify.ps1

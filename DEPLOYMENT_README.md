@@ -243,10 +243,22 @@ Then manually verify:
 
 ## Backups and recovery
 
-Create a consistent SQLite backup before maintenance:
+Create a consistent, integrity-checked SQLite backup before maintenance:
 
 ```powershell
-python scripts/backup_db.py --database instance/travel.sqlite3 --output backups
+python scripts/backup_db.py --database instance/travel.sqlite3 --output backups --retention-count 7
+```
+
+Each backup includes a SHA-256 sidecar. Verify a backup without modifying the live database with:
+
+```powershell
+python scripts/restore_db.py --backup backups\travel-<timestamp>.sqlite3 --database instance\restore-test.sqlite3 --check-only
+```
+
+Restore a verified backup only after confirming the target explicitly:
+
+```powershell
+python scripts/restore_db.py --backup backups\travel-<timestamp>.sqlite3 --database instance\travel.sqlite3 --confirm
 ```
 
 For Compose, run the backup inside the container or mount/copy the persistent volume to a secure backup location. Store backups outside the application container, encrypt them where appropriate, and periodically test restoring one.

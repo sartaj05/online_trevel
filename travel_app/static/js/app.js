@@ -1136,6 +1136,102 @@ document.querySelector('#copy-reference')?.addEventListener('click', async (even
   }
 });
 
+const paymentPanel = document.querySelector('#payment-panel');
+const paymentButton = document.querySelector('#pay-booking');
+const paymentFeedback = document.querySelector('#payment-feedback');
+let paymentFailureRecorded = false;
+
+async function recordPaymentFailure(orderId, reason) {
+  if (paymentFailureRecorded || !paymentPanel || !orderId) return;
+  paymentFailureRecorded = true;
+  try {
+    await fetchWithTimeout(`/api/v2/bookings/${encodeURIComponent(paymentPanel.dataset.bookingId)}/payment/failure`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: paymentPanel.dataset.paymentToken,
+        razorpay_order_id: orderId,
+        reason,
+      }),
+    });
+  } catch {
+    /* The checkout result is still visible to the traveller if this telemetry call fails. */
+  }
+}
+
+async function verifyPayment(result) {
+  if (!paymentPanel) return;
+  paymentFailureRecorded = true;
+  if (paymentFeedback) paymentFeedback.textContent = 'Verifying your payment...';
+  try {
+    const response = await fetchWithTimeout(`/api/v2/bookings/${encodeURIComponent(paymentPanel.dataset.bookingId)}/payment/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token: paymentPanel.dataset.paymentToken,
+        razorpay_order_id: result.razorpay_order_id,
+        razorpay_payment_id: result.razorpay_payment_id,
+        razorpay_signature: result.razorpay_signature,
+      }),
+    });
+    if (!response.ok) throw new Error('verification failed');
+    if (paymentFeedback) paymentFeedback.textContent = 'Payment received. Your booking is still pending team confirmation.';
+    if (paymentButton) {
+      paymentButton.disabled = true;
+      paymentButton.textContent = 'Payment received';
+    }
+  } catch {
+    if (paymentFeedback) paymentFeedback.textContent = 'Payment was received by Razorpay but could not be verified here. Please contact Roamly with your booking reference.';
+  }
+}
+
+paymentButton?.addEventListener('click', async () => {
+  if (!paymentPanel) return;
+  if (!window.Razorpay) {
+    if (paymentFeedback) paymentFeedback.textContent = 'Razorpay checkout is temporarily unavailable. Please try again.';
+    return;
+  }
+  paymentFailureRecorded = false;
+  paymentButton.disabled = true;
+  paymentButton.classList.add('is-loading');
+  if (paymentFeedback) paymentFeedback.textContent = 'Preparing secure checkout...';
+  try {
+    const response = await fetchWithTimeout(`/api/v2/bookings/${encodeURIComponent(paymentPanel.dataset.bookingId)}/payment-order`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: paymentPanel.dataset.paymentToken }),
+    });
+    if (!response.ok) throw new Error('order failed');
+    const order = await response.json();
+    const checkout = new window.Razorpay({
+      key: order.key_id,
+      amount: order.amount,
+      currency: order.currency,
+      name: 'Roamly',
+      description: `Trip request ${order.reference}`,
+      order_id: order.order_id,
+      prefill: { email: paymentPanel.dataset.email },
+      handler: verifyPayment,
+      modal: {
+        ondismiss: () => {
+          recordPaymentFailure(order.order_id, 'checkout_dismissed');
+          if (paymentFeedback) paymentFeedback.textContent = 'Checkout was closed. You can try again.';
+        },
+      },
+    });
+    checkout.on('payment.failed', (event) => {
+      recordPaymentFailure(order.order_id, event?.error?.description || 'payment_failed');
+      if (paymentFeedback) paymentFeedback.textContent = 'Payment was not completed. You can try again.';
+    });
+    checkout.open();
+  } catch {
+    if (paymentFeedback) paymentFeedback.textContent = 'We could not start Razorpay checkout. Please try again.';
+  } finally {
+    paymentButton.disabled = false;
+    paymentButton.classList.remove('is-loading');
+  }
+});
+
 document.querySelector('#share-destination')?.addEventListener('click', async (event) => {
   const shareData = { title: document.title, text: 'A destination worth exploring with Roamly.', url: window.location.href };
   try {

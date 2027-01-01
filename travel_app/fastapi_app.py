@@ -78,6 +78,12 @@ def create_app(test_config=None):
             ]
             if missing_email:
                 raise RuntimeError(f"Production email configuration is incomplete: {', '.join(missing_email)}")
+        if app.config.get("RAZORPAY_ENABLED"):
+            missing_payment = [
+                name for name in ("RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET") if not app.config.get(name)
+            ]
+            if missing_payment:
+                raise RuntimeError(f"Production Razorpay configuration is incomplete: {', '.join(missing_payment)}")
         contact_email = str(app.config.get("CONTACT_EMAIL") or "").strip().lower()
         placeholder_markers = ("roamly.example", "example.com", "replace-with", "yourdomain")
         valid_contact_email = "@" in contact_email and "." in contact_email.rsplit("@", 1)[-1]
@@ -142,7 +148,7 @@ def create_app(test_config=None):
         response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
         response.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self' https:; frame-ancestors 'self'; base-uri 'self'; form-action 'self' mailto:",
+            "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; connect-src 'self' https:; frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self' mailto:",
         )
         if request.url.scheme == "https":
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")

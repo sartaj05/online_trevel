@@ -51,4 +51,5 @@ def provider_health(request: Request):
         attractions="configured" if config.get("OPENTRIPMAP_API_KEY") else "disabled",
         places="configured" if config.get("GOOGLE_PLACES_API_KEY") else "disabled",
         news="configured" if config.get("NEWS_PROVIDER_ENABLED") else "disabled",
+        payments="configured" if config.get("RAZORPAY_ENABLED") and config.get("RAZORPAY_KEY_ID") and config.get("RAZORPAY_KEY_SECRET") else "disabled",
     )

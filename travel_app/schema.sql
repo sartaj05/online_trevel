@@ -75,6 +75,23 @@ CREATE TABLE IF NOT EXISTS booking_cancellations (
     FOREIGN KEY (booking_id) REFERENCES bookings(id)
 );
 
+CREATE TABLE IF NOT EXISTS payment_orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    booking_id INTEGER NOT NULL,
+    provider TEXT NOT NULL,
+    provider_order_id TEXT UNIQUE,
+    provider_payment_id TEXT UNIQUE,
+    receipt TEXT UNIQUE NOT NULL,
+    amount INTEGER NOT NULL CHECK(amount > 0),
+    currency TEXT NOT NULL DEFAULT 'INR',
+    status TEXT NOT NULL DEFAULT 'created',
+    failure_reason TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    paid_at TEXT,
+    FOREIGN KEY (booking_id) REFERENCES bookings(id)
+);
+
 CREATE TABLE IF NOT EXISTS review_votes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     review_id INTEGER NOT NULL,
@@ -137,6 +154,12 @@ CREATE INDEX IF NOT EXISTS idx_reviews_destination_approved_created
 
 CREATE INDEX IF NOT EXISTS idx_bookings_status_created
     ON bookings(status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_payment_orders_booking_created
+    ON payment_orders(booking_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_payment_orders_provider_status
+    ON payment_orders(provider, status);
 
 CREATE INDEX IF NOT EXISTS idx_contact_status_created
     ON contact_messages(status, created_at DESC);

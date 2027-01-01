@@ -33,6 +33,12 @@ class BaseConfig:
     EMAIL_FROM = os.environ.get("ROAMLY_EMAIL_FROM", "")
     EMAIL_TO = os.environ.get("ROAMLY_EMAIL_TO", "")
     EMAIL_TIMEOUT_SECONDS = float(os.environ.get("ROAMLY_EMAIL_TIMEOUT_SECONDS", "10"))
+    RAZORPAY_ENABLED = os.environ.get("ROAMLY_RAZORPAY_ENABLED", "0") == "1"
+    RAZORPAY_KEY_ID = os.environ.get("ROAMLY_RAZORPAY_KEY_ID", "")
+    RAZORPAY_KEY_SECRET = os.environ.get("ROAMLY_RAZORPAY_KEY_SECRET", "")
+    RAZORPAY_API_BASE_URL = os.environ.get("ROAMLY_RAZORPAY_API_BASE_URL", "https://api.razorpay.com/v1")
+    RAZORPAY_CURRENCY = os.environ.get("ROAMLY_RAZORPAY_CURRENCY", "INR").upper()
+    RAZORPAY_TIMEOUT_SECONDS = float(os.environ.get("ROAMLY_RAZORPAY_TIMEOUT_SECONDS", "10"))
     WEATHER_PROVIDER_ENABLED = os.environ.get("ROAMLY_WEATHER_PROVIDER_ENABLED", "1") == "1"
     OPENTRIPMAP_API_KEY = os.environ.get("OPENTRIPMAP_API_KEY")
     OPENTRIPMAP_BASE_URL = os.environ.get(

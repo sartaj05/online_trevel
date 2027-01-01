@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-CURRENT_SCHEMA_VERSION = 5
+CURRENT_SCHEMA_VERSION = 6
 _db_context = ContextVar("roamly_db", default=None)
 _database_path_context = ContextVar("roamly_database_path", default=None)
 
@@ -267,6 +267,26 @@ def _ensure_schema_compatibility():
         )
         """
     )
+    get_db().execute(
+        """
+        CREATE TABLE IF NOT EXISTS payment_orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            booking_id INTEGER NOT NULL,
+            provider TEXT NOT NULL,
+            provider_order_id TEXT UNIQUE,
+            provider_payment_id TEXT UNIQUE,
+            receipt TEXT UNIQUE NOT NULL,
+            amount INTEGER NOT NULL CHECK(amount > 0),
+            currency TEXT NOT NULL DEFAULT 'INR',
+            status TEXT NOT NULL DEFAULT 'created',
+            failure_reason TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            paid_at TEXT,
+            FOREIGN KEY (booking_id) REFERENCES bookings(id)
+        )
+        """
+    )
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_destinations_coordinates ON destinations(latitude, longitude)")
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_destinations_data_source ON destinations(data_source)")
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_provider_cache_provider ON provider_cache(provider)")
@@ -274,6 +294,8 @@ def _ensure_schema_compatibility():
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_bookings_status_created ON bookings(status, created_at DESC)")
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_contact_status_created ON contact_messages(status, created_at DESC)")
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_saved_trips_visitor_created ON saved_trips(visitor_token, created_at DESC)")
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_payment_orders_booking_created ON payment_orders(booking_id, created_at DESC)")
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_payment_orders_provider_status ON payment_orders(provider, status)")
     get_db().commit()
 
     columns = {

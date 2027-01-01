@@ -138,6 +138,23 @@ Before using it as a real business workflow, verify the server-side email integr
 
 Keep SMTP credentials or email-provider API keys in the deployment secret manager. Never expose them to browser JavaScript.
 
+### Razorpay payments
+
+Razorpay checkout is disabled by default. To enable it, create a Razorpay account and add the server-side credentials through the deployment secret manager:
+
+```env
+ROAMLY_RAZORPAY_ENABLED=1
+ROAMLY_RAZORPAY_KEY_ID=<Razorpay key ID>
+ROAMLY_RAZORPAY_KEY_SECRET=<Razorpay key secret>
+ROAMLY_RAZORPAY_API_BASE_URL=https://api.razorpay.com/v1
+ROAMLY_RAZORPAY_CURRENCY=INR
+ROAMLY_RAZORPAY_TIMEOUT_SECONDS=10
+```
+
+The booking confirmation page creates a Razorpay order from the current booking quote in paise, opens Razorpay Checkout, and verifies the returned signature on the server before marking the payment order as paid. The booking remains `pending` until an administrator confirms it. Only the public key ID is sent to the browser; the key secret stays server-side. Use Razorpay test keys for staging and live keys only after completing the provider's account and webhook/payment operations setup.
+
+For each launch environment, verify a successful payment, a failed payment, and a closed checkout. Refunds and reconciliation remain an operational workflow to complete before a business-critical launch.
+
 ## 6. Deploy with Docker Compose
 
 For a local machine or VPS with Docker Compose:

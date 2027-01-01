@@ -17,7 +17,8 @@ from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.news_service import NewsService
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingLookupIn, BookingLookupOut, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationNewsOut, DestinationOut, DestinationPage, DestinationRecommendationOut, DestinationRecommendationsOut, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, SavedTripActionOut, SavedTripOut, SavedTripPage, WeatherOut
+from .razorpay_service import RazorpayError, RazorpayService, booking_payment_token, payment_amount_in_subunits
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingLookupIn, BookingLookupOut, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationNewsOut, DestinationOut, DestinationPage, DestinationRecommendationOut, DestinationRecommendationsOut, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PaymentAccessIn, PaymentFailureIn, PaymentOrderOut, PaymentStatusOut, PaymentVerifyIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, SavedTripActionOut, SavedTripOut, SavedTripPage, WeatherOut
 
 def close_native_db():
     try:
@@ -56,6 +57,7 @@ def api_meta(request: Request):
             "attractions": "configured" if config.get("OPENTRIPMAP_API_KEY") else "disabled",
             "places": "configured" if config.get("GOOGLE_PLACES_API_KEY") else "disabled",
             "news": "configured" if config.get("NEWS_PROVIDER_ENABLED") else "disabled",
+            "payments": "configured" if config.get("RAZORPAY_ENABLED") and config.get("RAZORPAY_KEY_ID") and config.get("RAZORPAY_KEY_SECRET") else "disabled",
         },
     )
 
@@ -550,7 +552,11 @@ def create_booking_v2(
         existing = db.execute("SELECT * FROM bookings WHERE idempotency_key = ?", (idempotency_key,)).fetchone()
         if existing is not None:
             response.status_code = 200
-            return BookingOut.model_validate(dict(existing))
+            existing_payload = dict(existing)
+            existing_payload["payment_token"] = booking_payment_token(
+                request.app.config["SECRET_KEY"], existing["id"], existing["email"]
+            )
+            return BookingOut.model_validate(existing_payload)
     if payload.departure_date < date.today():
         raise HTTPException(status_code=422, detail="Departure date cannot be in the past")
     destination = db.execute(
@@ -585,7 +591,194 @@ def create_booking_v2(
         (cursor.lastrowid,),
     ).fetchone()
     notify_booking_created(request.app.config, row)
-    return BookingOut.model_validate(dict(row))
+    booking_payload = dict(row)
+    booking_payload["payment_token"] = booking_payment_token(
+        request.app.config["SECRET_KEY"], row["id"], row["email"]
+    )
+    return BookingOut.model_validate(booking_payload)
+
+
+def _payment_booking(request, booking_id, token):
+    booking = get_db().execute(
+        """
+        SELECT b.*, d.name AS destination_name
+        FROM bookings b
+        JOIN destinations d ON d.id = b.destination_id
+        WHERE b.id = ?
+        """,
+        (booking_id,),
+    ).fetchone()
+    expected = booking_payment_token(request.app.config["SECRET_KEY"], booking_id, booking["email"]) if booking else ""
+    if booking is None or not token or not hmac.compare_digest(token, expected):
+        raise HTTPException(status_code=404, detail="Booking not found")
+    return booking
+
+
+def _payment_status(row):
+    return PaymentStatusOut(
+        booking_id=row["booking_id"],
+        reference=f"TRV-{row['booking_id']:05d}",
+        order_id=row["provider_order_id"],
+        payment_id=row["provider_payment_id"],
+        amount=row["amount"],
+        currency=row["currency"],
+        status=row["status"],
+    )
+
+
+@router.post(
+    "/bookings/{booking_id}/payment-order",
+    response_model=PaymentOrderOut,
+    tags=["booking"],
+    summary="Create a Razorpay order for a booking",
+)
+def create_payment_order_v2(request: Request, booking_id: int, payload: PaymentAccessIn):
+    booking = _payment_booking(request, booking_id, payload.token)
+    service = RazorpayService.from_config(request.app.config)
+    if not service.configured:
+        raise HTTPException(status_code=503, detail="Razorpay payments are not configured")
+    if booking["status"] in {"cancelled", "completed"}:
+        raise HTTPException(status_code=409, detail="This booking cannot accept a payment")
+    if booking["quoted_amount"] <= 0:
+        raise HTTPException(status_code=409, detail="This booking does not have a payable quote")
+    db = get_db()
+    latest = db.execute(
+        """
+        SELECT * FROM payment_orders
+        WHERE booking_id = ? AND provider = 'razorpay'
+        ORDER BY id DESC LIMIT 1
+        """,
+        (booking_id,),
+    ).fetchone()
+    if latest is not None and latest["status"] == "paid":
+        raise HTTPException(status_code=409, detail="This booking has already been paid")
+    if latest is not None and latest["status"] == "created" and latest["provider_order_id"]:
+        return PaymentOrderOut(
+            booking_id=booking_id,
+            reference=f"TRV-{booking_id:05d}",
+            key_id=service.key_id,
+            order_id=latest["provider_order_id"],
+            amount=latest["amount"],
+            currency=latest["currency"],
+            status=latest["status"],
+        )
+
+    amount = payment_amount_in_subunits(booking["quoted_amount"])
+    currency = str(request.app.config.get("RAZORPAY_CURRENCY", "INR")).upper()
+    receipt = f"TRV-{booking_id:05d}-{secrets.token_hex(4)}"
+    cursor = db.execute(
+        """
+        INSERT INTO payment_orders (booking_id, provider, receipt, amount, currency, status)
+        VALUES (?, 'razorpay', ?, ?, ?, 'creating')
+        """,
+        (booking_id, receipt, amount, currency),
+    )
+    payment_row_id = cursor.lastrowid
+    db.commit()
+    try:
+        order = service.create_order(
+            amount=amount,
+            currency=currency,
+            receipt=receipt,
+            notes={"booking_reference": f"TRV-{booking_id:05d}"},
+        )
+    except RazorpayError as exc:
+        db.execute(
+            "UPDATE payment_orders SET status = 'failed', failure_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (str(exc)[:500], payment_row_id),
+        )
+        db.commit()
+        raise HTTPException(status_code=502, detail="Razorpay could not create a payment order") from exc
+    if int(order.get("amount", amount)) != amount or str(order.get("currency", currency)).upper() != currency:
+        db.execute(
+            "UPDATE payment_orders SET status = 'failed', failure_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            ("Razorpay returned an unexpected amount or currency", payment_row_id),
+        )
+        db.commit()
+        raise HTTPException(status_code=502, detail="Razorpay returned an invalid payment order")
+    db.execute(
+        "UPDATE payment_orders SET provider_order_id = ?, status = 'created', updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (order["id"], payment_row_id),
+    )
+    db.commit()
+    return PaymentOrderOut(
+        booking_id=booking_id,
+        reference=f"TRV-{booking_id:05d}",
+        key_id=service.key_id,
+        order_id=order["id"],
+        amount=amount,
+        currency=currency,
+        status="created",
+    )
+
+
+@router.post(
+    "/bookings/{booking_id}/payment/verify",
+    response_model=PaymentStatusOut,
+    tags=["booking"],
+    summary="Verify a Razorpay payment signature",
+)
+def verify_payment_v2(request: Request, booking_id: int, payload: PaymentVerifyIn):
+    _payment_booking(request, booking_id, payload.token)
+    payment = get_db().execute(
+        "SELECT * FROM payment_orders WHERE booking_id = ? AND provider = 'razorpay' AND provider_order_id = ?",
+        (booking_id, payload.razorpay_order_id),
+    ).fetchone()
+    if payment is None:
+        raise HTTPException(status_code=404, detail="Payment order not found")
+    if payment["status"] == "paid":
+        if payment["provider_payment_id"] != payload.razorpay_payment_id:
+            raise HTTPException(status_code=409, detail="Payment order is already linked to another payment")
+        return _payment_status(payment)
+    service = RazorpayService.from_config(request.app.config)
+    if not service.configured:
+        raise HTTPException(status_code=503, detail="Razorpay payments are not configured")
+    if not service.verify_signature(
+        order_id=payload.razorpay_order_id,
+        payment_id=payload.razorpay_payment_id,
+        signature=payload.razorpay_signature,
+        key_secret=service.key_secret,
+    ):
+        raise HTTPException(status_code=400, detail="Payment signature verification failed")
+    db = get_db()
+    db.execute(
+        """
+        UPDATE payment_orders
+        SET provider_payment_id = ?, status = 'paid', paid_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+        """,
+        (payload.razorpay_payment_id, payment["id"]),
+    )
+    _write_admin_audit("payment.paid", "payment_order", payment["id"], {"booking_id": booking_id, "provider": "razorpay"})
+    db.commit()
+    updated = db.execute("SELECT * FROM payment_orders WHERE id = ?", (payment["id"],)).fetchone()
+    return _payment_status(updated)
+
+
+@router.post(
+    "/bookings/{booking_id}/payment/failure",
+    response_model=PaymentStatusOut,
+    tags=["booking"],
+    summary="Record an incomplete Razorpay checkout",
+)
+def record_payment_failure_v2(request: Request, booking_id: int, payload: PaymentFailureIn):
+    _payment_booking(request, booking_id, payload.token)
+    payment = get_db().execute(
+        "SELECT * FROM payment_orders WHERE booking_id = ? AND provider = 'razorpay' AND provider_order_id = ?",
+        (booking_id, payload.razorpay_order_id),
+    ).fetchone()
+    if payment is None:
+        raise HTTPException(status_code=404, detail="Payment order not found")
+    if payment["status"] == "paid":
+        return _payment_status(payment)
+    db = get_db()
+    db.execute(
+        "UPDATE payment_orders SET status = 'failed', failure_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (payload.reason.strip()[:500] or "payment_not_completed", payment["id"]),
+    )
+    db.commit()
+    updated = db.execute("SELECT * FROM payment_orders WHERE id = ?", (payment["id"],)).fetchone()
+    return _payment_status(updated)
 
 
 @router.post("/contact", response_model=ContactOut, status_code=201, tags=["contact"], summary="Create a contact message")

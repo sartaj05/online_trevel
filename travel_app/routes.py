@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from .compat import FastAPIRouter, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from .db import get_db
 from .email_service import notify_booking_created, notify_booking_status_changed, notify_contact_received
+from .razorpay_service import booking_payment_token
 
 main = FastAPIRouter()
 
@@ -38,6 +39,12 @@ def inject_globals():
     return {
         "current_year": date.today().year,
         "contact_email": current_app.config.get("CONTACT_EMAIL", ""),
+        "razorpay_enabled": bool(
+            current_app.config.get("RAZORPAY_ENABLED")
+            and current_app.config.get("RAZORPAY_KEY_ID")
+            and current_app.config.get("RAZORPAY_KEY_SECRET")
+        ),
+        "razorpay_key_id": current_app.config.get("RAZORPAY_KEY_ID", ""),
     }
 
 
@@ -425,7 +432,13 @@ def booking_success(booking_id):
     ).fetchone()
     if booking is None:
         abort(404)
-    return render_template("booking_success.html", booking=booking, calendar_token=_booking_calendar_token(booking), cancellation_token=_booking_cancellation_token(booking))
+    return render_template(
+        "booking_success.html",
+        booking=booking,
+        calendar_token=_booking_calendar_token(booking),
+        cancellation_token=_booking_cancellation_token(booking),
+        payment_token=booking_payment_token(current_app.config["SECRET_KEY"], booking["id"], booking["email"]),
+    )
 
 
 @main.route("/booking/<int:booking_id>/cancel", methods=("GET", "POST"))

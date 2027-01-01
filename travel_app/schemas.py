@@ -580,6 +580,42 @@ class BookingOut(BaseModel):
     departure_date: str
     quoted_amount: int
     status: str
+    payment_token: str | None = None
+
+
+class PaymentAccessIn(BaseModel):
+    token: str = Field(min_length=64, max_length=128)
+
+
+class PaymentOrderOut(BaseModel):
+    booking_id: int
+    reference: str
+    key_id: str
+    order_id: str
+    amount: int = Field(gt=0)
+    currency: str
+    status: str
+
+
+class PaymentVerifyIn(PaymentAccessIn):
+    razorpay_order_id: str = Field(min_length=1, max_length=80)
+    razorpay_payment_id: str = Field(min_length=1, max_length=80)
+    razorpay_signature: str = Field(min_length=1, max_length=256)
+
+
+class PaymentFailureIn(PaymentAccessIn):
+    razorpay_order_id: str = Field(min_length=1, max_length=80)
+    reason: str = Field(default="payment_not_completed", max_length=500)
+
+
+class PaymentStatusOut(BaseModel):
+    booking_id: int
+    reference: str
+    order_id: str
+    payment_id: str | None = None
+    amount: int = Field(gt=0)
+    currency: str
+    status: str
 
 
 class BookingStatusIn(BaseModel):
@@ -618,6 +654,7 @@ class ProviderHealthOut(BaseModel):
     attractions: str
     places: str
     news: str
+    payments: str
 
 
 class APIMetaOut(BaseModel):

@@ -131,6 +131,7 @@ Before using it as a real business workflow, verify the server-side email integr
 
 - Booking request confirmation
 - Admin notification for a new booking
+- Traveller notification when an admin confirms, cancels, or completes a booking
 - Contact-message notification and acknowledgement
 - Cancellation request notification
 - Newsletter subscription confirmation, if required

@@ -358,11 +358,12 @@ class TravelAppTestCase(unittest.TestCase):
             "/api/v2/admin/provider-cache/prune?max_age_seconds=60",
             headers={"X-Admin-Token": "admin-secret"},
         )
-        status = self.client.post(
-            f"/api/v2/admin/bookings/{booking_id}/status",
-            headers={"X-Admin-Token": "admin-secret"},
-            json={"status": "confirmed"},
-        )
+        with patch("travel_app.api_v2.notify_booking_status_changed") as status_notify:
+            status = self.client.post(
+                f"/api/v2/admin/bookings/{booking_id}/status",
+                headers={"X-Admin-Token": "admin-secret"},
+                json={"status": "confirmed"},
+            )
         contact = self.client.post(
             "/api/v2/contact",
             json={"full_name": "Neha Kapoor", "email": "native-contact@example.com", "message": "Could you suggest a quiet route for our trip?"},
@@ -396,6 +397,7 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(admin_reviews.get_json()["total"], 1)
         self.assertEqual(cache_prune.status_code, 200)
         self.assertEqual(status.get_json()["status"], "confirmed")
+        status_notify.assert_called_once()
         self.assertEqual(marked_read.get_json()["status"], "read")
 
     def test_provider_fallback_endpoints_are_safe_without_keys(self):
@@ -570,11 +572,13 @@ class TravelAppTestCase(unittest.TestCase):
         self.client.post("/book", data=self.booking_payload())
         with self.app.app_context():
             booking_id = get_db().execute("SELECT id FROM bookings").fetchone()["id"]
-        updated = self.client.post(
-            f"/api/admin/bookings/{booking_id}/status",
-            headers={"X-Admin-Token": "admin-secret"},
-            json={"status": "confirmed"},
-        )
+        with patch("travel_app.routes.notify_booking_status_changed") as notify:
+            updated = self.client.post(
+                f"/api/admin/bookings/{booking_id}/status",
+                headers={"X-Admin-Token": "admin-secret"},
+                json={"status": "confirmed"},
+            )
+        notify.assert_called_once()
         exported = self.client.get(
             "/admin/bookings.csv", headers={"X-Admin-Token": "admin-secret"}
         )

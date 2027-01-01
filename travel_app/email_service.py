@@ -115,6 +115,29 @@ class EmailService:
             ),
         )
 
+    def send_booking_status_update(self, booking, previous_status):
+        reference = f"TRV-{booking['id']:05d}"
+        status = booking["status"]
+        status_messages = {
+            "confirmed": "Your Roamly trip request has been confirmed by our team.",
+            "cancelled": "Your Roamly trip request has been cancelled. Please contact us if you need help.",
+            "completed": "Your Roamly trip has been marked completed. Thank you for travelling with us.",
+            "pending": "Your Roamly trip request is still pending review.",
+        }
+        return self.send(
+            recipient=booking["email"],
+            subject=f"Roamly request {reference} is {status}",
+            body=(
+                f"Hi {booking['full_name']},\n\n"
+                f"{status_messages.get(status, f'Your Roamly request status changed to {status}.')}\n\n"
+                f"Reference: {reference}\n"
+                f"Destination: {booking['destination_name']}\n"
+                f"Previous status: {previous_status}\n"
+                f"Current status: {status}\n\n"
+                "Please keep this reference for future correspondence.\n"
+            ),
+        )
+
     def send_contact_acknowledgement(self, contact):
         return self.send(
             recipient=contact["email"],
@@ -150,3 +173,9 @@ def notify_contact_received(config, contact):
     service = EmailService.from_config(config)
     service.send_contact_acknowledgement(contact)
     service.send_contact_admin_notification(contact)
+
+
+def notify_booking_status_changed(config, booking, previous_status):
+    if previous_status == booking["status"]:
+        return False
+    return EmailService.from_config(config).send_booking_status_update(booking, previous_status)

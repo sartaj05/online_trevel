@@ -55,7 +55,7 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 - `POST /api/v2/admin/destinations/bulk` creates or updates up to 100 managed destinations in one authenticated request.
 - `GET /api/v2/admin/summary` returns dashboard metrics in one request.
 - `GET /api/v2/admin/bookings` lists searchable, status-filtered booking requests.
-- `POST /api/v2/admin/bookings/{id}/status` applies allowed booking state transitions.
+- `POST /api/v2/admin/bookings/{id}/status` applies allowed booking state transitions and sends the traveller a status email when SMTP is enabled.
 - `GET /api/v2/admin/contact-messages` lists searchable contact messages.
 - `POST /api/v2/admin/contact-messages/{id}/read` marks a contact message as read.
 - `GET /api/v2/admin/audit` lists filtered operational audit events.

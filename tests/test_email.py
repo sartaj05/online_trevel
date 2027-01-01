@@ -69,6 +69,26 @@ class EmailServiceTestCase(unittest.TestCase):
         self.assertFalse(service.send(recipient="user@example.com", subject="Test", body="Test"))
         smtp.assert_not_called()
 
+    @patch("travel_app.email_service.smtplib.SMTP", FakeSMTP)
+    def test_booking_status_update_notifies_traveller(self):
+        service = EmailService(
+            enabled=True,
+            host="smtp.example.com",
+            from_address="travel@example.com",
+            admin_address="admin@example.com",
+        )
+        booking = {
+            "id": 12,
+            "full_name": "Aarav Sharma",
+            "email": "aarav@example.com",
+            "destination_name": "Snow Valley, Kashmir",
+            "status": "confirmed",
+        }
+        self.assertTrue(service.send_booking_status_update(booking, "pending"))
+        self.assertEqual(len(FakeSMTP.messages), 1)
+        self.assertEqual(FakeSMTP.messages[0]["To"], "aarav@example.com")
+        self.assertIn("confirmed", FakeSMTP.messages[0].get_content())
+
 
 if __name__ == "__main__":
     unittest.main()

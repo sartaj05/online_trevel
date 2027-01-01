@@ -12,7 +12,7 @@ from datetime import date, timedelta
 
 from .compat import FastAPIRouter, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from .db import get_db
-from .email_service import notify_booking_created, notify_contact_received
+from .email_service import notify_booking_created, notify_booking_status_changed, notify_contact_received
 
 main = FastAPIRouter()
 
@@ -859,6 +859,11 @@ def update_booking_status(booking_id):
     db.execute("UPDATE bookings SET status = ? WHERE id = ?", (status, booking_id))
     _write_audit("booking.status_changed", "booking", booking_id, {"from": booking["status"], "to": status})
     db.commit()
+    updated_booking = db.execute(
+        "SELECT b.*, d.name AS destination_name FROM bookings b JOIN destinations d ON d.id = b.destination_id WHERE b.id = ?",
+        (booking_id,),
+    ).fetchone()
+    notify_booking_status_changed(current_app.config, updated_booking, booking["status"])
     return jsonify({"id": booking_id, "status": status})
 
 

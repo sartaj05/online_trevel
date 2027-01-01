@@ -12,7 +12,7 @@ import hmac
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 
 from .db import clear_provider_cache, close_db, get_db, prune_provider_cache
-from .email_service import notify_booking_created, notify_contact_received
+from .email_service import notify_booking_created, notify_booking_status_changed, notify_contact_received
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.news_service import NewsService
@@ -671,7 +671,7 @@ def get_booking_v2(booking_id: int):
     summary="Update booking status",
     dependencies=[Depends(require_admin_v2)],
 )
-def update_booking_status_v2(booking_id: int, payload: BookingStatusIn):
+def update_booking_status_v2(request: Request, booking_id: int, payload: BookingStatusIn):
     transitions = {
         "pending": {"pending", "confirmed", "cancelled"},
         "confirmed": {"confirmed", "completed", "cancelled"},
@@ -687,6 +687,11 @@ def update_booking_status_v2(booking_id: int, payload: BookingStatusIn):
     db.execute("UPDATE bookings SET status = ? WHERE id = ?", (payload.status, booking_id))
     _write_admin_audit("booking.status_changed", "booking", booking_id, {"from": booking["status"], "to": payload.status})
     db.commit()
+    updated_booking = db.execute(
+        "SELECT b.*, d.name AS destination_name FROM bookings b JOIN destinations d ON d.id = b.destination_id WHERE b.id = ?",
+        (booking_id,),
+    ).fetchone()
+    notify_booking_status_changed(request.app.config, updated_booking, booking["status"])
     return BookingStatusOut(id=booking_id, status=payload.status)
 
 

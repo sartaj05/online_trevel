@@ -73,6 +73,7 @@ Required values:
 ROAMLY_ENV=production
 SECRET_KEY=<random value with at least 32 characters>
 ROAMLY_ADMIN_TOKEN=<private value with at least 16 characters>
+ROAMLY_CONTACT_EMAIL=<real public contact address>
 ROAMLY_ALLOWED_HOSTS=your-domain.example,www.your-domain.example
 ROAMLY_SECURE_COOKIES=1
 ```

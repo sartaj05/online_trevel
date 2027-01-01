@@ -75,7 +75,7 @@
                 <a href="{{ url_for('main.book') }}">Plan a trip</a>
                 <a href="{{ url_for('main.booking_status') }}">Check a request</a>
                 <a href="{{ url_for('main.contact') }}">Contact us</a>
-                <a href="mailto:hello@roamly.example">hello@roamly.example</a>
+                <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>
             </div>
             <div class="footer-note">
                 <p>Made for slow mornings, mountain air and the long way home.</p>

@@ -32,6 +32,7 @@ Browser
 | Variable | Purpose |
 | --- | --- |
 | `SECRET_KEY` | Session signing key; use a unique secret outside development. |
+| `ROAMLY_CONTACT_EMAIL` | Public contact address shown on the site; required as a real address in production. |
 | `ROAMLY_ENV` | `development` or `testing`; defaults to `development`. |
 | `ROAMLY_ADMIN_TOKEN` | Required to enable the protected admin booking dashboard/API. |
 | `ROAMLY_CORS_ORIGINS` | Optional comma-separated browser origins allowed by CORS. |

@@ -108,6 +108,13 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(api_response.status_code, 200)
         self.assertEqual(len(api_response.get_json()), 8)
 
+    def test_contact_email_is_configurable(self):
+        self.app.config["CONTACT_EMAIL"] = "hello@roamly.test"
+        response = self.client.get("/contact")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"mailto:hello@roamly.test", response.data)
+        self.assertIn(b"hello@roamly.test", response.data)
+
     def test_invalid_booking_is_rejected(self):
         response = self.client.post(
             "/book", data={"_csrf": self.csrf_token(), "email": "not-an-email"}
@@ -630,6 +637,20 @@ class TravelAppTestCase(unittest.TestCase):
                     "SECRET_KEY": "a" * 40,
                     "ADMIN_TOKEN": "b" * 20,
                     "ALLOWED_HOSTS": ["*"],
+                    "CONTACT_EMAIL": "ops@roamly.test",
+                    "DATABASE": self.db_path,
+                }
+            )
+
+    def test_production_configuration_requires_real_contact_email(self):
+        with self.assertRaises(RuntimeError):
+            create_app(
+                {
+                    "ENVIRONMENT": "production",
+                    "SECRET_KEY": "a" * 40,
+                    "ADMIN_TOKEN": "b" * 20,
+                    "ALLOWED_HOSTS": ["roamly.test"],
+                    "CONTACT_EMAIL": "hello@roamly.example",
                     "DATABASE": self.db_path,
                 }
             )

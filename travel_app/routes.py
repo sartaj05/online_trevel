@@ -35,7 +35,10 @@ def _write_audit(action, entity_type, entity_id=None, details=None):
 
 @main.app_context_processor
 def inject_globals():
-    return {"current_year": date.today().year}
+    return {
+        "current_year": date.today().year,
+        "contact_email": current_app.config.get("CONTACT_EMAIL", ""),
+    }
 
 
 def _get_destination(slug):

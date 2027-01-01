@@ -78,6 +78,11 @@ def create_app(test_config=None):
             ]
             if missing_email:
                 raise RuntimeError(f"Production email configuration is incomplete: {', '.join(missing_email)}")
+        contact_email = str(app.config.get("CONTACT_EMAIL") or "").strip().lower()
+        placeholder_markers = ("roamly.example", "example.com", "replace-with", "yourdomain")
+        valid_contact_email = "@" in contact_email and "." in contact_email.rsplit("@", 1)[-1]
+        if not valid_contact_email or any(marker in contact_email for marker in placeholder_markers):
+            raise RuntimeError("Production requires ROAMLY_CONTACT_EMAIL with a real address")
 
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     app.state.templates = build_template_environment(os.path.join(os.path.dirname(__file__), "templates"))

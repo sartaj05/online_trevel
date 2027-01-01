@@ -9,6 +9,7 @@ class BaseConfig:
     ALLOWED_HOSTS = [host.strip() for host in os.environ.get("ROAMLY_ALLOWED_HOSTS", "*").split(",") if host.strip()] or ["*"]
     RATE_LIMIT_PER_MINUTE = int(os.environ.get("ROAMLY_RATE_LIMIT_PER_MINUTE", "120"))
     SECRET_KEY = os.environ.get("SECRET_KEY", "change-this-in-production")
+    CONTACT_EMAIL = os.environ.get("ROAMLY_CONTACT_EMAIL", "hello@roamly.example")
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = os.environ.get("ROAMLY_SECURE_COOKIES", "0") == "1"
@@ -53,6 +54,7 @@ class ProductionConfig(BaseConfig):
     SECRET_KEY = os.environ.get("SECRET_KEY", "")
     SESSION_COOKIE_SECURE = True
     ADMIN_TOKEN = os.environ.get("ROAMLY_ADMIN_TOKEN", "")
+    CONTACT_EMAIL = os.environ.get("ROAMLY_CONTACT_EMAIL", "")
 
 
 class TestingConfig(BaseConfig):

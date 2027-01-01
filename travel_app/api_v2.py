@@ -14,8 +14,9 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, R
 from .db import clear_provider_cache, close_db, get_db, prune_provider_cache
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
+from .providers.news_service import NewsService
 from .providers.weather_service import WeatherService
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingLookupIn, BookingLookupOut, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationOut, DestinationPage, DestinationRecommendationOut, DestinationRecommendationsOut, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, SavedTripActionOut, SavedTripOut, SavedTripPage, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingLookupIn, BookingLookupOut, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationNewsOut, DestinationOut, DestinationPage, DestinationRecommendationOut, DestinationRecommendationsOut, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, SavedTripActionOut, SavedTripOut, SavedTripPage, WeatherOut
 
 def close_native_db():
     try:
@@ -53,6 +54,7 @@ def api_meta(request: Request):
             "weather": "configured" if config.get("WEATHER_PROVIDER_ENABLED") else "disabled",
             "attractions": "configured" if config.get("OPENTRIPMAP_API_KEY") else "disabled",
             "places": "configured" if config.get("GOOGLE_PLACES_API_KEY") else "disabled",
+            "news": "configured" if config.get("NEWS_PROVIDER_ENABLED") else "disabled",
         },
     )
 
@@ -185,6 +187,22 @@ def get_destination_attractions_v2(request: Request, slug: str):
         cache_ttl=request.app.config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
     ).get_attractions(destination)
     return AttractionsOut.model_validate(payload)
+
+
+@router.get("/destinations/{slug}/news", response_model=DestinationNewsOut, summary="Get recent destination news and safety signals")
+def get_destination_news_v2(request: Request, slug: str):
+    destination = get_db().execute("SELECT * FROM destinations WHERE slug = ?", (slug,)).fetchone()
+    if destination is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    payload = NewsService(
+        enabled=request.app.config.get("NEWS_PROVIDER_ENABLED", True),
+        base_url=request.app.config.get("NEWS_PROVIDER_BASE_URL"),
+        timeout=request.app.config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
+        cache_ttl=request.app.config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
+        timespan_days=request.app.config.get("NEWS_PROVIDER_TIMESPAN_DAYS", 7),
+        max_records=request.app.config.get("NEWS_PROVIDER_MAX_RECORDS", 6),
+    ).get_destination_news(destination)
+    return DestinationNewsOut.model_validate(payload)
 
 
 @router.get("/destinations/{slug}/insights", response_model=DestinationInsightsOut, summary="Get live destination insights")
@@ -371,6 +389,19 @@ def destination_search_v2(
         external=[item.__dict__ for item in external or ()],
         external_configured=bool(client.api_key),
     )
+
+
+@router.get("/news/search", response_model=DestinationNewsOut, tags=["system"], summary="Search recent news for a place")
+def search_destination_news_v2(request: Request, q: str = Query(min_length=2, max_length=120)):
+    payload = NewsService(
+        enabled=request.app.config.get("NEWS_PROVIDER_ENABLED", True),
+        base_url=request.app.config.get("NEWS_PROVIDER_BASE_URL"),
+        timeout=request.app.config.get("PROVIDER_HTTP_TIMEOUT_SECONDS", 5.0),
+        cache_ttl=request.app.config.get("PROVIDER_CACHE_TTL_SECONDS", 1800),
+        timespan_days=request.app.config.get("NEWS_PROVIDER_TIMESPAN_DAYS", 7),
+        max_records=request.app.config.get("NEWS_PROVIDER_MAX_RECORDS", 6),
+    ).search(q.strip())
+    return DestinationNewsOut.model_validate(payload)
 
 
 @router.post("/destinations/{slug}/reviews", response_model=ReviewOut, status_code=201, tags=["reviews"], summary="Create a destination review")

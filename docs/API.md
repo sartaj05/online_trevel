@@ -34,6 +34,8 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 - `POST /api/v2/reviews/{id}/report` records a validated moderation report.
 - `GET /api/v2/destinations/{slug}/weather` returns a cached Open-Meteo forecast.
 - `GET /api/v2/destinations/{slug}/attractions` returns optional nearby OpenTripMap places.
+- `GET /api/v2/destinations/{slug}/news` returns recent headlines and a conservative safety signal (`clear`, `caution`, `restricted` or `unknown`).
+- `GET /api/v2/news/search?q=Kashmir` checks recent headlines for an arbitrary place search.
 - `GET /api/v2/destination-suggestions?q=valley` returns local fallback suggestions for the booking picker.
 - `GET /api/v2/destination-search?q=valley` merges local catalogue matches with Google Places matches when a key is configured.
 - `GET /api/v2/places/search?q=Shillong` searches Google Places from the backend when configured.
@@ -67,7 +69,9 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 
 All paginated v2 admin lists return `X-Total-Count`, `X-Page`, `X-Per-Page` and `X-Total-Pages` headers.
 
-Provider responses are deliberately optional. Without external keys, destination suggestions and package data continue to come from SQLite; attractions report `configured: false`, and weather returns a documented `503` response when disabled or unavailable.
+Provider responses are deliberately optional. Without external keys, destination suggestions and package data continue to come from SQLite; attractions report `configured: false`, weather returns a documented `503` response when disabled or unavailable, and news returns an `unknown` signal when the provider cannot respond.
+
+News results use the public GDELT DOC article-list endpoint by default and are cached in SQLite. News keywords are only signals, not official travel advice; users should verify restrictions with local authorities before travelling.
 
 All API responses include `X-Request-ID`, `X-Process-Time-Ms`, and rate-limit headers. Configure allowed browser origins with `ROAMLY_CORS_ORIGINS`, using comma-separated origins. The default API quota is 120 requests per minute per client/path and can be changed with `ROAMLY_RATE_LIMIT_PER_MINUTE`.
 

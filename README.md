@@ -13,6 +13,7 @@ Roamly is a modern FastAPI + SQLite refresh of the original static travel websit
 - JSON endpoints at `/api/destinations` and `/health` for future frontend/API integration.
 - Automated tests for the home page, API, invalid submissions and successful persistence.
 - Searchable booking destination picker with graceful local fallback when external providers are disabled.
+- Recent destination-news lookup with cached headlines and visible restriction/hazard signals.
 
 ## Run locally
 
@@ -42,8 +43,9 @@ The application keeps its curated destination catalogue locally and enriches des
 - Open-Meteo provides destination forecasts when `ROAMLY_WEATHER_PROVIDER_ENABLED=1`.
 - OpenTripMap adds nearby attractions when `OPENTRIPMAP_API_KEY` is set.
 - Google Places adds external place search when `GOOGLE_PLACES_API_KEY` is set.
+- GDELT provides recent destination headlines by default when `ROAMLY_NEWS_PROVIDER_ENABLED=1`.
 
-All external responses are cached in SQLite and the UI falls back to the local catalogue when a provider is unavailable. See [docs/API.md](docs/API.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the endpoint and configuration details.
+All external responses are cached in SQLite and the UI falls back to the local catalogue when a provider is unavailable. News safety labels are signals from recent headlines, not official travel advisories. See [docs/API.md](docs/API.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the endpoint and configuration details.
 
 Administrators can manage the catalogue without editing seed code through the protected v2 endpoints. Send `X-Admin-Token` to `PUT /api/v2/admin/destinations/{slug}` and use `GET /api/v2/admin/destinations` to review managed records.
 

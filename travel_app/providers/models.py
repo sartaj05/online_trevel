@@ -45,3 +45,14 @@ class PlaceSuggestion:
     latitude: float | None
     longitude: float | None
     map_url: str | None
+
+
+@dataclass(frozen=True)
+class NewsArticle:
+    provider: str
+    external_id: str
+    title: str
+    source: str
+    url: str
+    published_at: str
+    summary: str | None = None

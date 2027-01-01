@@ -99,6 +99,70 @@ const budgetValue = document.querySelector('#budget-value');
 const cards = [...document.querySelectorAll('.searchable-card')];
 const resultsCount = document.querySelector('#results-count');
 const emptyState = document.querySelector('#empty-state');
+const destinationSafetyAlert = document.querySelector('#destination-safety-alert');
+let destinationNewsSearchRequestId = 0;
+
+function formatNewsDate(value) {
+  if (!value) return '';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(parsed);
+}
+
+function clearDestinationSafetyAlert() {
+  if (!destinationSafetyAlert) return;
+  destinationSafetyAlert.hidden = true;
+  destinationSafetyAlert.replaceChildren();
+}
+
+function renderDestinationSafetyAlert(payload) {
+  if (!destinationSafetyAlert || !payload?.configured) {
+    clearDestinationSafetyAlert();
+    return;
+  }
+  destinationSafetyAlert.hidden = false;
+  destinationSafetyAlert.className = `safety-alert safety-${payload.safety_status || 'unknown'}`;
+  destinationSafetyAlert.replaceChildren();
+  const heading = document.createElement('strong');
+  heading.textContent = `${payload.destination || payload.query}: ${payload.safety_label}`;
+  const notice = document.createElement('p');
+  notice.textContent = payload.safety_notice;
+  destinationSafetyAlert.append(heading, notice);
+  if (payload.items?.length) {
+    const list = document.createElement('ul');
+    list.className = 'news-search-list';
+    payload.items.slice(0, 3).forEach((item) => {
+      const row = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = item.url;
+      link.target = '_blank';
+      link.rel = 'noreferrer';
+      link.textContent = item.title;
+      const meta = document.createElement('small');
+      meta.textContent = `${item.source}${item.published_at ? ` · ${formatNewsDate(item.published_at)}` : ''}`;
+      row.append(link, meta);
+      list.appendChild(row);
+    });
+    destinationSafetyAlert.appendChild(list);
+  }
+}
+
+async function loadDestinationNewsSearch(query) {
+  const normalized = query.trim();
+  if (!destinationSafetyAlert || normalized.length < 3) {
+    clearDestinationSafetyAlert();
+    return;
+  }
+  const requestId = ++destinationNewsSearchRequestId;
+  try {
+    const response = await fetchWithTimeout(`/api/v2/news/search?q=${encodeURIComponent(normalized)}`);
+    if (!response.ok) throw new Error('news unavailable');
+    const payload = await response.json();
+    if (requestId === destinationNewsSearchRequestId) renderDestinationSafetyAlert(payload);
+  } catch {
+    if (requestId === destinationNewsSearchRequestId) clearDestinationSafetyAlert();
+  }
+}
 
 function filterDestinations() {
   if (!cards.length) return;
@@ -146,7 +210,13 @@ function syncFilterUrl() {
   if (budgetFilter?.value && budgetFilter.value !== '30000') params.set('budget', budgetFilter.value); else params.delete('budget');
   history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`.replace(/\?$/, ''));
 }
-searchInput?.addEventListener('input', () => { persistDestinationFilters(); syncFilterUrl(); filterDestinations(); });
+searchInput?.addEventListener('input', () => {
+  persistDestinationFilters();
+  syncFilterUrl();
+  filterDestinations();
+  window.clearTimeout(window.destinationNewsSearchTimer);
+  window.destinationNewsSearchTimer = window.setTimeout(() => loadDestinationNewsSearch(searchInput.value), 500);
+});
 categorySelect?.addEventListener('change', () => { persistDestinationFilters(); syncFilterUrl(); filterDestinations(); });
 document.querySelectorAll('[data-category-chip]').forEach((chip) => chip.addEventListener('click', () => {
   if (categorySelect) categorySelect.value = chip.dataset.categoryChip;
@@ -167,6 +237,7 @@ if (categorySelect && urlFilters.get('category')) categorySelect.value = urlFilt
 if (budgetFilter && urlFilters.get('budget')) budgetFilter.value = urlFilters.get('budget');
 if (budgetFilter && budgetValue) budgetValue.textContent = Number(budgetFilter.value).toLocaleString('en-IN');
 filterDestinations();
+if (searchInput?.value) loadDestinationNewsSearch(searchInput.value);
 document.querySelector('#clear-filters')?.addEventListener('click', () => {
   if (searchInput) searchInput.value = '';
   if (categorySelect) categorySelect.value = 'all';
@@ -175,6 +246,7 @@ document.querySelector('#clear-filters')?.addEventListener('click', () => {
   removeSessionStorage(destinationFiltersKey);
   syncFilterUrl();
   filterDestinations();
+  clearDestinationSafetyAlert();
 });
 
 const compareToggles = [...document.querySelectorAll('.compare-toggle')];
@@ -458,6 +530,65 @@ function renderWeather(payload) {
 }
 
 const attractionsCard = document.querySelector('[data-attractions-card]');
+const newsCard = document.querySelector('[data-news-card]');
+
+function renderNews(payload) {
+  if (!newsCard) return;
+  newsCard.replaceChildren();
+  const heading = document.createElement('p');
+  heading.className = 'eyebrow';
+  heading.textContent = 'Current local news';
+  const status = document.createElement('strong');
+  status.className = `news-status safety-${payload.safety_status || 'unknown'}`;
+  status.textContent = payload.safety_label || 'Current safety news unavailable';
+  const notice = document.createElement('p');
+  notice.className = 'news-notice';
+  notice.textContent = payload.safety_notice || 'Check official local guidance before travelling.';
+  newsCard.append(heading, status, notice);
+  if (payload.stale || payload.cached) newsCard.appendChild(providerFreshness(payload));
+  const items = payload.items || [];
+  if (!items.length) {
+    const empty = document.createElement('p');
+    empty.className = 'news-empty';
+    empty.textContent = 'No recent headlines were available for this place.';
+    newsCard.appendChild(empty);
+    return;
+  }
+  const list = document.createElement('div');
+  list.className = 'news-list';
+  items.slice(0, 4).forEach((item) => {
+    const row = document.createElement('article');
+    row.className = 'news-row';
+    const link = document.createElement('a');
+    link.href = item.url;
+    link.target = '_blank';
+    link.rel = 'noreferrer';
+    link.textContent = item.title;
+    const meta = document.createElement('small');
+    meta.textContent = `${item.source}${item.published_at ? ` · ${formatNewsDate(item.published_at)}` : ''}`;
+    row.append(link, meta);
+    list.appendChild(row);
+  });
+  newsCard.appendChild(list);
+  const disclaimer = document.createElement('small');
+  disclaimer.className = 'news-disclaimer';
+  disclaimer.textContent = 'News signals are not official travel advice. Check local authorities before travelling.';
+  newsCard.appendChild(disclaimer);
+}
+
+function renderNewsError() {
+  if (!newsCard) return;
+  newsCard.innerHTML = '<p class="eyebrow">Current local news</p><p>Current headlines are temporarily unavailable. Check official local guidance before travelling.</p>';
+}
+
+function loadDestinationNews() {
+  if (!liveDestinationSlug || !newsCard) return Promise.reject(new Error('destination news unavailable'));
+  return fetchWithTimeout(`/api/v2/destinations/${encodeURIComponent(liveDestinationSlug)}/news`)
+    .then((response) => response.ok ? response.json() : Promise.reject(new Error('news unavailable')))
+    .then(renderNews);
+}
+
+if (newsCard && liveDestinationSlug) loadDestinationNews().catch(renderNewsError);
 function renderAttractions(payload) {
   if (!attractionsCard) return;
   attractionsCard.replaceChildren();

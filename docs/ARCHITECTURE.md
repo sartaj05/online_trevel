@@ -38,6 +38,10 @@ Browser
 | `ROAMLY_RATE_LIMIT_PER_MINUTE` | Optional API quota per client/path; defaults to `120`. |
 | `ROAMLY_PROVIDER_TIMEOUT_SECONDS` | External provider timeout; defaults to `5`. |
 | `ROAMLY_PROVIDER_CACHE_TTL_SECONDS` | Freshness window for provider cache; defaults to `1800`. |
+| `ROAMLY_NEWS_PROVIDER_ENABLED` | Enables recent destination-news lookup; defaults to `1`. |
+| `ROAMLY_NEWS_PROVIDER_BASE_URL` | News provider endpoint; defaults to the public GDELT DOC API. |
+| `ROAMLY_NEWS_PROVIDER_TIMESPAN_DAYS` | Recent-news window; defaults to `7` days. |
+| `ROAMLY_NEWS_PROVIDER_MAX_RECORDS` | Maximum headlines per lookup; defaults to `6`. |
 | `ROAMLY_WEATHER_PROVIDER_ENABLED` | Enables Open-Meteo weather; defaults to `1`. |
 | `OPENTRIPMAP_API_KEY` | Optional server-only key for nearby attractions. |
 | `GOOGLE_PLACES_API_KEY` | Optional server-only key for external place search. |

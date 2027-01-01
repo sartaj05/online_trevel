@@ -3,6 +3,8 @@ import unittest
 from unittest.mock import patch
 
 from travel_app.providers.google_places import GooglePlacesClient
+from travel_app.providers.news import GDELTNewsClient
+from travel_app.providers.news_service import classify_safety_signals
 from travel_app.providers.open_meteo import OpenMeteoClient
 from travel_app.providers.opentripmap import OpenTripMapClient
 
@@ -67,6 +69,29 @@ class ProviderClientTestCase(unittest.TestCase):
         self.assertEqual(result[0].name, "Shillong")
         self.assertEqual(result[0].latitude, 25.5788)
         self.assertEqual(urlopen.call_args.args[0].method, "POST")
+
+    @patch("travel_app.providers.http_client.urlopen")
+    def test_gdelt_news_normalizes_articles_and_flags_hazards(self, urlopen):
+        urlopen.return_value = FakeResponse(
+            {
+                "articles": [
+                    {
+                        "url": "https://news.example/kashmir-road-closure",
+                        "title": "Road closure reported near Kashmir after landslide",
+                        "domain": "news.example",
+                        "seendate": "20270101T090000Z",
+                    }
+                ]
+            }
+        )
+        result = GDELTNewsClient(base_url="https://news.example/doc").search("Kashmir")
+        status, label, notice, signals = classify_safety_signals([result[0].__dict__])
+        self.assertEqual(result[0].source, "news.example")
+        self.assertEqual(result[0].published_at, "2027-01-01T09:00:00+00:00")
+        self.assertEqual(status, "restricted")
+        self.assertEqual(label, "Potential restriction or hazard reported")
+        self.assertIn("landslide", signals)
+        self.assertIn("mode=artlist", urlopen.call_args.args[0].full_url)
 
 
 if __name__ == "__main__":

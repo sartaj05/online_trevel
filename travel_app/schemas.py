@@ -242,6 +242,30 @@ class AttractionsOut(BaseModel):
     items: list[AttractionOut]
 
 
+class NewsArticleOut(BaseModel):
+    provider: str
+    external_id: str
+    title: str
+    source: str
+    url: str
+    published_at: str
+    summary: str | None = None
+
+
+class DestinationNewsOut(BaseModel):
+    destination: str
+    query: str
+    provider: str
+    configured: bool
+    cached: bool = False
+    stale: bool = False
+    safety_status: str = Field(pattern="^(unknown|clear|caution|restricted)$")
+    safety_label: str
+    safety_notice: str
+    signals: list[str] = Field(default_factory=list)
+    items: list[NewsArticleOut]
+
+
 class DestinationInsightsOut(BaseModel):
     destination: str
     weather: WeatherOut | None = None
@@ -593,6 +617,7 @@ class ProviderHealthOut(BaseModel):
     weather: str
     attractions: str
     places: str
+    news: str
 
 
 class APIMetaOut(BaseModel):

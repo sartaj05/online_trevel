@@ -17,6 +17,12 @@ class BaseConfig:
     ADMIN_TOKEN = os.environ.get("ROAMLY_ADMIN_TOKEN")
     PROVIDER_HTTP_TIMEOUT_SECONDS = float(os.environ.get("ROAMLY_PROVIDER_TIMEOUT_SECONDS", "5"))
     PROVIDER_CACHE_TTL_SECONDS = int(os.environ.get("ROAMLY_PROVIDER_CACHE_TTL_SECONDS", "1800"))
+    NEWS_PROVIDER_ENABLED = os.environ.get("ROAMLY_NEWS_PROVIDER_ENABLED", "1") == "1"
+    NEWS_PROVIDER_BASE_URL = os.environ.get(
+        "ROAMLY_NEWS_PROVIDER_BASE_URL", "https://api.gdeltproject.org/api/v2/doc/doc"
+    )
+    NEWS_PROVIDER_TIMESPAN_DAYS = int(os.environ.get("ROAMLY_NEWS_PROVIDER_TIMESPAN_DAYS", "7"))
+    NEWS_PROVIDER_MAX_RECORDS = int(os.environ.get("ROAMLY_NEWS_PROVIDER_MAX_RECORDS", "6"))
     WEATHER_PROVIDER_ENABLED = os.environ.get("ROAMLY_WEATHER_PROVIDER_ENABLED", "1") == "1"
     OPENTRIPMAP_API_KEY = os.environ.get("OPENTRIPMAP_API_KEY")
     OPENTRIPMAP_BASE_URL = os.environ.get(

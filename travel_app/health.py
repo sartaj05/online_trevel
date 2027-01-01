@@ -50,4 +50,5 @@ def provider_health(request: Request):
         weather="configured" if config.get("WEATHER_PROVIDER_ENABLED") else "disabled",
         attractions="configured" if config.get("OPENTRIPMAP_API_KEY") else "disabled",
         places="configured" if config.get("GOOGLE_PLACES_API_KEY") else "disabled",
+        news="configured" if config.get("NEWS_PROVIDER_ENABLED") else "disabled",
     )

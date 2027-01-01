@@ -5,6 +5,7 @@ import re
 import tempfile
 import unittest
 from datetime import date, timedelta
+from unittest.mock import patch
 
 import httpx
 
@@ -490,6 +491,41 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(insights.status_code, 200)
         self.assertIsNone(insights.get_json()["weather"])
         self.assertFalse(insights.get_json()["attractions"]["configured"])
+
+    def test_destination_news_endpoint_returns_safety_signal(self):
+        payload = {
+            "destination": "Snow Valley, Kashmir",
+            "query": "Snow Valley, Kashmir Jammu & Kashmir",
+            "provider": "gdelt",
+            "configured": True,
+            "cached": False,
+            "stale": False,
+            "safety_status": "restricted",
+            "safety_label": "Potential restriction or hazard reported",
+            "safety_notice": "Recent headlines contain restriction or hazard signals.",
+            "signals": ["landslide"],
+            "items": [
+                {
+                    "provider": "gdelt",
+                    "external_id": "https://news.example/story",
+                    "title": "Road closure reported near Kashmir after landslide",
+                    "source": "news.example",
+                    "url": "https://news.example/story",
+                    "published_at": "2027-01-01T09:00:00+00:00",
+                    "summary": None,
+                }
+            ],
+        }
+        with patch("travel_app.api_v2.NewsService.get_destination_news", return_value=payload):
+            response = self.client.get("/api/v2/destinations/kashmir/news")
+        search_payload = {**payload, "destination": "Kashmir", "query": "Kashmir"}
+        with patch("travel_app.api_v2.NewsService.search", return_value=search_payload):
+            search_response = self.client.get("/api/v2/news/search?q=Kashmir")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["safety_status"], "restricted")
+        self.assertEqual(response.get_json()["items"][0]["source"], "news.example")
+        self.assertEqual(search_response.status_code, 200)
+        self.assertEqual(search_response.get_json()["query"], "Kashmir")
 
     def test_contact_newsletter_and_review_workflows(self):
         token = self.csrf_token()

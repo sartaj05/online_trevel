@@ -45,7 +45,7 @@ Database storage location: /app/instance
 Deployment date: _______________________
 ```
 
-For a portfolio/demo launch, SQLite with persistent storage is acceptable. For multiple application instances, high traffic, or business-critical bookings, migrate the data layer to PostgreSQL before launch.
+For a portfolio/demo launch, SQLite with persistent storage is acceptable. For multiple application instances, high traffic, or business-critical bookings, use the PostgreSQL option described below before launch.
 
 ## 2. Configure the domain name
 
@@ -121,7 +121,15 @@ The default database is SQLite at:
 
 The directory must be a persistent volume. Without persistent storage, bookings, reviews, contact messages, saved trips, and provider cache can disappear when the container is recreated.
 
-Use SQLite for a small single-instance portfolio deployment. Plan a PostgreSQL migration when you need concurrent workers, horizontal scaling, managed database backups, or stronger operational guarantees.
+Use SQLite for a small single-instance portfolio deployment. Set `ROAMLY_DATABASE_URL` for PostgreSQL when you need concurrent workers, horizontal scaling, managed database backups, or stronger operational guarantees. The application uses the same API and schema on either backend.
+
+To migrate an existing SQLite database into PostgreSQL, install the dependencies from `requirements.txt`, create an empty PostgreSQL database, and run:
+
+```powershell
+python scripts/migrate_sqlite_to_postgres.py --sqlite instance/travel.sqlite3 --postgres-url "postgresql://roamly:<password>@<host>:5432/roamly"
+```
+
+The migration preserves primary keys and resets PostgreSQL sequences. It refuses to write into a non-empty target. After checking the migration, configure `ROAMLY_DATABASE_URL` in the native service environment and restart the application. Do not run SQLite backup commands against the PostgreSQL database; use `pg_dump` and `pg_restore` for PostgreSQL backups.
 
 ### Email
 

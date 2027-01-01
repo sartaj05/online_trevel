@@ -16,6 +16,7 @@ class BaseConfig:
     MAX_CONTENT_LENGTH = 64 * 1024
     ENVIRONMENT = "development"
     ADMIN_TOKEN = os.environ.get("ROAMLY_ADMIN_TOKEN")
+    DATABASE_URL = os.environ.get("ROAMLY_DATABASE_URL", "")
     PROVIDER_HTTP_TIMEOUT_SECONDS = float(os.environ.get("ROAMLY_PROVIDER_TIMEOUT_SECONDS", "5"))
     PROVIDER_CACHE_TTL_SECONDS = int(os.environ.get("ROAMLY_PROVIDER_CACHE_TTL_SECONDS", "1800"))
     NEWS_PROVIDER_ENABLED = os.environ.get("ROAMLY_NEWS_PROVIDER_ENABLED", "1") == "1"

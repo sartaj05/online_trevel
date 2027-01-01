@@ -7,7 +7,7 @@ Browser
   -> FastAPI application factory (app.py)
   -> page routes or typed v2 API
   -> provider service layer (optional external APIs + SQLite cache)
-  -> SQLite request-scoped connection (travel_app/db.py)
+  -> SQLite or PostgreSQL request-scoped connection (travel_app/db.py)
   -> Jinja templates + static assets
 ```
 
@@ -35,6 +35,7 @@ Browser
 | `ROAMLY_CONTACT_EMAIL` | Public contact address shown on the site; required as a real address in production. |
 | `ROAMLY_ENV` | `development` or `testing`; defaults to `development`. |
 | `ROAMLY_ADMIN_TOKEN` | Required to enable the protected admin booking dashboard/API. |
+| `ROAMLY_DATABASE_URL` | Optional PostgreSQL connection URL. Leave empty to use the default SQLite database. |
 | `ROAMLY_CORS_ORIGINS` | Optional comma-separated browser origins allowed by CORS. |
 | `ROAMLY_RATE_LIMIT_PER_MINUTE` | Optional API quota per client/path; defaults to `120`. |
 | `ROAMLY_PROVIDER_TIMEOUT_SECONDS` | External provider timeout; defaults to `5`. |
@@ -60,7 +61,17 @@ Browser
 | `OPENTRIPMAP_API_KEY` | Optional server-only key for nearby attractions. |
 | `GOOGLE_PLACES_API_KEY` | Optional server-only key for external place search. |
 
-The SQLite database defaults to `instance/travel.sqlite3` and is initialized automatically when Uvicorn starts the app. FastAPI's interactive documentation is available at `/docs`.
+The SQLite database defaults to `instance/travel.sqlite3` and is initialized automatically when Uvicorn starts the app. Set `ROAMLY_DATABASE_URL` to switch to PostgreSQL; the same schema and API are initialized there. FastAPI's interactive documentation is available at `/docs`.
+
+For a higher-traffic deployment, install the dependencies from `requirements.txt`, create an empty PostgreSQL database, migrate the existing SQLite data, and then restart with the PostgreSQL URL:
+
+```powershell
+python scripts/migrate_sqlite_to_postgres.py --sqlite instance/travel.sqlite3 --postgres-url "postgresql://roamly:<password>@<host>:5432/roamly"
+$env:ROAMLY_DATABASE_URL = "postgresql://roamly:<password>@<host>:5432/roamly"
+uvicorn app:app --host 0.0.0.0 --port 8000
+```
+
+The migration intentionally refuses a non-empty PostgreSQL target. Take a verified SQLite backup first, keep the original database unchanged during the migration, and validate the booking/admin/payment flows before switching traffic. Use PostgreSQL-native backups such as `pg_dump` after the cutover; `scripts/backup_db.py` is for SQLite only.
 
 ## Public deployment baseline
 

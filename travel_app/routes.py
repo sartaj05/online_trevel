@@ -5,7 +5,6 @@ import hashlib
 import json
 import re
 import secrets
-import sqlite3
 import hmac
 from io import StringIO
 from datetime import date, timedelta
@@ -634,7 +633,7 @@ def report_review(review_id):
 def health():
     try:
         get_db().execute("SELECT 1").fetchone()
-    except sqlite3.Error:
+    except Exception:
         return jsonify({"status": "degraded", "service": "roamly", "version": current_app.config["APP_VERSION"], "database": "unavailable"}), 503
     return jsonify({"status": "ok", "service": "roamly", "version": current_app.config["APP_VERSION"], "database": "ok"})
 

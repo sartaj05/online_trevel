@@ -3,11 +3,126 @@
 from contextvars import ContextVar
 import json
 from pathlib import Path
+import re
 import sqlite3
 
 CURRENT_SCHEMA_VERSION = 6
 _db_context = ContextVar("roamly_db", default=None)
 _database_path_context = ContextVar("roamly_database_path", default=None)
+_database_url_context = ContextVar("roamly_database_url", default=None)
+
+_POSTGRES_RETURNING_TABLES = {
+    "bookings",
+    "booking_cancellations",
+    "contact_messages",
+    "destination_reviews",
+    "payment_orders",
+}
+
+
+def postgres_schema_sql():
+    """Return the SQLite schema translated to PostgreSQL DDL."""
+
+    schema_path = Path(__file__).with_name("schema.sql")
+    schema = schema_path.read_text(encoding="utf-8")
+    schema = schema.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
+    schema = schema.replace("DEFAULT CURRENT_TIMESTAMP", "DEFAULT CURRENT_TIMESTAMP::text")
+    return schema
+
+
+def _translate_postgres_sql(sql):
+    """Translate the small SQLite SQL compatibility surface used by Roamly."""
+
+    translated = sql.strip().rstrip(";")
+    had_insert_ignore = bool(re.search(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", translated, re.IGNORECASE))
+    translated = re.sub(
+        r"\bINSERT\s+OR\s+IGNORE\s+INTO\b",
+        "INSERT INTO",
+        translated,
+        flags=re.IGNORECASE,
+    )
+    translated = translated.replace("?", "%s")
+    translated = translated.replace(
+        "strftime('%s', 'now') - strftime('%s', fetched_at)",
+        "EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - fetched_at::timestamp))",
+    )
+    translated = re.sub(r"CURRENT_TIMESTAMP(?!::text)", "CURRENT_TIMESTAMP::text", translated)
+    translated = translated.replace(
+        "CURRENT_TIMESTAMP::text - fetched_at::timestamp",
+        "CURRENT_TIMESTAMP - fetched_at::timestamp",
+    )
+    if had_insert_ignore and "ON CONFLICT" not in translated.upper():
+        translated = f"{translated} ON CONFLICT DO NOTHING"
+    should_return_id = False
+    if translated.upper().startswith("INSERT INTO") and "RETURNING" not in translated.upper():
+        match = re.match(r"INSERT\s+INTO\s+([a-z_]+)", translated, re.IGNORECASE)
+        should_return_id = bool(match and match.group(1).lower() in _POSTGRES_RETURNING_TABLES and not had_insert_ignore)
+        if should_return_id:
+            translated = f"{translated} RETURNING id"
+    return translated, should_return_id
+
+
+class _PostgresCursor:
+    def __init__(self, cursor, lastrowid=None):
+        self._cursor = cursor
+        self.lastrowid = lastrowid
+
+    def fetchone(self):
+        return self._cursor.fetchone()
+
+    def fetchall(self):
+        return self._cursor.fetchall()
+
+    @property
+    def rowcount(self):
+        return self._cursor.rowcount
+
+    def close(self):
+        self._cursor.close()
+
+
+class PostgresConnection:
+    """A tiny DB-API compatibility wrapper for the existing query layer."""
+
+    backend = "postgres"
+
+    def __init__(self, database_url):
+        try:
+            import psycopg
+            from psycopg.rows import dict_row
+        except ImportError as exc:
+            raise RuntimeError(
+                "PostgreSQL support requires psycopg; install requirements.txt before using ROAMLY_DATABASE_URL"
+            ) from exc
+        self._connection = psycopg.connect(database_url, row_factory=dict_row)
+
+    def execute(self, sql, parameters=()):
+        translated, should_return_id = _translate_postgres_sql(sql)
+        cursor = self._connection.cursor()
+        cursor.execute(translated, parameters)
+        lastrowid = None
+        if should_return_id:
+            row = cursor.fetchone()
+            lastrowid = row["id"] if row else None
+        return _PostgresCursor(cursor, lastrowid)
+
+    def executemany(self, sql, parameters):
+        translated, _ = _translate_postgres_sql(sql)
+        cursor = self._connection.cursor()
+        cursor.executemany(translated, parameters)
+        return _PostgresCursor(cursor)
+
+    def executescript(self, script):
+        for statement in script.split(";"):
+            if statement.strip():
+                cursor = self.execute(statement)
+                cursor.close()
+
+    def commit(self):
+        self._connection.commit()
+
+    def close(self):
+        self._connection.close()
 
 
 DESTINATIONS = [
@@ -110,16 +225,20 @@ DESTINATION_COORDINATES = {
 
 
 def get_db():
-    """Return the request-scoped SQLite connection."""
+    """Return the request-scoped database connection."""
 
     db = _db_context.get()
     if db is None:
-        database_path = _database_path_context.get()
-        if not database_path:
-            raise RuntimeError("Database path is not configured for this request")
-        db = sqlite3.connect(database_path)
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA foreign_keys = ON")
+        database_url = _database_url_context.get()
+        if database_url:
+            db = PostgresConnection(database_url)
+        else:
+            database_path = _database_path_context.get()
+            if not database_path:
+                raise RuntimeError("Database path is not configured for this request")
+            db = sqlite3.connect(database_path)
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA foreign_keys = ON")
         _db_context.set(db)
     return db
 
@@ -207,14 +326,17 @@ def prune_provider_cache(max_age_seconds):
     return cursor.rowcount
 
 
-def init_db(database_path=None):
+def init_db(database_path=None, database_url=None):
     """Create tables and seed destinations on first run."""
 
     if database_path:
         _database_path_context.set(database_path)
+    if database_url:
+        _database_url_context.set(database_url)
     db = get_db()
     schema_path = Path(__file__).with_name("schema.sql")
-    db.executescript(schema_path.read_text(encoding="utf-8"))
+    schema = postgres_schema_sql() if getattr(db, "backend", "sqlite") == "postgres" else schema_path.read_text(encoding="utf-8")
+    db.executescript(schema)
 
     _ensure_schema_compatibility()
     _record_schema_version()
@@ -231,6 +353,10 @@ def _record_schema_version():
 
 def _ensure_schema_compatibility():
     """Apply additive changes to databases created by earlier app versions."""
+
+    if getattr(get_db(), "backend", "sqlite") == "postgres":
+        get_db().commit()
+        return
 
     destination_columns = {
         row["name"] for row in get_db().execute("PRAGMA table_info(destinations)").fetchall()
@@ -349,6 +475,8 @@ def init_app(app):
     """Configure the database and initialize it for the FastAPI app."""
 
     database_path = app.config["DATABASE"]
+    database_url = app.config.get("DATABASE_URL")
     _database_path_context.set(database_path)
-    init_db(database_path)
+    _database_url_context.set(database_url or None)
+    init_db(database_path, database_url)
     close_db()

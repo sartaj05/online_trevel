@@ -1,6 +1,5 @@
 """FastAPI liveness and readiness probes."""
 
-import sqlite3
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -32,7 +31,7 @@ def live(request: Request):
 def ready(request: Request):
     try:
         get_db().execute("SELECT 1").fetchone()
-    except sqlite3.Error as exc:
+    except Exception as exc:
         raise HTTPException(status_code=503, detail="Database unavailable") from exc
     return HealthOut(
         status="ok",

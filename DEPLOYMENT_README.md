@@ -1,6 +1,6 @@
 # Roamly Public Deployment Guide
 
-This guide explains how to move Roamly from the repository to a public HTTPS deployment. It is written for a small production or portfolio launch and can be adapted to any hosting provider that supports Docker containers.
+This guide explains how to move Roamly from the repository to a public HTTPS deployment. It is written for a small production or portfolio launch. The no-Docker native path is documented in `NATIVE_DEPLOYMENT.md`; the Docker path remains available below for teams that use containers.
 
 ## Current deployment shape
 
@@ -15,6 +15,7 @@ Browser
 
 The repository already includes:
 
+- `NATIVE_DEPLOYMENT.md` for direct Python, Windows, and systemd deployment without Docker
 - `Dockerfile` for the production container
 - `compose.yaml` for a persistent local/VPS deployment
 - `.env.production.example` for required configuration
@@ -165,7 +166,20 @@ The booking confirmation page creates a Razorpay order from the current booking 
 
 For each launch environment, verify a successful payment, a failed payment, and a closed checkout. Refunds and reconciliation remain an operational workflow to complete before a business-critical launch.
 
-## 6. Deploy with Docker Compose
+## 6. Deploy natively without Docker
+
+Follow [`NATIVE_DEPLOYMENT.md`](NATIVE_DEPLOYMENT.md) for the supported native path. It covers virtual-environment installation, required production environment variables, Windows process startup, a Linux systemd unit, reverse-proxy HTTPS, persistent storage, and rollback.
+
+The Windows validation/start helper is:
+
+```powershell
+& .\scripts\run_native.ps1 -CheckOnly
+& .\scripts\run_native.ps1 -HostAddress 127.0.0.1 -Port 8000 -Workers 1
+```
+
+Use one worker with SQLite. Configure PostgreSQL before adding workers or running more than one application instance.
+
+## 7. Deploy with Docker Compose
 
 For a local machine or VPS with Docker Compose:
 

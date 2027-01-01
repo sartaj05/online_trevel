@@ -22,7 +22,9 @@ The repository already includes:
 - `/health/live` for process liveness
 - `/health/ready` for database readiness
 - `/health/providers` for optional provider configuration
+- `/metrics` for dependency-free Prometheus-style process metrics
 - `scripts/smoke.py` for post-deployment checks
+- `scripts/monitor.py` for readiness polling and optional webhook alerts
 - `scripts/backup_db.py` for consistent SQLite backups
 
 ## 1. Choose a hosting provider
@@ -283,6 +285,16 @@ Monitor these signals:
 - Rate-limit responses (`429`)
 - Provider failures from `/health/providers`
 - Booking and contact-message counts in the admin dashboard
+
+The application emits one-line structured JSON logs in production by default. Set `ROAMLY_LOG_FORMAT=text` for local-readable logs or `ROAMLY_LOG_LEVEL=DEBUG` temporarily while diagnosing a controlled environment. The `/metrics` endpoint exposes request totals, 5xx totals, and average duration without application secrets.
+
+Run a one-shot readiness monitor from a scheduler:
+
+```powershell
+python scripts/monitor.py --base-url https://your-domain.example
+```
+
+For a long-running monitor, use `--watch`. Set `ROAMLY_ALERT_WEBHOOK_URL` or pass `--alert-webhook` to send JSON `down` and `recovered` notifications to a provider-neutral webhook endpoint. Keep the monitor outside the application host when possible.
 
 Keep the request ID from response headers when investigating a failure:
 

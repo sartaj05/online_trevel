@@ -19,6 +19,7 @@ from starlette.responses import JSONResponse
 from .compat import CompatRequest, build_template_environment, render_template, reset_context, set_context
 from .config import CONFIGS
 from .db import close_db, init_app as init_db_app
+from .observability import configure_logging
 
 
 def _error_code(status_code):
@@ -116,6 +117,13 @@ def create_app(test_config=None):
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     app.state.templates = build_template_environment(os.path.join(os.path.dirname(__file__), "templates"))
     app.state.rate_limits = {}
+    app.state.metrics = {
+        "requests_total": 0,
+        "responses_5xx_total": 0,
+        "request_duration_ms_sum": 0.0,
+        "last_request_timestamp": 0.0,
+    }
+    app.state.logger = configure_logging(app.config)
     init_db_app(app)
     app.add_middleware(
         SessionMiddleware,
@@ -137,6 +145,7 @@ def create_app(test_config=None):
     async def add_request_context(request: Request, call_next):
         request.state.request_id = secrets.token_hex(8)
         started_at = time.perf_counter()
+        app.state.metrics["requests_total"] += 1
         rate_limit = app.config.get("RATE_LIMIT_PER_MINUTE", 120)
         rate_key = f"{request.client.host if request.client else 'unknown'}:{request.url.path}"
         current_time = time.monotonic()
@@ -191,12 +200,20 @@ def create_app(test_config=None):
                 response.headers.setdefault("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
         if request.url.path.startswith("/static/"):
             response.headers.setdefault("Cache-Control", "public, max-age=86400")
-        logging.getLogger("roamly").info(
-            "request_id=%s method=%s path=%s status=%s",
-            request.state.request_id,
-            request.method,
-            request.url.path,
-            response.status_code,
+        duration_ms = (time.perf_counter() - started_at) * 1000
+        app.state.metrics["request_duration_ms_sum"] += duration_ms
+        app.state.metrics["last_request_timestamp"] = time.time()
+        if response.status_code >= 500:
+            app.state.metrics["responses_5xx_total"] += 1
+        app.state.logger.info(
+            "request.completed",
+            extra={
+                "request_id": request.state.request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "duration_ms": round(duration_ms, 2),
+            },
         )
         return response
 

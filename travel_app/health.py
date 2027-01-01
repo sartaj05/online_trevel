@@ -3,6 +3,7 @@
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import PlainTextResponse
 
 from .db import close_db, get_db
 from .schemas import HealthOut, ProviderHealthOut
@@ -52,3 +53,27 @@ def provider_health(request: Request):
         news="configured" if config.get("NEWS_PROVIDER_ENABLED") else "disabled",
         payments="configured" if config.get("RAZORPAY_ENABLED") and config.get("RAZORPAY_KEY_ID") and config.get("RAZORPAY_KEY_SECRET") else "disabled",
     )
+
+
+@router.get("/metrics", include_in_schema=False, response_class=PlainTextResponse)
+def metrics(request: Request):
+    values = request.app.state.metrics
+    requests_total = values["requests_total"]
+    average_duration = values["request_duration_ms_sum"] / requests_total if requests_total else 0
+    body = "\n".join(
+        (
+            "# HELP roamly_requests_total Total HTTP requests handled by this process.",
+            "# TYPE roamly_requests_total counter",
+            f"roamly_requests_total {requests_total}",
+            "# HELP roamly_responses_5xx_total Total HTTP 5xx responses.",
+            "# TYPE roamly_responses_5xx_total counter",
+            f"roamly_responses_5xx_total {values['responses_5xx_total']}",
+            "# HELP roamly_request_duration_ms_average Average request duration in milliseconds.",
+            "# TYPE roamly_request_duration_ms_average gauge",
+            f"roamly_request_duration_ms_average {average_duration:.2f}",
+            "# HELP roamly_last_request_timestamp_seconds Unix timestamp of the latest completed request.",
+            "# TYPE roamly_last_request_timestamp_seconds gauge",
+            f"roamly_last_request_timestamp_seconds {values['last_request_timestamp']}",
+        )
+    )
+    return PlainTextResponse(body + "\n", media_type="text/plain; version=0.0.4")

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Privacy policy - Roamly{% endblock %}
+{% block meta_description %}How Roamly collects, uses, and protects traveller information.{% endblock %}
+{% block content %}
+<section class="page-hero content-wrap page-hero-compact">
+    <p class="eyebrow">Roamly policies</p>
+    <h1>Privacy<br><em>policy.</em></h1>
+    <p>Last updated: 1 January 2027</p>
+</section>
+<section class="section content-wrap policy-content">
+    <p>Roamly is an academic travel-planning project. This policy explains the information collected when you browse the site, submit a trip request, contact the team, or subscribe to travel notes.</p>
+    <h2>Information we collect</h2>
+    <ul>
+        <li>Trip request details such as your name, email, phone number, traveller count, dates, destination, and notes.</li>
+        <li>Contact messages and newsletter email addresses that you choose to submit.</li>
+        <li>Technical request information needed to protect the service, such as request IDs, approximate rate-limit data, and error logs.</li>
+        <li>Saved trips stored in your browser when you use the save feature. These are not linked to an account.</li>
+    </ul>
+    <h2>How we use information</h2>
+    <p>We use submitted details to respond to enquiries, prepare or manage trip requests, send workflow notifications, process payment events when enabled, prevent abuse, and improve the service. We do not sell traveller information.</p>
+    <h2>Service providers</h2>
+    <p>When enabled for a deployment, Roamly may use SMTP email delivery, Razorpay payments, and destination, weather, or news providers. Only the information needed for that service should be sent, and provider-specific policies may also apply.</p>
+    <h2>Retention and security</h2>
+    <p>Booking and contact records are retained for operational and audit purposes according to the deployment's retention policy. The application uses server-side validation, secure production cookies, access controls, and encrypted HTTPS transport. No online service can guarantee absolute security.</p>
+    <h2>Your choices</h2>
+    <p>To ask for a correction or deletion of a submitted record, contact <a href="mailto:{{ contact_email }}">{{ contact_email }}</a> with enough information to locate it. We may need to retain records required for fraud prevention, accounting, or dispute handling.</p>
+    <h2>Policy changes</h2>
+    <p>We may update this page when the service or its providers change. The date above identifies the current version.</p>
+</section>
+{% endblock %}

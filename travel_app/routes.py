@@ -176,6 +176,21 @@ def faq():
     return render_template("faq.html", questions=questions)
 
 
+@main.get("/privacy")
+def privacy_policy():
+    return render_template("privacy.html")
+
+
+@main.get("/terms")
+def terms():
+    return render_template("terms.html")
+
+
+@main.get("/cancellation-policy")
+def cancellation_policy():
+    return render_template("cancellation_policy.html")
+
+
 @main.route("/contact", methods=("GET", "POST"))
 def contact():
     if request.method == "POST":

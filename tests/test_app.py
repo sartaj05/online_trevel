@@ -108,6 +108,18 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(api_response.status_code, 200)
         self.assertEqual(len(api_response.get_json()), 8)
 
+    def test_legal_policy_pages_are_public_and_linked(self):
+        home = self.client.get("/")
+        privacy = self.client.get("/privacy")
+        terms = self.client.get("/terms")
+        cancellation = self.client.get("/cancellation-policy")
+        self.assertEqual(privacy.status_code, 200)
+        self.assertEqual(terms.status_code, 200)
+        self.assertEqual(cancellation.status_code, 200)
+        self.assertIn(b"Privacy policy", home.data)
+        self.assertIn(b"Terms", home.data)
+        self.assertIn(b"Cancellation policy", home.data)
+
     def test_contact_email_is_configurable(self):
         self.app.config["CONTACT_EMAIL"] = "hello@roamly.test"
         response = self.client.get("/contact")

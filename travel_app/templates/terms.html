@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Terms of use - Roamly{% endblock %}
+{% block meta_description %}Terms for using Roamly destination discovery and trip request tools.{% endblock %}
+{% block content %}
+<section class="page-hero content-wrap page-hero-compact">
+    <p class="eyebrow">Roamly policies</p>
+    <h1>Terms of<br><em>use.</em></h1>
+    <p>Last updated: 1 January 2027</p>
+</section>
+<section class="section content-wrap policy-content">
+    <p>By using Roamly, you agree to use the service lawfully and to provide accurate information when submitting a trip request, message, review, or subscription.</p>
+    <h2>Planning information</h2>
+    <p>Destination descriptions, starting prices, availability notices, travel news, weather information, and safety signals are provided for planning and may change. They are not a substitute for official government advisories, local guidance, or professional advice. Confirm current requirements before travelling.</p>
+    <h2>Trip requests and bookings</h2>
+    <p>A trip request is not a confirmed booking until Roamly or an authorised travel partner confirms the itinerary, price, dates, and applicable terms in writing. A payment order or successful payment does not by itself guarantee availability; the booking status and written confirmation control.</p>
+    <h2>Payments</h2>
+    <p>When Razorpay is enabled, payments are processed through Razorpay and are subject to its service terms. Roamly records payment status and may require additional verification before confirming a request. Refunds are handled under the cancellation policy and the terms communicated for the specific itinerary.</p>
+    <h2>Traveller responsibilities</h2>
+    <ul>
+        <li>Provide correct identity, contact, date, and traveller information.</li>
+        <li>Check passports, visas, permits, health requirements, weather, and official safety guidance.</li>
+        <li>Do not misuse the service, submit spam, impersonate another person, or attempt unauthorised access.</li>
+    </ul>
+    <h2>Reviews and content</h2>
+    <p>Reviews must be relevant, truthful, and respectful. Roamly may moderate, reject, or remove content that is abusive, unlawful, misleading, or unrelated to the destination.</p>
+    <h2>Availability and liability</h2>
+    <p>Roamly is provided on an availability basis. We are not responsible for events outside reasonable control, including changes by suppliers, weather, transport disruption, government restrictions, or inaccurate third-party information. Any itinerary-specific limitation or liability term will be shown with that itinerary.</p>
+    <h2>Contact</h2>
+    <p>Questions about these terms can be sent to <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
+</section>
+{% endblock %}

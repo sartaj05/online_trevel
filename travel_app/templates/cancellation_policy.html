@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Cancellation policy - Roamly{% endblock %}
+{% block meta_description %}Roamly trip-request cancellation and refund policy.{% endblock %}
+{% block content %}
+<section class="page-hero content-wrap page-hero-compact">
+    <p class="eyebrow">Roamly policies</p>
+    <h1>Cancellation<br><em>policy.</em></h1>
+    <p>Last updated: 1 January 2027</p>
+</section>
+<section class="section content-wrap policy-content">
+    <p>This policy applies to Roamly trip requests and payments. The itinerary-specific confirmation or quote may provide more precise deadlines or supplier conditions; where it does, those written terms apply to that itinerary.</p>
+    <h2>Cancel a request</h2>
+    <p>You can request cancellation through the booking cancellation link or by contacting <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>. Include the booking reference and the email used for the request. A cancellation request is recorded for review and is not complete until the status changes to cancelled.</p>
+    <h2>Before confirmation</h2>
+    <p>Pending requests can normally be cancelled without a planning fee. Any payment already collected is reviewed for refund eligibility, less any clearly disclosed non-refundable provider cost.</p>
+    <h2>After confirmation</h2>
+    <p>Cancellation terms depend on the confirmed itinerary, supplier rules, timing, and any non-refundable commitments. The team will explain the applicable amount before processing an eligible refund. Do not assume that a cancellation request automatically produces a full refund.</p>
+    <h2>Refunds</h2>
+    <p>Approved refunds are returned to the original payment method through Razorpay when available. Razorpay or the issuing bank may determine the final posting time. Roamly records refund events and reconciliation status; contact the team if a confirmed refund does not appear after the provider's stated time.</p>
+    <h2>Date changes and no-shows</h2>
+    <p>Ask for a date change as early as possible. Changes depend on availability and may change the price. A no-show or late arrival may be treated as a cancellation under the itinerary-specific terms.</p>
+    <h2>Disputes</h2>
+    <p>Contact us first with the reference, payment details, and the issue. We will review the booking record, confirmation, payment status, and any provider terms before responding.</p>
+</section>
+{% endblock %}

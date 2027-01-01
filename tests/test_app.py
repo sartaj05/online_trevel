@@ -587,6 +587,42 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertEqual(exported.status_code, 200)
         self.assertIn(b"reference,full_name", exported.data)
 
+    def test_admin_dashboard_shows_latest_payment_status(self):
+        created = self.client.post(
+            "/api/v2/bookings",
+            headers={"Idempotency-Key": "dashboard-payment-1"},
+            json={
+                "destination_id": 1,
+                "full_name": "Aarav Sharma",
+                "email": "dashboard-payment@example.com",
+                "phone": "+91 98765 43210",
+                "travelers": 2,
+                "departure_date": (date.today() + timedelta(days=45)).isoformat(),
+                "notes": "Show payment state in the dashboard.",
+            },
+        )
+        self.assertEqual(created.status_code, 201)
+        with self.app.app_context():
+            booking_id = created.get_json()["id"]
+            db = get_db()
+            db.execute(
+                """
+                INSERT INTO payment_orders
+                    (booking_id, provider, provider_order_id, receipt, amount, currency, status,
+                     refunded_amount, created_at, updated_at)
+                VALUES (?, 'razorpay', ?, ?, 3700000, 'INR', 'partially_refunded',
+                        100000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                """,
+                (booking_id, f"order_dashboard_{booking_id}", f"receipt_dashboard_{booking_id}"),
+            )
+            db.commit()
+        dashboard = self.client.get(
+            "/admin/bookings", headers={"X-Admin-Token": "admin-secret"}
+        )
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertIn(b"partially refunded", dashboard.data)
+        self.assertIn(b"refunded &#8377;1,000", dashboard.data)
+
     def test_api_filters_and_paginates(self):
         response = self.client.get("/api/destinations?q=Kashmir&limit=1&page=1")
         self.assertEqual(response.status_code, 200)

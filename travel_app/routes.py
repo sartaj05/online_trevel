@@ -702,9 +702,19 @@ def admin_bookings():
     ).fetchone()["count"]
     bookings = db.execute(
         f"""
-        SELECT b.*, d.name AS destination_name
+        SELECT b.*, d.name AS destination_name,
+               payment.status AS payment_status,
+               payment.amount AS payment_amount,
+               payment.refunded_amount AS payment_refunded_amount,
+               payment.currency AS payment_currency
         FROM bookings b
         JOIN destinations d ON d.id = b.destination_id
+        LEFT JOIN (
+            SELECT p.*
+            FROM payment_orders p
+            JOIN (SELECT booking_id, MAX(id) AS id FROM payment_orders GROUP BY booking_id) latest
+              ON latest.id = p.id
+        ) payment ON payment.booking_id = b.id
         {where_clause}
         ORDER BY b.created_at DESC, b.id DESC
         LIMIT ? OFFSET ?

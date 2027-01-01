@@ -8,6 +8,7 @@ import time
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -239,7 +240,7 @@ def create_app(test_config=None):
     async def handle_validation_error(request: Request, exc: RequestValidationError):
         return JSONResponse(
             {
-                "error": {"code": "validation_error", "message": "Request validation failed", "fields": exc.errors()},
+                "error": {"code": "validation_error", "message": "Request validation failed", "fields": jsonable_encoder(exc.errors())},
                 "request_id": getattr(request.state, "request_id", "unknown"),
             },
             status_code=422,

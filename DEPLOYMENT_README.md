@@ -235,8 +235,10 @@ uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}
 Run this from a machine that can reach the public URL:
 
 ```powershell
-python scripts/smoke.py --base-url https://your-domain.example
+python scripts/smoke.py --base-url https://your-domain.example --expect-production
 ```
+
+The non-destructive launch smoke test also checks the legal pages, metrics, required security headers, HTML CSRF rejection, JSON validation rejection, and admin authentication. See `LAUNCH_CHECKLIST.md` for the full handoff checklist.
 
 Then manually verify:
 

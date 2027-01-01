@@ -766,6 +766,51 @@ class TravelAppTestCase(unittest.TestCase):
             count = get_db().execute("SELECT COUNT(*) AS count FROM destinations").fetchone()["count"]
         self.assertEqual(count, 8)
 
+    def test_availability_capacity_blocks_and_releases_booking_slots(self):
+        departure = (date.today() + timedelta(days=45)).isoformat()
+        configured = self.client.put(
+            "/api/v2/admin/availability",
+            headers={"X-Admin-Token": "admin-secret"},
+            json={"destination_id": 1, "departure_date": departure, "capacity": 2},
+        )
+        self.assertEqual(configured.status_code, 200)
+        first = self.client.post(
+            "/api/v2/bookings",
+            json={
+                "destination_id": 1,
+                "full_name": "Aarav Sharma",
+                "email": "capacity-one@example.com",
+                "phone": "+91 98765 43210",
+                "travelers": 2,
+                "departure_date": departure,
+                "notes": "Please keep the route relaxed.",
+            },
+        )
+        second = self.client.post(
+            "/api/v2/bookings",
+            json={
+                "destination_id": 1,
+                "full_name": "Meera Sharma",
+                "email": "capacity-two@example.com",
+                "phone": "+91 98765 43211",
+                "travelers": 1,
+                "departure_date": departure,
+                "notes": "A short test request.",
+            },
+        )
+        availability = self.client.get(f"/api/v2/availability?destination_id=1&departure_date={departure}")
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 409)
+        self.assertEqual(availability.get_json()["available_travelers"], 0)
+        released = self.client.post(
+            "/api/v2/admin/bookings/1/status",
+            headers={"X-Admin-Token": "admin-secret"},
+            json={"status": "cancelled"},
+        )
+        availability_after_release = self.client.get(f"/api/v2/availability?destination_id=1&departure_date={departure}")
+        self.assertEqual(released.status_code, 200)
+        self.assertEqual(availability_after_release.get_json()["available_travelers"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

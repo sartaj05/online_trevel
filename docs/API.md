@@ -43,6 +43,8 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 - `GET /api/v2/booking-rules` returns booking constraints.
 - `GET /api/v2/booking-quote?destination_id=1&travelers=2` calculates a server-side starting estimate.
 - `POST /api/v2/bookings` creates a validated booking request. Send an `Idempotency-Key` header to make retries safe.
+- `GET /api/v2/availability?destination_id=1&departure_date=YYYY-MM-DD` reports configured capacity and remaining traveller slots; dates without an admin capacity row are unlimited.
+- `PUT /api/v2/admin/availability` sets capacity for one destination/departure date and reserves slots for existing pending or confirmed bookings.
 - `POST /api/v2/bookings/{id}/payment-order` creates or reuses a Razorpay order using the booking's current INR quote. Send the `payment_token` returned when the booking is created.
 - `POST /api/v2/bookings/{id}/payment/verify` verifies Razorpay's checkout signature before recording a paid payment order.
 - `POST /api/v2/bookings/{id}/payment/failure` records an incomplete or closed checkout so a later attempt can create a fresh order.

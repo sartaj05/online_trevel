@@ -11,14 +11,14 @@ import hmac
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 
-from .db import clear_provider_cache, close_db, get_db, prune_provider_cache
+from .db import clear_provider_cache, close_db, get_db, prune_provider_cache, release_booking_capacity, reserve_booking_capacity
 from .email_service import notify_booking_created, notify_booking_status_changed, notify_contact_received
 from .providers.attractions_service import AttractionsService
 from .providers.google_places import GooglePlacesClient
 from .providers.news_service import NewsService
 from .providers.weather_service import WeatherService
 from .razorpay_service import RazorpayError, RazorpayService, booking_payment_token, payment_amount_in_subunits
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminPaymentOut, AdminPaymentPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingLookupIn, BookingLookupOut, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationNewsOut, DestinationOut, DestinationPage, DestinationRecommendationOut, DestinationRecommendationsOut, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PaymentAccessIn, PaymentFailureIn, PaymentOrderOut, PaymentRefundIn, PaymentRefundOut, PaymentStatusOut, PaymentVerifyIn, PaymentWebhookOut, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, SavedTripActionOut, SavedTripOut, SavedTripPage, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminPaymentOut, AdminPaymentPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, AvailabilityOut, AvailabilitySetIn, BookingCreateIn, BookingLookupIn, BookingLookupOut, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationNewsOut, DestinationOut, DestinationPage, DestinationRecommendationOut, DestinationRecommendationsOut, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PaymentAccessIn, PaymentFailureIn, PaymentOrderOut, PaymentRefundIn, PaymentRefundOut, PaymentStatusOut, PaymentVerifyIn, PaymentWebhookOut, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, SavedTripActionOut, SavedTripOut, SavedTripPage, WeatherOut
 
 def close_native_db():
     try:
@@ -518,6 +518,88 @@ def booking_quote_v2(
     )
 
 
+@router.get("/availability", response_model=AvailabilityOut, tags=["booking"], summary="Check destination availability")
+def get_availability_v2(destination_id: int = Query(ge=1), departure_date: date = Query()):
+    destination = get_db().execute(
+        "SELECT id, name FROM destinations WHERE id = ?",
+        (destination_id,),
+    ).fetchone()
+    if destination is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    row = get_db().execute(
+        "SELECT capacity, reserved_travelers FROM booking_availability WHERE destination_id = ? AND departure_date = ?",
+        (destination_id, departure_date.isoformat()),
+    ).fetchone()
+    if row is None:
+        return AvailabilityOut(
+            destination_id=destination_id,
+            destination=destination["name"],
+            departure_date=departure_date.isoformat(),
+            reserved_travelers=0,
+            status="unlimited",
+        )
+    available = max(0, row["capacity"] - row["reserved_travelers"])
+    return AvailabilityOut(
+        destination_id=destination_id,
+        destination=destination["name"],
+        departure_date=departure_date.isoformat(),
+        capacity=row["capacity"],
+        reserved_travelers=row["reserved_travelers"],
+        available_travelers=available,
+        status="available" if available else "full",
+    )
+
+
+@router.put(
+    "/admin/availability",
+    response_model=AvailabilityOut,
+    tags=["admin"],
+    summary="Set destination capacity for a departure date",
+    dependencies=[Depends(require_admin_v2)],
+)
+def set_availability_v2(payload: AvailabilitySetIn):
+    if payload.departure_date < date.today():
+        raise HTTPException(status_code=422, detail="Availability cannot be set in the past")
+    db = get_db()
+    destination = db.execute("SELECT id, name FROM destinations WHERE id = ?", (payload.destination_id,)).fetchone()
+    if destination is None:
+        raise HTTPException(status_code=404, detail="Destination not found")
+    departure_date = payload.departure_date.isoformat()
+    usage = db.execute(
+        """
+        SELECT COALESCE(SUM(travelers), 0) AS reserved
+        FROM bookings
+        WHERE destination_id = ? AND departure_date = ? AND status IN ('pending', 'confirmed')
+        """,
+        (payload.destination_id, departure_date),
+    ).fetchone()["reserved"]
+    if payload.capacity < usage:
+        raise HTTPException(status_code=409, detail=f"Capacity is below the {usage} travellers already reserved")
+    db.execute(
+        """
+        INSERT INTO booking_availability (destination_id, departure_date, capacity, reserved_travelers)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(destination_id, departure_date) DO UPDATE SET
+            capacity = excluded.capacity,
+            reserved_travelers = excluded.reserved_travelers,
+            updated_at = CURRENT_TIMESTAMP
+        """,
+        (payload.destination_id, departure_date, payload.capacity, usage),
+    )
+    _write_admin_audit("availability.updated", "booking_availability", payload.destination_id, {"departure_date": departure_date, "capacity": payload.capacity})
+    db.commit()
+    available = payload.capacity - usage
+    return AvailabilityOut(
+        destination_id=payload.destination_id,
+        destination=destination["name"],
+        departure_date=departure_date,
+        capacity=payload.capacity,
+        reserved_travelers=usage,
+        available_travelers=available,
+        status="available" if available else "full",
+    )
+
+
 @router.post("/booking-lookup", response_model=BookingLookupOut, tags=["booking"], summary="Look up a booking request")
 def booking_lookup_v2(payload: BookingLookupIn):
     try:
@@ -571,6 +653,8 @@ def create_booking_v2(
         (payload.destination_id, payload.email, departure_date),
     ).fetchone():
         raise HTTPException(status_code=409, detail="A similar pending request already exists for this destination and date")
+    if not reserve_booking_capacity(payload.destination_id, departure_date, payload.travelers):
+        raise HTTPException(status_code=409, detail="This destination is full for the selected departure date")
     cursor = db.execute(
         "INSERT INTO bookings (destination_id, full_name, email, phone, travelers, departure_date, notes, quoted_amount, idempotency_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
@@ -1110,12 +1194,14 @@ def update_booking_status_v2(request: Request, booking_id: int, payload: Booking
         "completed": {"completed"},
     }
     db = get_db()
-    booking = db.execute("SELECT id, status FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    booking = db.execute("SELECT id, status, destination_id, departure_date, travelers FROM bookings WHERE id = ?", (booking_id,)).fetchone()
     if booking is None:
         raise HTTPException(status_code=404, detail="Booking not found")
     if payload.status not in transitions.get(booking["status"], set()):
         raise HTTPException(status_code=409, detail=f"Cannot move booking from {booking['status']} to {payload.status}")
     db.execute("UPDATE bookings SET status = ? WHERE id = ?", (payload.status, booking_id))
+    if payload.status in {"cancelled", "completed"} and booking["status"] in {"pending", "confirmed"}:
+        release_booking_capacity(booking["destination_id"], booking["departure_date"], booking["travelers"])
     _write_admin_audit("booking.status_changed", "booking", booking_id, {"from": booking["status"], "to": payload.status})
     db.commit()
     updated_booking = db.execute(

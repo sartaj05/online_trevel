@@ -10,7 +10,7 @@ from io import StringIO
 from datetime import date, timedelta
 
 from .compat import FastAPIRouter, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
-from .db import get_db
+from .db import get_db, release_booking_capacity, reserve_booking_capacity
 from .email_service import notify_booking_created, notify_booking_status_changed, notify_contact_received
 from .razorpay_service import booking_payment_token
 
@@ -382,6 +382,9 @@ def book():
             if duplicate is not None:
                 duplicate_found = True
                 errors.append("A similar pending request already exists for this destination and date.")
+
+        if not errors and not reserve_booking_capacity(destination_id, departure_date, travelers):
+            errors.append("This destination is full for the selected departure date.")
 
         if not errors:
             quoted_amount = destination["price"] * travelers
@@ -857,7 +860,10 @@ def update_booking_status(booking_id):
         return jsonify({"error": "status must be pending, confirmed, cancelled, or completed"}), 400
 
     db = get_db()
-    booking = db.execute("SELECT id, status FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    booking = db.execute(
+        "SELECT id, status, destination_id, departure_date, travelers FROM bookings WHERE id = ?",
+        (booking_id,),
+    ).fetchone()
     if booking is None:
         return jsonify({"error": "booking not found"}), 404
     transitions = {
@@ -869,6 +875,8 @@ def update_booking_status(booking_id):
     if status not in transitions.get(booking["status"], set()):
         return jsonify({"error": f"cannot move booking from {booking['status']} to {status}"}), 409
     db.execute("UPDATE bookings SET status = ? WHERE id = ?", (status, booking_id))
+    if status in {"cancelled", "completed"} and booking["status"] in {"pending", "confirmed"}:
+        release_booking_capacity(booking["destination_id"], booking["departure_date"], booking["travelers"])
     _write_audit("booking.status_changed", "booking", booking_id, {"from": booking["status"], "to": status})
     db.commit()
     updated_booking = db.execute(

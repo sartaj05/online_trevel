@@ -664,6 +664,22 @@ class PaymentWebhookOut(BaseModel):
     status: str
 
 
+class AvailabilitySetIn(BaseModel):
+    destination_id: int = Field(ge=1)
+    departure_date: date
+    capacity: int = Field(ge=1, le=100_000)
+
+
+class AvailabilityOut(BaseModel):
+    destination_id: int
+    destination: str
+    departure_date: str
+    capacity: int | None = None
+    reserved_travelers: int = Field(ge=0)
+    available_travelers: int | None = None
+    status: str
+
+
 class BookingStatusIn(BaseModel):
     status: str = Field(pattern="^(pending|confirmed|cancelled|completed)$")
 

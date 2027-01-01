@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import sqlite3
 
-CURRENT_SCHEMA_VERSION = 7
+CURRENT_SCHEMA_VERSION = 8
 _db_context = ContextVar("roamly_db", default=None)
 _database_path_context = ContextVar("roamly_database_path", default=None)
 _database_url_context = ContextVar("roamly_database_url", default=None)
@@ -162,6 +162,65 @@ def _ensure_postgres_payment_schema():
     db.execute("CREATE INDEX IF NOT EXISTS idx_payment_refunds_status_created ON payment_refunds(status, created_at DESC)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_payment_webhook_events_type_created ON payment_webhook_events(event_type, created_at DESC)")
     db.commit()
+
+
+def _ensure_postgres_availability_schema():
+    db = get_db()
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS booking_availability (
+            destination_id BIGINT NOT NULL,
+            departure_date TEXT NOT NULL,
+            capacity INTEGER NOT NULL CHECK(capacity > 0),
+            reserved_travelers INTEGER NOT NULL DEFAULT 0 CHECK(reserved_travelers >= 0),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text,
+            PRIMARY KEY (destination_id, departure_date),
+            FOREIGN KEY (destination_id) REFERENCES destinations(id)
+        )
+        """
+    )
+    db.execute("CREATE INDEX IF NOT EXISTS idx_booking_availability_date ON booking_availability(departure_date, destination_id)")
+    db.commit()
+
+
+def reserve_booking_capacity(destination_id, departure_date, travelers):
+    """Atomically reserve travelers when an admin capacity row exists."""
+
+    db = get_db()
+    availability = db.execute(
+        "SELECT capacity FROM booking_availability WHERE destination_id = ? AND departure_date = ?",
+        (destination_id, departure_date),
+    ).fetchone()
+    if availability is None:
+        return True
+    cursor = db.execute(
+        """
+        UPDATE booking_availability
+        SET reserved_travelers = reserved_travelers + ?, updated_at = CURRENT_TIMESTAMP
+        WHERE destination_id = ? AND departure_date = ?
+          AND reserved_travelers + ? <= capacity
+        """,
+        (travelers, destination_id, departure_date, travelers),
+    )
+    return bool(cursor.rowcount)
+
+
+def release_booking_capacity(destination_id, departure_date, travelers):
+    """Release a reservation when a booking is cancelled or completed."""
+
+    get_db().execute(
+        """
+        UPDATE booking_availability
+        SET reserved_travelers = CASE
+                WHEN reserved_travelers >= ? THEN reserved_travelers - ?
+                ELSE 0
+            END,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE destination_id = ? AND departure_date = ?
+        """,
+        (travelers, travelers, destination_id, departure_date),
+    )
 
 
 DESTINATIONS = [
@@ -395,6 +454,7 @@ def _ensure_schema_compatibility():
 
     if getattr(get_db(), "backend", "sqlite") == "postgres":
         _ensure_postgres_payment_schema()
+        _ensure_postgres_availability_schema()
         return
 
     destination_columns = {
@@ -483,6 +543,20 @@ def _ensure_schema_compatibility():
         )
         """
     )
+    get_db().execute(
+        """
+        CREATE TABLE IF NOT EXISTS booking_availability (
+            destination_id INTEGER NOT NULL,
+            departure_date TEXT NOT NULL,
+            capacity INTEGER NOT NULL CHECK(capacity > 0),
+            reserved_travelers INTEGER NOT NULL DEFAULT 0 CHECK(reserved_travelers >= 0),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (destination_id, departure_date),
+            FOREIGN KEY (destination_id) REFERENCES destinations(id)
+        )
+        """
+    )
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_destinations_coordinates ON destinations(latitude, longitude)")
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_destinations_data_source ON destinations(data_source)")
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_provider_cache_provider ON provider_cache(provider)")
@@ -495,6 +569,7 @@ def _ensure_schema_compatibility():
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_payment_refunds_payment_created ON payment_refunds(payment_order_id, created_at DESC)")
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_payment_refunds_status_created ON payment_refunds(status, created_at DESC)")
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_payment_webhook_events_type_created ON payment_webhook_events(event_type, created_at DESC)")
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_booking_availability_date ON booking_availability(departure_date, destination_id)")
     get_db().commit()
 
     payment_columns = {

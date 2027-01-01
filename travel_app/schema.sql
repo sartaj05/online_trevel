@@ -75,6 +75,17 @@ CREATE TABLE IF NOT EXISTS booking_cancellations (
     FOREIGN KEY (booking_id) REFERENCES bookings(id)
 );
 
+CREATE TABLE IF NOT EXISTS booking_availability (
+    destination_id INTEGER NOT NULL,
+    departure_date TEXT NOT NULL,
+    capacity INTEGER NOT NULL CHECK(capacity > 0),
+    reserved_travelers INTEGER NOT NULL DEFAULT 0 CHECK(reserved_travelers >= 0),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (destination_id, departure_date),
+    FOREIGN KEY (destination_id) REFERENCES destinations(id)
+);
+
 CREATE TABLE IF NOT EXISTS payment_orders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     booking_id INTEGER NOT NULL,
@@ -179,6 +190,9 @@ CREATE INDEX IF NOT EXISTS idx_reviews_destination_approved_created
 
 CREATE INDEX IF NOT EXISTS idx_bookings_status_created
     ON bookings(status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_booking_availability_date
+    ON booking_availability(departure_date, destination_id);
 
 CREATE INDEX IF NOT EXISTS idx_payment_orders_booking_created
     ON payment_orders(booking_id, created_at DESC);

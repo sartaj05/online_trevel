@@ -7,6 +7,13 @@ class BaseConfig:
     APP_VERSION = os.environ.get("ROAMLY_APP_VERSION", "3.0.0")
     LOG_FORMAT = os.environ.get("ROAMLY_LOG_FORMAT", "json" if os.environ.get("ROAMLY_ENV") == "production" else "text").lower()
     LOG_LEVEL = os.environ.get("ROAMLY_LOG_LEVEL", "INFO").upper()
+    TURNSTILE_ENABLED = os.environ.get("ROAMLY_TURNSTILE_ENABLED", "0") == "1"
+    TURNSTILE_SITE_KEY = os.environ.get("ROAMLY_TURNSTILE_SITE_KEY", "")
+    TURNSTILE_SECRET_KEY = os.environ.get("ROAMLY_TURNSTILE_SECRET_KEY", "")
+    TURNSTILE_VERIFY_URL = os.environ.get(
+        "ROAMLY_TURNSTILE_VERIFY_URL", "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+    )
+    TURNSTILE_TIMEOUT_SECONDS = float(os.environ.get("ROAMLY_TURNSTILE_TIMEOUT_SECONDS", "5"))
     CORS_ORIGINS = [origin.strip() for origin in os.environ.get("ROAMLY_CORS_ORIGINS", "").split(",") if origin.strip()]
     ALLOWED_HOSTS = [host.strip() for host in os.environ.get("ROAMLY_ALLOWED_HOSTS", "*").split(",") if host.strip()] or ["*"]
     RATE_LIMIT_PER_MINUTE = int(os.environ.get("ROAMLY_RATE_LIMIT_PER_MINUTE", "120"))

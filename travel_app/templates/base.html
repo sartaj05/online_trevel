@@ -16,6 +16,7 @@
     <meta name="theme-color" content="#13252b">
     <title>{% block title %}Roamly — travel with intention{% endblock %}</title>
     {% block head_extra %}{% endblock %}
+    {% if turnstile_enabled %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
 </head>
 <body>

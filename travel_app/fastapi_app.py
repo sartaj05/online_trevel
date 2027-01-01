@@ -114,6 +114,12 @@ def create_app(test_config=None):
                 raise RuntimeError(f"Production Razorpay configuration is incomplete: {', '.join(missing_payment)}")
             if app.config.get("RAZORPAY_WEBHOOK_ENABLED") and not app.config.get("RAZORPAY_WEBHOOK_SECRET"):
                 raise RuntimeError("Production Razorpay webhook configuration requires RAZORPAY_WEBHOOK_SECRET")
+        if app.config.get("TURNSTILE_ENABLED"):
+            missing_turnstile = [
+                name for name in ("TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY") if not app.config.get(name)
+            ]
+            if missing_turnstile:
+                raise RuntimeError(f"Production Turnstile configuration is incomplete: {', '.join(missing_turnstile)}")
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     app.state.templates = build_template_environment(os.path.join(os.path.dirname(__file__), "templates"))
     app.state.rate_limits = {}
@@ -180,7 +186,7 @@ def create_app(test_config=None):
         response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
         response.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; connect-src 'self' https:; frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self' mailto:",
+            "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://challenges.cloudflare.com; connect-src 'self' https:; frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com https://challenges.cloudflare.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self' mailto:",
         )
         if app.config.get("ENVIRONMENT") == "production" or request.url.scheme == "https":
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")

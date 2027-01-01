@@ -19,6 +19,7 @@ from .providers.news_service import NewsService
 from .providers.weather_service import WeatherService
 from .razorpay_service import RazorpayError, RazorpayService, booking_payment_token, payment_amount_in_subunits
 from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminPaymentOut, AdminPaymentPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, AvailabilityOut, AvailabilitySetIn, BookingCreateIn, BookingLookupIn, BookingLookupOut, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationNewsOut, DestinationOut, DestinationPage, DestinationRecommendationOut, DestinationRecommendationsOut, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PaymentAccessIn, PaymentFailureIn, PaymentOrderOut, PaymentRefundIn, PaymentRefundOut, PaymentStatusOut, PaymentVerifyIn, PaymentWebhookOut, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, SavedTripActionOut, SavedTripOut, SavedTripPage, WeatherOut
+from .turnstile_service import allow_public_form
 
 def close_native_db():
     try:
@@ -628,6 +629,13 @@ def create_booking_v2(
     response: Response,
     idempotency_key: str = Header(default="", alias="Idempotency-Key", max_length=120),
 ):
+    if not allow_public_form(
+        request.app.config,
+        payload.website,
+        payload.turnstile_token,
+        request.client.host if request.client else "",
+    ):
+        raise HTTPException(status_code=400, detail="Human verification failed")
     db = get_db()
     idempotency_key = idempotency_key.strip() or None
     if idempotency_key:
@@ -1110,6 +1118,13 @@ def create_contact_v2(
     response: Response,
     idempotency_key: str = Header(default="", alias="Idempotency-Key", max_length=120),
 ):
+    if not allow_public_form(
+        request.app.config,
+        payload.website,
+        payload.turnstile_token,
+        request.client.host if request.client else "",
+    ):
+        raise HTTPException(status_code=400, detail="Human verification failed")
     db = get_db()
     idempotency_key = idempotency_key.strip() or None
     if idempotency_key:

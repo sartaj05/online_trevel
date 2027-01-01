@@ -369,6 +369,8 @@ cite { color: var(--muted); font-size: 13px; font-style: normal; }
 .policy-content h2 { margin-top: 32px; color: var(--ink); }
 .policy-content p, .policy-content li { color: var(--muted); line-height: 1.75; }
 .policy-content ul { padding-left: 22px; }
+.honeypot-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.cf-turnstile { margin: 14px 0; }
 
 @media (max-width: 820px) {
   .content-wrap, .nav-shell { width: min(calc(100% - (var(--container-pad) * 2)), var(--max)); }

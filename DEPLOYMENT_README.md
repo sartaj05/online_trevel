@@ -112,6 +112,14 @@ Use the hosting provider's managed TLS certificate when available. If using your
 
 The application already sends security headers including CSP, frame protection, content-type protection, referrer policy, and cross-origin restrictions.
 
+For public booking and contact forms, enable Cloudflare Turnstile after creating a site key and secret key. The server performs the verification; the secret is never sent to browser code. The forms also include a hidden honeypot field as a lightweight fallback.
+
+```env
+ROAMLY_TURNSTILE_ENABLED=1
+ROAMLY_TURNSTILE_SITE_KEY=<public site key>
+ROAMLY_TURNSTILE_SECRET_KEY=<server-side secret key>
+```
+
 ## 5. Configure the database and email workflow
 
 ### Database

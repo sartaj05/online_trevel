@@ -13,6 +13,7 @@ from .compat import FastAPIRouter, Response, abort, current_app, flash, jsonify,
 from .db import get_db, release_booking_capacity, reserve_booking_capacity
 from .email_service import notify_booking_created, notify_booking_status_changed, notify_contact_received
 from .razorpay_service import booking_payment_token
+from .turnstile_service import allow_public_form
 
 main = FastAPIRouter()
 
@@ -24,6 +25,12 @@ def _require_admin():
     supplied_token = request.headers.get("X-Admin-Token", "")
     if not supplied_token or not hmac.compare_digest(supplied_token, configured_token):
         abort(401)
+
+
+def _client_ip():
+    raw_request = getattr(request, "raw", None)
+    client = getattr(raw_request, "client", None)
+    return getattr(client, "host", "") if client else ""
 
 
 def _write_audit(action, entity_type, entity_id=None, details=None):
@@ -44,6 +51,8 @@ def inject_globals():
             and current_app.config.get("RAZORPAY_KEY_SECRET")
         ),
         "razorpay_key_id": current_app.config.get("RAZORPAY_KEY_ID", ""),
+        "turnstile_enabled": bool(current_app.config.get("TURNSTILE_ENABLED")),
+        "turnstile_site_key": current_app.config.get("TURNSTILE_SITE_KEY", ""),
     }
 
 
@@ -196,6 +205,14 @@ def contact():
     if request.method == "POST":
         if not hmac.compare_digest(request.form.get("_csrf", ""), session.get("csrf_token", "")):
             abort(400)
+        if not allow_public_form(
+            current_app.config,
+            request.form.get("website", ""),
+            request.form.get("cf-turnstile-response", ""),
+            _client_ip(),
+        ):
+            flash("Please complete the human verification and try again.", "error")
+            return render_template("contact.html"), 400
         full_name = request.form.get("full_name", "").strip()
         email = request.form.get("email", "").strip().lower()
         subject = request.form.get("subject", "General enquiry").strip() or "General enquiry"
@@ -227,6 +244,13 @@ def contact():
 @main.post("/api/v1/contact")
 def contact_api():
     payload = request.get_json(silent=True) or {}
+    if not allow_public_form(
+        current_app.config,
+        payload.get("website", ""),
+        payload.get("turnstile_token", ""),
+        _client_ip(),
+    ):
+        return jsonify({"error": "human verification failed"}), 400
     full_name = str(payload.get("full_name", "")).strip()
     email = str(payload.get("email", "")).strip().lower()
     subject = str(payload.get("subject", "General enquiry")).strip() or "General enquiry"
@@ -334,6 +358,19 @@ def book():
         expected_token = session.get("csrf_token", "")
         if not expected_token or not hmac.compare_digest(submitted_token, expected_token):
             abort(400)
+        if not allow_public_form(
+            current_app.config,
+            form.get("website", ""),
+            form.get("cf-turnstile-response", ""),
+            _client_ip(),
+        ):
+            flash("Please complete the human verification and try again.", "error")
+            return render_template(
+                "book.html",
+                destinations=destinations,
+                min_date=date.today().isoformat(),
+                max_date=(date.today() + timedelta(days=365)).isoformat(),
+            ), 400
         if idempotency_key:
             existing = db.execute(
                 "SELECT id FROM bookings WHERE idempotency_key = ?", (idempotency_key,)

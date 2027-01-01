@@ -1360,6 +1360,8 @@ contactForm?.addEventListener('submit', async (event) => {
         email: fields.email.value.trim(),
         subject: fields.subject.value.trim(),
         message: fields.message.value.trim(),
+        website: fields.website?.value || '',
+        turnstile_token: fields['cf-turnstile-response']?.value || '',
       }),
     });
     if (!response.ok) throw new Error('contact failed');

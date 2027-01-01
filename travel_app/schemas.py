@@ -419,6 +419,8 @@ class BookingCreateIn(BaseModel):
     travelers: int = Field(ge=1, le=20)
     departure_date: date
     notes: str = Field(default="", max_length=1000)
+    website: str = Field(default="", max_length=120)
+    turnstile_token: str = Field(default="", max_length=2048)
 
     @field_validator("email")
     @classmethod
@@ -442,6 +444,8 @@ class ContactIn(BaseModel):
     email: str = Field(min_length=5, max_length=254)
     subject: str = Field(default="General enquiry", max_length=120)
     message: str = Field(min_length=20, max_length=2000)
+    website: str = Field(default="", max_length=120)
+    turnstile_token: str = Field(default="", max_length=2048)
 
     @field_validator("email")
     @classmethod

@@ -666,6 +666,7 @@ class TravelAppTestCase(unittest.TestCase):
         self.assertTrue(response.headers["X-Request-ID"])
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
+        self.assertIn("challenges.cloudflare.com", response.headers["Content-Security-Policy"])
         metrics = self.client.get("/metrics")
         self.assertEqual(metrics.status_code, 200)
         self.assertIn(b"roamly_requests_total", metrics.data)
@@ -723,6 +724,20 @@ class TravelAppTestCase(unittest.TestCase):
                 }
             )
 
+    def test_production_configuration_requires_turnstile_keys_when_enabled(self):
+        with self.assertRaises(RuntimeError):
+            create_app(
+                {
+                    "ENVIRONMENT": "production",
+                    "SECRET_KEY": "a" * 40,
+                    "ADMIN_TOKEN": "b" * 20,
+                    "ALLOWED_HOSTS": ["roamly.test"],
+                    "CONTACT_EMAIL": "ops@roamly.test",
+                    "TURNSTILE_ENABLED": True,
+                    "DATABASE": self.db_path,
+                }
+            )
+
     def test_api_rate_limit_returns_retry_metadata(self):
         self.app.config["RATE_LIMIT_PER_MINUTE"] = 1
         self.assertEqual(self.client.get("/api/v2/meta").status_code, 200)
@@ -774,6 +789,39 @@ class TravelAppTestCase(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.get_json()["status"], "received")
+
+    def test_public_form_honeypot_blocks_booking_and_contact(self):
+        booking_payload = self.booking_payload(email="bot@example.com")
+        booking_payload["website"] = "https://spam.example"
+        blocked_booking = self.client.post("/book", data=booking_payload)
+        blocked_contact = self.client.post(
+            "/contact",
+            data={
+                "_csrf": self.csrf_token(),
+                "website": "https://spam.example",
+                "full_name": "Aarav Sharma",
+                "email": "bot@example.com",
+                "subject": "Spam",
+                "message": "This automated message should not be stored.",
+            },
+        )
+        self.assertEqual(blocked_booking.status_code, 400)
+        self.assertEqual(blocked_contact.status_code, 400)
+        with self.app.app_context():
+            self.assertEqual(get_db().execute("SELECT COUNT(*) AS count FROM bookings").fetchone()["count"], 0)
+            self.assertEqual(get_db().execute("SELECT COUNT(*) AS count FROM contact_messages").fetchone()["count"], 0)
+
+    def test_turnstile_enabled_api_requires_a_token(self):
+        self.app.config["TURNSTILE_ENABLED"] = True
+        response = self.client.post(
+            "/api/v2/contact",
+            json={
+                "full_name": "Aarav Sharma",
+                "email": "aarav@example.com",
+                "message": "This request should require human verification.",
+            },
+        )
+        self.assertEqual(response.status_code, 400)
 
     def test_idempotent_booking_reuses_existing_request(self):
         payload = self.booking_payload(email="idempotent@example.com")

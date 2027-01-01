@@ -4,7 +4,7 @@
 <section class="booking-layout content-wrap">
     <div class="booking-intro"><p class="eyebrow">Start a conversation</p><h1>Tell us where<br><em>you want to go.</em></h1><p>Share the basics and we will use them to shape a trip that feels like you. This is a booking request, not a payment step.</p><div class="booking-points"><p><span>01</span>Choose a place that calls to you.</p><p><span>02</span>Give us a few practical details.</p><p><span>03</span>We will be in touch to refine the route.</p></div></div>
     <form id="booking-form" class="booking-form" method="post" novalidate aria-describedby="booking-form-help">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><div class="booking-steps" aria-label="Trip request steps"><span class="is-active"><b>01</b>Choose a place</span><span><b>02</b>Share details</span><span><b>03</b>Shape the route</span></div>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><div class="honeypot-field" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div><div class="booking-steps" aria-label="Trip request steps"><span class="is-active"><b>01</b>Choose a place</span><span><b>02</b>Share details</span><span><b>03</b>Shape the route</span></div>
         <div class="form-heading"><p class="eyebrow">Trip request</p><h2>Let’s make it real.</h2></div>
         <div class="form-grid">
             <div class="form-field full destination-picker" data-destination-picker>
@@ -23,6 +23,7 @@
             <label class="form-field full"><span>Anything we should know? <small>Optional</small></span><textarea id="booking-notes" name="notes" rows="4" maxlength="1000" placeholder="Your pace, interests, or a special occasion">{{ request.form.get('notes', '') }}</textarea><small id="booking-notes-count" class="field-counter">0 / 1000</small></label>
         </div>
         <button class="button button-dark" type="submit">Send trip request <span>↗</span></button>
+        {% if turnstile_enabled %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="auto"></div>{% endif %}
         <p id="booking-form-help" class="form-note">Your details are stored securely for this academic demo and are not sent to a third party. Fields are validated on the server before saving.</p>
     </form>
 </section>

@@ -5,6 +5,7 @@ import logging
 import os
 import secrets
 import time
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -36,6 +37,39 @@ def _config_values(config_name):
     return {key: getattr(config_class, key) for key in dir(config_class) if key.isupper()}
 
 
+def _validate_production_config(config):
+    secret_key = str(config.get("SECRET_KEY") or "")
+    admin_token = str(config.get("ADMIN_TOKEN") or "")
+    if len(secret_key) < 32 or any(marker in secret_key.lower() for marker in ("change-this", "replace-with")):
+        raise RuntimeError("Production requires SECRET_KEY with at least 32 non-placeholder characters")
+    if len(admin_token) < 16 or any(marker in admin_token.lower() for marker in ("change-this", "replace-with")):
+        raise RuntimeError("Production requires ROAMLY_ADMIN_TOKEN with at least 16 non-placeholder characters")
+
+    allowed_hosts = [str(host).strip() for host in config.get("ALLOWED_HOSTS", []) if str(host).strip()]
+    if not allowed_hosts or "*" in allowed_hosts:
+        raise RuntimeError("Production requires ROAMLY_ALLOWED_HOSTS without a wildcard")
+    invalid_hosts = [
+        host
+        for host in allowed_hosts
+        if "//" in host or "/" in host or any(character.isspace() for character in host) or host.startswith(".")
+    ]
+    if invalid_hosts:
+        raise RuntimeError("Production ROAMLY_ALLOWED_HOSTS must contain hostnames only")
+
+    if not config.get("SESSION_COOKIE_SECURE"):
+        raise RuntimeError("Production requires secure session cookies")
+    for origin in config.get("CORS_ORIGINS", []):
+        parsed_origin = urlsplit(origin)
+        if parsed_origin.scheme != "https" or not parsed_origin.netloc or parsed_origin.path not in ("", "/"):
+            raise RuntimeError("Production CORS origins must use HTTPS and contain only an origin")
+
+    contact_email = str(config.get("CONTACT_EMAIL") or "").strip().lower()
+    placeholder_markers = ("roamly.example", "example.com", "replace-with", "yourdomain")
+    valid_contact_email = "@" in contact_email and "." in contact_email.rsplit("@", 1)[-1]
+    if not valid_contact_email or any(marker in contact_email for marker in placeholder_markers):
+        raise RuntimeError("Production requires ROAMLY_CONTACT_EMAIL with a real address")
+
+
 def create_app(test_config=None):
     """Create and configure the FastAPI application."""
 
@@ -64,14 +98,7 @@ def create_app(test_config=None):
         app.config.update(test_config)
 
     if app.config.get("ENVIRONMENT") == "production":
-        secret_key = str(app.config.get("SECRET_KEY") or "")
-        admin_token = str(app.config.get("ADMIN_TOKEN") or "")
-        if len(secret_key) < 32:
-            raise RuntimeError("Production requires SECRET_KEY with at least 32 characters")
-        if len(admin_token) < 16:
-            raise RuntimeError("Production requires ROAMLY_ADMIN_TOKEN with at least 16 characters")
-        if "*" in app.config.get("ALLOWED_HOSTS", []):
-            raise RuntimeError("Production requires ROAMLY_ALLOWED_HOSTS without a wildcard")
+        _validate_production_config(app.config)
         if app.config.get("EMAIL_ENABLED"):
             missing_email = [
                 name for name in ("SMTP_HOST", "EMAIL_FROM", "EMAIL_TO") if not app.config.get(name)
@@ -86,12 +113,6 @@ def create_app(test_config=None):
                 raise RuntimeError(f"Production Razorpay configuration is incomplete: {', '.join(missing_payment)}")
             if app.config.get("RAZORPAY_WEBHOOK_ENABLED") and not app.config.get("RAZORPAY_WEBHOOK_SECRET"):
                 raise RuntimeError("Production Razorpay webhook configuration requires RAZORPAY_WEBHOOK_SECRET")
-        contact_email = str(app.config.get("CONTACT_EMAIL") or "").strip().lower()
-        placeholder_markers = ("roamly.example", "example.com", "replace-with", "yourdomain")
-        valid_contact_email = "@" in contact_email and "." in contact_email.rsplit("@", 1)[-1]
-        if not valid_contact_email or any(marker in contact_email for marker in placeholder_markers):
-            raise RuntimeError("Production requires ROAMLY_CONTACT_EMAIL with a real address")
-
     os.makedirs(os.path.dirname(app.config["DATABASE"]) or ".", exist_ok=True)
     app.state.templates = build_template_environment(os.path.join(os.path.dirname(__file__), "templates"))
     app.state.rate_limits = {}
@@ -99,7 +120,7 @@ def create_app(test_config=None):
     app.add_middleware(
         SessionMiddleware,
         secret_key=app.config["SECRET_KEY"],
-        same_site="lax",
+        same_site=app.config.get("SESSION_COOKIE_SAMESITE", "Lax").lower(),
         https_only=app.config.get("SESSION_COOKIE_SECURE", False),
     )
     if app.config.get("CORS_ORIGINS"):
@@ -152,7 +173,7 @@ def create_app(test_config=None):
             "Content-Security-Policy",
             "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://checkout.razorpay.com; connect-src 'self' https:; frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self' mailto:",
         )
-        if request.url.scheme == "https":
+        if app.config.get("ENVIRONMENT") == "production" or request.url.scheme == "https":
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["X-Process-Time-Ms"] = f"{(time.perf_counter() - started_at) * 1000:.2f}"

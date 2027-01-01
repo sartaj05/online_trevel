@@ -682,6 +682,19 @@ class TravelAppTestCase(unittest.TestCase):
                 }
             )
 
+    def test_production_configuration_rejects_url_hosts(self):
+        with self.assertRaises(RuntimeError):
+            create_app(
+                {
+                    "ENVIRONMENT": "production",
+                    "SECRET_KEY": "a" * 40,
+                    "ADMIN_TOKEN": "b" * 20,
+                    "ALLOWED_HOSTS": ["https://roamly.test"],
+                    "CONTACT_EMAIL": "ops@roamly.test",
+                    "DATABASE": self.db_path,
+                }
+            )
+
     def test_production_configuration_requires_real_contact_email(self):
         with self.assertRaises(RuntimeError):
             create_app(

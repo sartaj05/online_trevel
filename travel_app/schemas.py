@@ -618,6 +618,52 @@ class PaymentStatusOut(BaseModel):
     status: str
 
 
+class PaymentRefundIn(BaseModel):
+    amount: int | None = Field(default=None, gt=0)
+    reason: str = Field(default="booking_cancellation", max_length=500)
+
+
+class PaymentRefundOut(BaseModel):
+    id: int
+    payment_order_id: int
+    provider_refund_id: str | None = None
+    amount: int = Field(gt=0)
+    currency: str
+    status: str
+    reason: str | None = None
+    created_at: str
+
+
+class AdminPaymentOut(BaseModel):
+    id: int
+    booking_id: int
+    reference: str
+    full_name: str
+    email: str
+    destination_name: str
+    provider: str
+    provider_order_id: str | None = None
+    provider_payment_id: str | None = None
+    amount: int = Field(gt=0)
+    refunded_amount: int = Field(ge=0)
+    currency: str
+    status: str
+    created_at: str
+    paid_at: str | None = None
+
+
+class AdminPaymentPage(BaseModel):
+    items: list[AdminPaymentOut]
+    page: int = Field(ge=1)
+    per_page: int = Field(ge=1, le=100)
+    total: int = Field(ge=0)
+    pages: int = Field(ge=0)
+
+
+class PaymentWebhookOut(BaseModel):
+    status: str
+
+
 class BookingStatusIn(BaseModel):
     status: str = Field(pattern="^(pending|confirmed|cancelled|completed)$")
 

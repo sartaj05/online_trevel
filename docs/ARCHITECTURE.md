@@ -54,6 +54,8 @@ Browser
 | `ROAMLY_RAZORPAY_ENABLED` | Enables Razorpay checkout; defaults to `0`. |
 | `ROAMLY_RAZORPAY_KEY_ID` | Public Razorpay key ID sent to Checkout. |
 | `ROAMLY_RAZORPAY_KEY_SECRET` | Server-only Razorpay secret used for order auth and signature verification. |
+| `ROAMLY_RAZORPAY_WEBHOOK_ENABLED` | Enables signed Razorpay webhook processing; defaults to `0`. |
+| `ROAMLY_RAZORPAY_WEBHOOK_SECRET` | Separate server-only secret used for Razorpay webhook HMAC verification. |
 | `ROAMLY_RAZORPAY_API_BASE_URL` | Razorpay API base URL; defaults to `https://api.razorpay.com/v1`. |
 | `ROAMLY_RAZORPAY_CURRENCY` | Payment currency; defaults to `INR`. |
 | `ROAMLY_RAZORPAY_TIMEOUT_SECONDS` | Razorpay API timeout; defaults to `10`. |

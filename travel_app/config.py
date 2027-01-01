@@ -37,6 +37,8 @@ class BaseConfig:
     RAZORPAY_ENABLED = os.environ.get("ROAMLY_RAZORPAY_ENABLED", "0") == "1"
     RAZORPAY_KEY_ID = os.environ.get("ROAMLY_RAZORPAY_KEY_ID", "")
     RAZORPAY_KEY_SECRET = os.environ.get("ROAMLY_RAZORPAY_KEY_SECRET", "")
+    RAZORPAY_WEBHOOK_ENABLED = os.environ.get("ROAMLY_RAZORPAY_WEBHOOK_ENABLED", "0") == "1"
+    RAZORPAY_WEBHOOK_SECRET = os.environ.get("ROAMLY_RAZORPAY_WEBHOOK_SECRET", "")
     RAZORPAY_API_BASE_URL = os.environ.get("ROAMLY_RAZORPAY_API_BASE_URL", "https://api.razorpay.com/v1")
     RAZORPAY_CURRENCY = os.environ.get("ROAMLY_RAZORPAY_CURRENCY", "INR").upper()
     RAZORPAY_TIMEOUT_SECONDS = float(os.environ.get("ROAMLY_RAZORPAY_TIMEOUT_SECONDS", "10"))

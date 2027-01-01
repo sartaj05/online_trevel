@@ -84,6 +84,8 @@ def create_app(test_config=None):
             ]
             if missing_payment:
                 raise RuntimeError(f"Production Razorpay configuration is incomplete: {', '.join(missing_payment)}")
+            if app.config.get("RAZORPAY_WEBHOOK_ENABLED") and not app.config.get("RAZORPAY_WEBHOOK_SECRET"):
+                raise RuntimeError("Production Razorpay webhook configuration requires RAZORPAY_WEBHOOK_SECRET")
         contact_email = str(app.config.get("CONTACT_EMAIL") or "").strip().lower()
         placeholder_markers = ("roamly.example", "example.com", "replace-with", "yourdomain")
         valid_contact_email = "@" in contact_email and "." in contact_email.rsplit("@", 1)[-1]

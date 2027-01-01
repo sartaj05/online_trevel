@@ -154,12 +154,14 @@ Razorpay checkout is disabled by default. To enable it, create a Razorpay accoun
 ROAMLY_RAZORPAY_ENABLED=1
 ROAMLY_RAZORPAY_KEY_ID=<Razorpay key ID>
 ROAMLY_RAZORPAY_KEY_SECRET=<Razorpay key secret>
+ROAMLY_RAZORPAY_WEBHOOK_ENABLED=1
+ROAMLY_RAZORPAY_WEBHOOK_SECRET=<separate Razorpay webhook secret>
 ROAMLY_RAZORPAY_API_BASE_URL=https://api.razorpay.com/v1
 ROAMLY_RAZORPAY_CURRENCY=INR
 ROAMLY_RAZORPAY_TIMEOUT_SECONDS=10
 ```
 
-The booking confirmation page creates a Razorpay order from the current booking quote in paise, opens Razorpay Checkout, and verifies the returned signature on the server before marking the payment order as paid. The booking remains `pending` until an administrator confirms it. Only the public key ID is sent to the browser; the key secret stays server-side. Use Razorpay test keys for staging and live keys only after completing the provider's account and webhook/payment operations setup.
+The booking confirmation page creates a Razorpay order from the current booking quote in paise, opens Razorpay Checkout, and verifies the returned signature on the server before marking the payment order as paid. The webhook endpoint is `/api/v2/payments/razorpay/webhook`; configure it in Razorpay Dashboard with the separate webhook secret. The booking remains `pending` until an administrator confirms it. Only the public key ID is sent to the browser; the key secret stays server-side. Use Razorpay test keys for staging and live keys only after completing the provider's account and webhook/payment operations setup.
 
 For each launch environment, verify a successful payment, a failed payment, and a closed checkout. Refunds and reconciliation remain an operational workflow to complete before a business-critical launch.
 

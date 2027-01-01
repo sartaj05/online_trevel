@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import sqlite3
 
-CURRENT_SCHEMA_VERSION = 6
+CURRENT_SCHEMA_VERSION = 7
 _db_context = ContextVar("roamly_db", default=None)
 _database_path_context = ContextVar("roamly_database_path", default=None)
 _database_url_context = ContextVar("roamly_database_url", default=None)
@@ -125,6 +125,45 @@ class PostgresConnection:
         self._connection.close()
 
 
+def _ensure_postgres_payment_schema():
+    db = get_db()
+    db.execute("ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS captured_at TEXT")
+    db.execute("ALTER TABLE payment_orders ADD COLUMN IF NOT EXISTS refunded_amount INTEGER NOT NULL DEFAULT 0")
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS payment_refunds (
+            id BIGSERIAL PRIMARY KEY,
+            payment_order_id BIGINT NOT NULL,
+            provider_refund_id TEXT UNIQUE,
+            receipt TEXT UNIQUE NOT NULL,
+            amount INTEGER NOT NULL CHECK(amount > 0),
+            currency TEXT NOT NULL DEFAULT 'INR',
+            status TEXT NOT NULL DEFAULT 'requested',
+            reason TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text,
+            FOREIGN KEY (payment_order_id) REFERENCES payment_orders(id)
+        )
+        """
+    )
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS payment_webhook_events (
+            id BIGSERIAL PRIMARY KEY,
+            event_id TEXT UNIQUE NOT NULL,
+            event_type TEXT NOT NULL,
+            payload TEXT NOT NULL,
+            processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP::text
+        )
+        """
+    )
+    db.execute("CREATE INDEX IF NOT EXISTS idx_payment_refunds_payment_created ON payment_refunds(payment_order_id, created_at DESC)")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_payment_refunds_status_created ON payment_refunds(status, created_at DESC)")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_payment_webhook_events_type_created ON payment_webhook_events(event_type, created_at DESC)")
+    db.commit()
+
+
 DESTINATIONS = [
     (
         "kashmir",
@@ -236,7 +275,7 @@ def get_db():
             database_path = _database_path_context.get()
             if not database_path:
                 raise RuntimeError("Database path is not configured for this request")
-            db = sqlite3.connect(database_path)
+            db = sqlite3.connect(database_path, check_same_thread=False)
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys = ON")
         _db_context.set(db)
@@ -355,7 +394,7 @@ def _ensure_schema_compatibility():
     """Apply additive changes to databases created by earlier app versions."""
 
     if getattr(get_db(), "backend", "sqlite") == "postgres":
-        get_db().commit()
+        _ensure_postgres_payment_schema()
         return
 
     destination_columns = {
@@ -406,10 +445,41 @@ def _ensure_schema_compatibility():
             currency TEXT NOT NULL DEFAULT 'INR',
             status TEXT NOT NULL DEFAULT 'created',
             failure_reason TEXT,
+            captured_at TEXT,
+            refunded_amount INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             paid_at TEXT,
             FOREIGN KEY (booking_id) REFERENCES bookings(id)
+        )
+        """
+    )
+    get_db().execute(
+        """
+        CREATE TABLE IF NOT EXISTS payment_refunds (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            payment_order_id INTEGER NOT NULL,
+            provider_refund_id TEXT UNIQUE,
+            receipt TEXT UNIQUE NOT NULL,
+            amount INTEGER NOT NULL CHECK(amount > 0),
+            currency TEXT NOT NULL DEFAULT 'INR',
+            status TEXT NOT NULL DEFAULT 'requested',
+            reason TEXT,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (payment_order_id) REFERENCES payment_orders(id)
+        )
+        """
+    )
+    get_db().execute(
+        """
+        CREATE TABLE IF NOT EXISTS payment_webhook_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_id TEXT UNIQUE NOT NULL,
+            event_type TEXT NOT NULL,
+            payload TEXT NOT NULL,
+            processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
         """
     )
@@ -422,6 +492,20 @@ def _ensure_schema_compatibility():
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_saved_trips_visitor_created ON saved_trips(visitor_token, created_at DESC)")
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_payment_orders_booking_created ON payment_orders(booking_id, created_at DESC)")
     get_db().execute("CREATE INDEX IF NOT EXISTS idx_payment_orders_provider_status ON payment_orders(provider, status)")
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_payment_refunds_payment_created ON payment_refunds(payment_order_id, created_at DESC)")
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_payment_refunds_status_created ON payment_refunds(status, created_at DESC)")
+    get_db().execute("CREATE INDEX IF NOT EXISTS idx_payment_webhook_events_type_created ON payment_webhook_events(event_type, created_at DESC)")
+    get_db().commit()
+
+    payment_columns = {
+        row["name"] for row in get_db().execute("PRAGMA table_info(payment_orders)").fetchall()
+    }
+    for name, definition in (
+        ("captured_at", "TEXT"),
+        ("refunded_amount", "INTEGER NOT NULL DEFAULT 0"),
+    ):
+        if name not in payment_columns:
+            get_db().execute(f"ALTER TABLE payment_orders ADD COLUMN {name} {definition}")
     get_db().commit()
 
     columns = {

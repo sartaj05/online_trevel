@@ -18,7 +18,7 @@ from .providers.google_places import GooglePlacesClient
 from .providers.news_service import NewsService
 from .providers.weather_service import WeatherService
 from .razorpay_service import RazorpayError, RazorpayService, booking_payment_token, payment_amount_in_subunits
-from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingLookupIn, BookingLookupOut, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationNewsOut, DestinationOut, DestinationPage, DestinationRecommendationOut, DestinationRecommendationsOut, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PaymentAccessIn, PaymentFailureIn, PaymentOrderOut, PaymentStatusOut, PaymentVerifyIn, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, SavedTripActionOut, SavedTripOut, SavedTripPage, WeatherOut
+from .schemas import APIMetaOut, ActionOut, AdminBookingOut, AdminBookingPage, AdminCancellationOut, AdminCancellationPage, AdminNewsletterOut, AdminNewsletterPage, AdminPaymentOut, AdminPaymentPage, AdminReviewOut, AdminReviewPage, AdminReviewReportOut, AdminReviewReportPage, AdminSummaryOut, AdminTopDestinationOut, AttractionsOut, AuditLogOut, AuditLogPage, BookingCreateIn, BookingLookupIn, BookingLookupOut, BookingOut, BookingQuoteOut, BookingRulesOut, BookingStatusIn, BookingStatusOut, CacheClearOut, CachePruneOut, CancellationIn, CancellationOut, CancellationStatusIn, CancellationStatusOut, ContactIn, ContactMessageOut, ContactMessagePage, ContactOut, ContactStatusOut, DestinationAdminIn, DestinationBulkIn, DestinationBulkOut, DestinationCategoriesOut, DestinationDetailOut, DestinationFiltersOut, DestinationInsightsOut, DestinationNewsOut, DestinationOut, DestinationPage, DestinationRecommendationOut, DestinationRecommendationsOut, DestinationSearchOut, DestinationStatsOut, DestinationSuggestionsOut, NewsletterActionIn, PaymentAccessIn, PaymentFailureIn, PaymentOrderOut, PaymentRefundIn, PaymentRefundOut, PaymentStatusOut, PaymentVerifyIn, PaymentWebhookOut, PlaceSearchOut, ProviderCacheStatsOut, ReviewCreateIn, ReviewHelpfulOut, ReviewModerationIn, ReviewModerationOut, ReviewOut, ReviewPage, ReviewReportIn, ReviewReportOut, ReviewReportStatusIn, ReviewReportStatusOut, ReviewSummary, SavedTripActionOut, SavedTripOut, SavedTripPage, WeatherOut
 
 def close_native_db():
     try:
@@ -779,6 +779,244 @@ def record_payment_failure_v2(request: Request, booking_id: int, payload: Paymen
     db.commit()
     updated = db.execute("SELECT * FROM payment_orders WHERE id = ?", (payment["id"],)).fetchone()
     return _payment_status(updated)
+
+
+def _apply_payment_webhook(db, event_type, payload):
+    payment_entity = payload.get("payload", {}).get("payment", {}).get("entity", {})
+    order_entity = payload.get("payload", {}).get("order", {}).get("entity", {})
+    payment_id = payment_entity.get("id")
+    order_id = payment_entity.get("order_id") or order_entity.get("id")
+    payment = None
+    if order_id:
+        payment = db.execute(
+            "SELECT * FROM payment_orders WHERE provider = 'razorpay' AND provider_order_id = ?",
+            (order_id,),
+        ).fetchone()
+    if payment is None and payment_id:
+        payment = db.execute(
+            "SELECT * FROM payment_orders WHERE provider = 'razorpay' AND provider_payment_id = ?",
+            (payment_id,),
+        ).fetchone()
+    if event_type in {"payment.authorized", "payment.captured", "order.paid"} and payment is not None:
+        db.execute(
+            """
+            UPDATE payment_orders
+            SET provider_payment_id = COALESCE(provider_payment_id, ?),
+                status = 'paid',
+                captured_at = COALESCE(captured_at, CURRENT_TIMESTAMP),
+                paid_at = COALESCE(paid_at, CURRENT_TIMESTAMP),
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (payment_id, payment["id"]),
+        )
+    elif event_type == "payment.failed" and payment is not None:
+        db.execute(
+            "UPDATE payment_orders SET status = 'failed', failure_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (str(payment_entity.get("error_description") or "payment_failed")[:500], payment["id"]),
+        )
+    elif event_type.startswith("refund."):
+        refund_entity = payload.get("payload", {}).get("refund", {}).get("entity", {})
+        refund_id = refund_entity.get("id")
+        refund_payment_id = refund_entity.get("payment_id")
+        if refund_id and refund_payment_id and payment is None:
+            payment = db.execute(
+                "SELECT * FROM payment_orders WHERE provider = 'razorpay' AND provider_payment_id = ?",
+                (refund_payment_id,),
+            ).fetchone()
+        if refund_id and payment is not None:
+            status = str(refund_entity.get("status") or event_type.removeprefix("refund."))
+            refund_status = "failed" if status == "failed" else status
+            db.execute(
+                """
+                INSERT OR IGNORE INTO payment_refunds
+                    (payment_order_id, provider_refund_id, receipt, amount, currency, status, reason)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    payment["id"],
+                    refund_id,
+                    f"webhook-{refund_id}",
+                    int(refund_entity.get("amount") or 0),
+                    str(refund_entity.get("currency") or payment["currency"]),
+                    refund_status,
+                    "Razorpay webhook update",
+                ),
+            )
+            db.execute(
+                "UPDATE payment_refunds SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE provider_refund_id = ?",
+                (refund_status, refund_id),
+            )
+            active_refunds = db.execute(
+                """
+                SELECT COALESCE(SUM(amount), 0) AS amount
+                FROM payment_refunds
+                WHERE payment_order_id = ? AND status NOT IN ('failed', 'rejected')
+                """,
+                (payment["id"],),
+            ).fetchone()["amount"]
+            payment_status = "refunded" if active_refunds >= payment["amount"] else "partially_refunded"
+            db.execute(
+                "UPDATE payment_orders SET refunded_amount = ?, status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+                (active_refunds, payment_status, payment["id"]),
+            )
+
+
+@router.post(
+    "/payments/razorpay/webhook",
+    response_model=PaymentWebhookOut,
+    tags=["booking"],
+    summary="Process a signed Razorpay webhook",
+)
+async def razorpay_webhook_v2(request: Request):
+    if not request.app.config.get("RAZORPAY_WEBHOOK_ENABLED") or not request.app.config.get("RAZORPAY_WEBHOOK_SECRET"):
+        raise HTTPException(status_code=503, detail="Razorpay webhooks are not configured")
+    raw_body = await request.body()
+    signature = request.headers.get("x-razorpay-signature", "")
+    service = RazorpayService.from_config(request.app.config)
+    if not service.verify_webhook_signature(
+        raw_body=raw_body,
+        signature=signature,
+        webhook_secret=request.app.config["RAZORPAY_WEBHOOK_SECRET"],
+    ):
+        raise HTTPException(status_code=400, detail="Invalid Razorpay webhook signature")
+    try:
+        payload = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid Razorpay webhook payload") from exc
+    event_type = str(payload.get("event") or "unknown")
+    event_id = request.headers.get("x-razorpay-event-id", "").strip() or str(payload.get("id") or "").strip()
+    if not event_id:
+        raise HTTPException(status_code=400, detail="Razorpay webhook event ID is required")
+    db = get_db()
+    cursor = db.execute(
+        "INSERT OR IGNORE INTO payment_webhook_events (event_id, event_type, payload) VALUES (?, ?, ?)",
+        (event_id, event_type, raw_body.decode("utf-8")),
+    )
+    if not cursor.rowcount:
+        db.commit()
+        return PaymentWebhookOut(status="duplicate")
+    _apply_payment_webhook(db, event_type, payload)
+    db.commit()
+    return PaymentWebhookOut(status="processed")
+
+
+@router.post(
+    "/admin/payment-orders/{payment_order_id}/refund",
+    response_model=PaymentRefundOut,
+    tags=["admin"],
+    summary="Create a Razorpay refund",
+    dependencies=[Depends(require_admin_v2)],
+)
+def create_payment_refund_v2(request: Request, payment_order_id: int, payload: PaymentRefundIn):
+    db = get_db()
+    payment = db.execute(
+        "SELECT * FROM payment_orders WHERE id = ? AND provider = 'razorpay'",
+        (payment_order_id,),
+    ).fetchone()
+    if payment is None:
+        raise HTTPException(status_code=404, detail="Payment order not found")
+    if payment["status"] not in {"paid", "partially_refunded"}:
+        raise HTTPException(status_code=409, detail="Only paid payments can be refunded")
+    remaining = payment["amount"] - payment["refunded_amount"]
+    amount = payment_amount_in_subunits(payload.amount) if payload.amount is not None else remaining
+    if amount <= 0 or amount > remaining:
+        raise HTTPException(status_code=409, detail="Refund amount exceeds the remaining captured payment")
+    service = RazorpayService.from_config(request.app.config)
+    if not service.configured:
+        raise HTTPException(status_code=503, detail="Razorpay payments are not configured")
+    receipt = f"TRV-{payment['booking_id']:05d}-R{payment_order_id}-{secrets.token_hex(3)}"
+    cursor = db.execute(
+        """
+        INSERT INTO payment_refunds (payment_order_id, receipt, amount, currency, status, reason)
+        VALUES (?, ?, ?, ?, 'creating', ?)
+        """,
+        (payment_order_id, receipt, amount, payment["currency"], payload.reason.strip()[:500]),
+    )
+    refund_row_id = cursor.lastrowid
+    db.commit()
+    try:
+        refund = service.create_refund(
+            payment_id=payment["provider_payment_id"],
+            amount=amount,
+            receipt=receipt,
+            notes={"booking_reference": f"TRV-{payment['booking_id']:05d}"},
+            request_id=receipt,
+        )
+    except RazorpayError as exc:
+        db.execute(
+            "UPDATE payment_refunds SET status = 'failed', reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (str(exc)[:500], refund_row_id),
+        )
+        db.commit()
+        raise HTTPException(status_code=502, detail="Razorpay could not create the refund") from exc
+    refund_status = str(refund.get("status") or "created")
+    new_refunded_amount = payment["refunded_amount"] + amount
+    payment_status = "refunded" if new_refunded_amount >= payment["amount"] else "partially_refunded"
+    db.execute(
+        "UPDATE payment_refunds SET provider_refund_id = ?, status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (refund["id"], refund_status, refund_row_id),
+    )
+    db.execute(
+        "UPDATE payment_orders SET refunded_amount = ?, status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+        (new_refunded_amount, payment_status, payment_order_id),
+    )
+    _write_admin_audit("payment.refund_requested", "payment_order", payment_order_id, {"amount": amount, "refund_id": refund["id"]})
+    db.commit()
+    result = db.execute("SELECT * FROM payment_refunds WHERE id = ?", (refund_row_id,)).fetchone()
+    return PaymentRefundOut.model_validate(dict(result))
+
+
+@router.get(
+    "/admin/payments",
+    response_model=AdminPaymentPage,
+    tags=["admin"],
+    summary="List payment orders for reconciliation",
+    dependencies=[Depends(require_admin_v2)],
+)
+def list_admin_payments_v2(
+    response: Response,
+    q: str = Query(default="", max_length=120),
+    status: str = Query(default="", max_length=40),
+    limit: int = Query(default=50, ge=1, le=100),
+    page: int = Query(default=1, ge=1),
+):
+    conditions = ["p.provider = 'razorpay'"]
+    parameters = []
+    if q.strip():
+        conditions.append("(b.email LIKE ? OR b.full_name LIKE ? OR CAST(p.id AS TEXT) = ? OR p.provider_payment_id = ?)")
+        value = f"%{q.strip()}%"
+        parameters.extend([value, value, q.strip(), q.strip()])
+    if status.strip():
+        conditions.append("p.status = ?")
+        parameters.append(status.strip())
+    where = f"WHERE {' AND '.join(conditions)}"
+    db = get_db()
+    total = db.execute(
+        f"SELECT COUNT(*) AS count FROM payment_orders p JOIN bookings b ON b.id = p.booking_id JOIN destinations d ON d.id = b.destination_id {where}",
+        parameters,
+    ).fetchone()["count"]
+    rows = db.execute(
+        f"""
+        SELECT p.*, b.full_name, b.email, d.name AS destination_name
+        FROM payment_orders p
+        JOIN bookings b ON b.id = p.booking_id
+        JOIN destinations d ON d.id = b.destination_id
+        {where}
+        ORDER BY p.created_at DESC, p.id DESC
+        LIMIT ? OFFSET ?
+        """,
+        (*parameters, limit, (page - 1) * limit),
+    ).fetchall()
+    pages = (total + limit - 1) // limit if total else 0
+    _set_pagination_headers(response, page, limit, total, pages)
+    return AdminPaymentPage(
+        items=[AdminPaymentOut(reference=f"TRV-{row['booking_id']:05d}", **dict(row)) for row in rows],
+        page=page,
+        per_page=limit,
+        total=total,
+        pages=pages,
+    )
 
 
 @router.post("/contact", response_model=ContactOut, status_code=201, tags=["contact"], summary="Create a contact message")

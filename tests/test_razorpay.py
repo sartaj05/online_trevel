@@ -100,6 +100,10 @@ class RazorpayServiceTest(unittest.TestCase):
         ))
         self.assertEqual(payment_amount_in_subunits(37000), 3700000)
         self.assertEqual(len(booking_payment_token("secret", 1, "traveller@example.com")), 64)
+        webhook_signature = hmac.new(b"webhook", b"{}", hashlib.sha256).hexdigest()
+        self.assertTrue(RazorpayService.verify_webhook_signature(
+            raw_body=b"{}", signature=webhook_signature, webhook_secret="webhook"
+        ))
 
 
 class RazorpayPaymentFlowTest(unittest.TestCase):
@@ -171,4 +175,59 @@ class RazorpayPaymentFlowTest(unittest.TestCase):
             payment = get_db().execute("SELECT * FROM payment_orders").fetchone()
             self.assertEqual(payment["status"], "paid")
             self.assertEqual(payment["provider_payment_id"], "pay_Roamly123")
+
+        with patch.object(
+            RazorpayService,
+            "create_refund",
+            return_value={"id": "rfnd_Roamly123", "status": "processed"},
+        ):
+            refund = self.client.post(
+                "/api/v2/admin/payment-orders/1/refund",
+                headers={"X-Admin-Token": "admin-secret"},
+                json={"amount": 100, "reason": "Customer cancellation"},
+            )
+        self.assertEqual(refund.status_code, 200)
+        self.assertEqual(refund.get_json()["provider_refund_id"], "rfnd_Roamly123")
+        with self.app.app_context():
+            payment = get_db().execute("SELECT * FROM payment_orders").fetchone()
+            self.assertEqual(payment["refunded_amount"], 10000)
+            self.assertEqual(payment["status"], "partially_refunded")
+
+    def test_signed_webhook_is_idempotent_and_updates_payment(self):
+        self.app.config.update({
+            "RAZORPAY_ENABLED": True,
+            "RAZORPAY_KEY_ID": "rzp_test_key",
+            "RAZORPAY_KEY_SECRET": "rzp_test_secret",
+            "RAZORPAY_WEBHOOK_ENABLED": True,
+            "RAZORPAY_WEBHOOK_SECRET": "webhook-secret",
+        })
+        booking = self._api_booking()
+        with patch.object(
+            RazorpayService,
+            "create_order",
+            return_value={"id": "order_Webhook123", "amount": 3700000, "currency": "INR"},
+        ):
+            order = self.client.post(
+                "/api/v2/bookings/1/payment-order",
+                json={"token": booking.get_json()["payment_token"]},
+            )
+        self.assertEqual(order.status_code, 200)
+        raw_body = json.dumps({
+            "id": "evt_Webhook123",
+            "event": "payment.captured",
+            "payload": {"payment": {"entity": {"id": "pay_Webhook123", "order_id": "order_Webhook123"}}},
+        }, separators=(",", ":")).encode("utf-8")
+        signature = hmac.new(b"webhook-secret", raw_body, hashlib.sha256).hexdigest()
+        headers = {"X-Razorpay-Signature": signature, "X-Razorpay-Event-Id": "evt_Webhook123"}
+        processed = self.client.post("/api/v2/payments/razorpay/webhook", content=raw_body, headers=headers)
+        duplicate = self.client.post("/api/v2/payments/razorpay/webhook", content=raw_body, headers=headers)
+        self.assertEqual(processed.status_code, 200)
+        self.assertEqual(processed.get_json()["status"], "processed")
+        self.assertEqual(duplicate.get_json()["status"], "duplicate")
+        with self.app.app_context():
+            payment = get_db().execute("SELECT * FROM payment_orders").fetchone()
+            events = get_db().execute("SELECT COUNT(*) AS count FROM payment_webhook_events").fetchone()["count"]
+            self.assertEqual(payment["status"], "paid")
+            self.assertEqual(payment["provider_payment_id"], "pay_Webhook123")
+            self.assertEqual(events, 1)
 

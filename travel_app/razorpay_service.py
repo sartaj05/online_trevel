@@ -91,10 +91,57 @@ class RazorpayService:
             raise RazorpayError("Razorpay returned an incomplete order response")
         return result
 
+    def create_refund(self, *, payment_id, amount=None, speed="normal", receipt=None, notes=None, request_id=None):
+        """Create a Razorpay refund; ``amount`` is in the smallest currency unit."""
+
+        self._ensure_configured()
+        payload = {"speed": speed}
+        if amount is not None:
+            payload["amount"] = int(amount)
+        if receipt:
+            payload["receipt"] = str(receipt)
+        if notes:
+            payload["notes"] = {str(key): str(value) for key, value in notes.items()}
+        credentials = base64.b64encode(f"{self.key_id}:{self.key_secret}".encode("utf-8")).decode("ascii")
+        headers = {
+            "Authorization": f"Basic {credentials}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        if request_id:
+            headers["X-Razorpay-Request-Id"] = str(request_id)
+        request = Request(
+            f"{self.api_base_url}/payments/{payment_id}/refund",
+            data=json.dumps(payload, separators=(",", ":")).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        try:
+            with urlopen(request, timeout=self.timeout) as response:
+                body = response.read().decode("utf-8")
+        except HTTPError as exc:
+            raise RazorpayError(f"Razorpay refund failed with HTTP {exc.code}") from exc
+        except (OSError, URLError) as exc:
+            raise RazorpayError("Razorpay refund failed because the provider was unreachable") from exc
+        try:
+            result = json.loads(body)
+        except json.JSONDecodeError as exc:
+            raise RazorpayError("Razorpay returned an invalid refund response") from exc
+        if not isinstance(result, dict) or not result.get("id"):
+            raise RazorpayError("Razorpay returned an incomplete refund response")
+        return result
+
     @staticmethod
     def verify_signature(*, order_id, payment_id, signature, key_secret):
         message = f"{order_id}|{payment_id}".encode("utf-8")
         expected = hmac.new(str(key_secret).encode("utf-8"), message, hashlib.sha256).hexdigest()
+        return bool(signature) and hmac.compare_digest(expected, str(signature))
+
+    @staticmethod
+    def verify_webhook_signature(*, raw_body, signature, webhook_secret):
+        expected = hmac.new(
+            str(webhook_secret).encode("utf-8"), raw_body, hashlib.sha256
+        ).hexdigest()
         return bool(signature) and hmac.compare_digest(expected, str(signature))
 
 

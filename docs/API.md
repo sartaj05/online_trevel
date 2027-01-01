@@ -46,6 +46,9 @@ The typed v2 surface is documented automatically at `http://127.0.0.1:8000/docs`
 - `POST /api/v2/bookings/{id}/payment-order` creates or reuses a Razorpay order using the booking's current INR quote. Send the `payment_token` returned when the booking is created.
 - `POST /api/v2/bookings/{id}/payment/verify` verifies Razorpay's checkout signature before recording a paid payment order.
 - `POST /api/v2/bookings/{id}/payment/failure` records an incomplete or closed checkout so a later attempt can create a fresh order.
+- `POST /api/v2/payments/razorpay/webhook` accepts a signed, idempotent Razorpay event and reconciles captured, failed, and refund states.
+- `POST /api/v2/admin/payment-orders/{id}/refund` creates a full or partial Razorpay refund. The `amount` is supplied in rupees and converted to paise server-side.
+- `GET /api/v2/admin/payments` lists payment orders and refunded amounts for reconciliation.
 - `POST /api/v2/contact` validates and stores a contact message.
 - `POST /api/v2/newsletter/subscribe` subscribes or reactivates an email address.
 - `POST /api/v2/newsletter/unsubscribe` deactivates an email address.

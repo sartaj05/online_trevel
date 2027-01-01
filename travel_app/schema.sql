@@ -86,10 +86,35 @@ CREATE TABLE IF NOT EXISTS payment_orders (
     currency TEXT NOT NULL DEFAULT 'INR',
     status TEXT NOT NULL DEFAULT 'created',
     failure_reason TEXT,
+    captured_at TEXT,
+    refunded_amount INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     paid_at TEXT,
     FOREIGN KEY (booking_id) REFERENCES bookings(id)
+);
+
+CREATE TABLE IF NOT EXISTS payment_refunds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    payment_order_id INTEGER NOT NULL,
+    provider_refund_id TEXT UNIQUE,
+    receipt TEXT UNIQUE NOT NULL,
+    amount INTEGER NOT NULL CHECK(amount > 0),
+    currency TEXT NOT NULL DEFAULT 'INR',
+    status TEXT NOT NULL DEFAULT 'requested',
+    reason TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (payment_order_id) REFERENCES payment_orders(id)
+);
+
+CREATE TABLE IF NOT EXISTS payment_webhook_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id TEXT UNIQUE NOT NULL,
+    event_type TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    processed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS review_votes (
@@ -160,6 +185,15 @@ CREATE INDEX IF NOT EXISTS idx_payment_orders_booking_created
 
 CREATE INDEX IF NOT EXISTS idx_payment_orders_provider_status
     ON payment_orders(provider, status);
+
+CREATE INDEX IF NOT EXISTS idx_payment_refunds_payment_created
+    ON payment_refunds(payment_order_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_payment_refunds_status_created
+    ON payment_refunds(status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_payment_webhook_events_type_created
+    ON payment_webhook_events(event_type, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_contact_status_created
     ON contact_messages(status, created_at DESC);
